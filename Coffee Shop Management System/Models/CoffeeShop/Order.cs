@@ -1,0 +1,29 @@
+﻿using System;
+using System.Collections.Generic;
+
+namespace Coffee_Shop_Management_System.Models.CoffeeShop;
+
+public partial class Order
+{
+    public int OrderId { get; set; }
+
+    public Guid? ClientRequestId { get; set; }
+
+    public int? CreatedByUserId { get; set; }
+
+    public int? CafeTableId { get; set; }
+
+    public DateTime OrderedAt { get; set; }
+
+    public string Status { get; set; } = null!;
+
+    public decimal TotalAmount { get; set; }
+
+    public string OrderSource { get; set; } = null!;
+
+    public virtual CafeTable? CafeTable { get; set; }
+
+    public virtual ICollection<OrderItem> OrderItems { get; set; } = new List<OrderItem>();
+
+    public virtual Payment? Payment { get; set; }
+}
