@@ -43,6 +43,13 @@ public partial class CoffeeShopDbContext : DbContext
     public virtual DbSet<SupplierDeliveryItem> SupplierDeliveryItems { get; set; }
 
     public virtual DbSet<UnitConversion> UnitConversions { get; set; }
+    public virtual DbSet<InventoryTransaction>
+    InventoryTransactions
+    { get; set; }
+
+    public virtual DbSet<OrderIngredientReservation>
+        OrderIngredientReservations
+    { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -37,5 +37,7 @@ public partial class Refund
 
     public DateTime? RefundedAt { get; set; }
 
+    public virtual ICollection<InventoryTransaction> InventoryTransactions { get; set; } = new List<InventoryTransaction>();
+
     public virtual Payment Payment { get; set; } = null!;
 }

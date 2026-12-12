@@ -21,6 +21,10 @@ public partial class RawItem
 
     public virtual Inventory? Inventory { get; set; }
 
+    public virtual ICollection<InventoryTransaction> InventoryTransactions { get; set; } = new List<InventoryTransaction>();
+
+    public virtual ICollection<OrderIngredientReservation> OrderIngredientReservations { get; set; } = new List<OrderIngredientReservation>();
+
     public virtual ICollection<PriceChange> PriceChanges { get; set; } = new List<PriceChange>();
 
     public virtual RawItemType RawItemType { get; set; } = null!;
