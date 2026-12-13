@@ -1,274 +1,324 @@
 # Coffee Shop Management System
+
 ## Backend Team Assignments
 
-**Period:** December 10–25, 2026
+**Revised MVC structure**\
+**Project period:** December 10--25, 2026\
+**Revision:** December 13, 2026
 
----
+This revision follows the existing ASP.NET Core MVC project shown in
+Solution Explorer. It replaces the previous `Features/` and
+`src/CoffeeShop.Web/` paths with paths relative to the existing project
+root. `Services/` and `Contracts/` are proposed new folders; module
+subfolders are added within the MVC layers.
 
-## 1. Ye Man Bo — Purchasing
+------------------------------------------------------------------------
 
-**Git Branch:** `feature/purchasing`
+## 1. Project Structure
 
-**Module:** `Features/Purchasing/`
+``` text
+Coffee Shop Management System/
+├── Areas/                         (existing; keep unchanged)
+├── Controllers/                   (module subfolders)
+├── Data/                          (shared business DbContext; auth context)
+├── Models/                        (module entity subfolders)
+├── Services/                      (new; module subfolders)
+├── Contracts/                     (new; request and result DTOs)
+├── Views/                          (UI later)
+├── wwwroot/                        (static files)
+├── Program.cs                      (shared registrations)
+└── appsettings.json                (shared configuration)
+```
 
-### Database Tables
-- Supplier
-- RawItemType
-- RawItem
-- SupplierDelivery
-- SupplierDeliveryItem
+## 2. Branch Ownership
 
-### Responsibilities
-- Manage suppliers and raw material records.
-- Record each delivery and its lot quantities, purchase prices, and expiry dates.
-- Use Cho Tar Kyaw's `Inventory` and `InventoryTransaction` services for stock-in operations.
-- Call the `PriceChange` service when raw material prices change.
+  Developer          Git branch
+  ------------------ ---------------------------
+  Ye Man Bo          `feature/purchasing`
+  Cho Tar Kyaw       `feature/inventory`
+  Ye Myat Kyaw       `feature/orders`
+  Ya Min Wai         `feature/unit-conversion`
+  Nyein Chan Sithu   `feature/user-auth`
 
-### Testing Requirements
-When receiving 1,000 ml of milk:
-- Lot quantity = 1,000 ml.
-- Inventory balance = 1,000 ml.
-- Only one stock-in transaction record is created.
+## 3. Team Integration Rules
 
-### C# Files
+-   Each member works in their own branch; merge reviewed changes into
+    `master`.
+-   Use one shared business `DbContext` for the 18 business tables. The
+    auth module has a separate `AccountsDbContext`. Coordinate entity
+    relationships, `DbContext` changes, migrations and `Program.cs`
+    registrations with the team leader.
+-   Agree on service signatures and base units before integration. Use
+    atomic database operations to prevent duplicate stock movements or
+    inconsistent balances.
+-   Backend first: test controller endpoints and services before
+    building Views.
+-   Do not commit passwords or database credentials.
 
-**Path:** `src/CoffeeShop.Web/Features/Purchasing/`
+------------------------------------------------------------------------
 
-**Controllers/**
-- `SuppliersController.cs`
-- `DeliveriesController.cs`
-- `RawItemsController.cs`
+## 4. Ye Man Bo --- Purchasing Module
 
-**Services/**
-- `SupplierService.cs`
-- `RawItemService.cs`
-- `SupplierDeliveryService.cs`
+**Git branch:** `feature/purchasing`
 
-**Contracts/**
-- `ReceiveDeliveryRequest.cs`
-- `DeliveryLineRequest.cs`
+### Database Ownership
 
----
-
-## 2. Cho Tar Kyaw — Inventory
-
-**Git Branch:** `feature/inventory`
-
-**Module:** `Features/Inventory/`
-
-### Database Tables
-- Inventory
-- InventoryTransaction
-- PriceChange
-
-### Responsibilities
-- Manage stock-in and stock-out operations.
-- Calculate and maintain stock balances.
-- Manage expiry dates.
-- Detect raw material price changes of 5%.
-- Provide stock increase/decrease services for Purchasing and Orders modules.
-
-**Tables to Read for Lot and Stock Management**
-- SupplierDeliveryItem
-- RawItem
-- OrderIngredientReservation
-
-**Tables to Read for Reports**
-- Orders
-- Payments
-- Refunds
-
-### Testing Requirements
-- Exclude expired lots from available stock.
-- Deduct reserved quantities from available stock.
-- Prioritize lots with the earliest expiry dates (FEFO).
-
-### C# Files
-
-**Path:** `src/CoffeeShop.Web/Features/Inventory/`
-
-**Controllers/**
-- `InventoryController.cs`
-- `PriceChangesController.cs`
-- `ReportsController.cs`
-
-**Services/**
-- `InventoryService.cs`
-- `StockMovementService.cs`
-- `FefoStockService.cs`
-- `PriceChangeService.cs`
-- `ReportsService.cs`
-
-**Contracts/**
-- `StockMovementRequest.cs`
-- `StockBalanceResult.cs`
-
----
-
-## 3. Ye Myat Kyaw — Orders
-
-**Git Branch:** `feature/orders`
-
-**Module:** `Features/Orders/`
-
-### Database Tables
-- CafeTable
-- Orders
-- OrderItems
-- OrderIngredientReservation
-- Payments
-- Refunds
+-   `Supplier`
+-   `RawItemType`
+-   `RawItem`
+-   `SupplierDelivery`
+-   `SupplierDeliveryItem`
 
 ### Responsibilities
-- Handle QR-based table ordering.
-- Reserve ingredients for orders.
-- Handle cashier order confirmation and rejection.
-- Process payments.
-- Process refunds.
 
-**Tables to Use for Ingredient Calculation**
-- Menu
-- Recipe
-- RecipeItem
-- UnitConversion
-- RawItem
+-   Manage suppliers and raw material records.
+-   Record each delivery and its lot quantities, purchase prices and
+    expiry dates.
+-   Use Cho Tar Kyaw's `Inventory` and `InventoryTransaction` services
+    for stock-in operations.
+-   Call the `PriceChange` service when raw material prices change.
 
-**Tables to Integrate with Inventory**
-- SupplierDeliveryItem
-- Inventory
-- InventoryTransaction
+### Integration Dependencies
+
+-   `InventoryService`
+-   `StockMovementService`
+-   `PriceChangeService` (Inventory)
+
+### C# File Assignments
+
+All paths are relative to the existing MVC project root.
+
+**`Controllers/Purchasing/`** - `SuppliersController.cs` -
+`DeliveriesController.cs` - `RawItemsController.cs`
+
+**`Services/Purchasing/`** - `SupplierService.cs` -
+`RawItemService.cs` - `SupplierDeliveryService.cs`
+
+**`Contracts/Purchasing/`** - `ReceiveDeliveryRequest.cs` -
+`DeliveryLineRequest.cs`
+
+**`Models/Purchasing/`** - `Supplier.cs` - `RawItemType.cs` -
+`RawItem.cs` - `SupplierDelivery.cs` - `SupplierDeliveryItem.cs`
 
 ### Testing Requirements
-When reserving 100 ml of an ingredient:
-- Inventory stock must not decrease during reservation.
-- Stock must decrease only once when the cashier confirms the order.
-- Payment processing must not deduct stock again.
 
-### C# Files
+-   Receiving 1,000 ml of milk creates a lot quantity of 1,000 ml.
+-   Inventory balance becomes 1,000 ml (starting from zero).
+-   Exactly one stock-in transaction is created for that receipt.
 
-**Path:** `src/CoffeeShop.Web/Features/Orders/`
+------------------------------------------------------------------------
 
-**Controllers/**
-- `TablesController.cs`
-- `OrdersController.cs`
-- `PaymentsController.cs`
-- `RefundsController.cs`
+## 5. Cho Tar Kyaw --- Inventory Module
 
-**Services/**
-- `QrCodeService.cs`
-- `OrderReservationService.cs`
-- `CashierOrderService.cs`
-- `PaymentService.cs`
-- `RefundService.cs`
-- `ReservationExpiryWorker.cs`
+**Git branch:** `feature/inventory`
 
-**Contracts/**
-- `PlaceOrderRequest.cs`
-- `PaymentRequest.cs`
-- `RefundRequest.cs`
+### Database Ownership
 
----
-
-## 4. Ya Min Wai — UnitConversion
-
-**Git Branch:** `feature/unit-conversion`
-
-**Module:** `Features/UnitConversion/`
-
-### Database Tables
-- UnitConversion
-- Menu
-- Recipe
-- RecipeItem
+-   `Inventory`
+-   `InventoryTransaction`
+-   `PriceChange`
 
 ### Responsibilities
-- Handle unit conversions.
-- Manage menus and recipes.
-- Calculate available stock.
-- Calculate how many menu items can be sold with available ingredients.
-- Provide the required ingredient quantity for one menu item in its base unit for the Orders module.
 
-**Tables to Read**
-- RawItem (to get the base unit).
-- Inventory
-- SupplierDeliveryItem
-- OrderIngredientReservation
+-   Manage stock-in and stock-out operations; calculate and maintain
+    stock balances.
+-   Manage expiry dates and use FEFO (first expiry, first out) for lot
+    selection.
+-   Detect raw material price changes of 5% (proposed interpretation: at
+    least 5% in either direction).
+-   Provide stock increase/decrease services for Purchasing and Orders.
+
+### Integration Dependencies
+
+**Lot and stock reads:** - `SupplierDeliveryItem` - `RawItem` -
+`OrderIngredientReservation`
+
+**Reports:** - `Orders` - `Payments` - `Refunds`
+
+### C# File Assignments
+
+All paths are relative to the existing MVC project root.
+
+**`Controllers/Inventory/`** - `InventoryController.cs` -
+`PriceChangesController.cs` - `ReportsController.cs`
+
+**`Services/Inventory/`** - `InventoryService.cs` -
+`StockMovementService.cs` - `FefoStockService.cs` -
+`PriceChangeService.cs` - `ReportsService.cs`
+
+**`Contracts/Inventory/`** - `StockMovementRequest.cs` -
+`StockBalanceResult.cs`
+
+**`Models/Inventory/`** - `Inventory.cs` - `InventoryTransaction.cs` -
+`PriceChange.cs`
 
 ### Testing Requirements
-If 1 L of milk is available and each menu item requires 100 ml, the system must calculate that 10 menu items can be sold.
 
-### C# Files
+-   Expired lots are excluded from available stock.
+-   Reserved quantities are deducted from available stock, not physical
+    stock.
+-   Lots with the earliest expiry dates are used first.
 
-**Path:** `src/CoffeeShop.Web/Features/UnitConversion/`
+**Integration note:** Confirm the exact price-change threshold and
+approval workflow with the team leader before implementation.
 
-**Controllers/**
-- `UnitConversionsController.cs`
-- `MenusController.cs`
-- `RecipesController.cs`
+------------------------------------------------------------------------
 
-**Services/**
-- `UnitConversionService.cs`
-- `RecipeService.cs`
-- `MenuAvailabilityService.cs`
+## 6. Ye Myat Kyaw --- Orders Module
 
-**Contracts/**
-- `ConversionRequest.cs`
-- `RecipeLineRequest.cs`
-- `MenuAvailabilityResult.cs`
+**Git branch:** `feature/orders`
 
----
+### Database Ownership
 
-## 5. Nyein Chan Sithu — UserAuth
-
-**Git Branch:** `feature/user-auth`
-
-**Module:** `Features/UserAuth/`
-
-### Database Tables
-- Not included in the 18 business database tables.
-- Uses a separate account database structure.
+-   `CafeTable`
+-   `Orders`
+-   `OrderItems`
+-   `OrderIngredientReservation`
+-   `Payments`
+-   `Refunds`
 
 ### Responsibilities
-- Implement staff login and logout using C#.
-- Implement secure password hashing.
-- Manage Admin and Cashier access control.
-- Provide the currently logged-in staff member's ID for other modules.
-- Develop the account model and account storage separately within this branch.
-- No need to read or write to existing business tables.
+
+-   Handle QR-based table ordering.
+-   Reserve ingredients for orders; release reservations on rejection or
+    expiry.
+-   Handle cashier order confirmation and rejection.
+-   Process payments and refunds.
+
+### Integration Dependencies
+
+**Ingredient calculation:** - `Menu` - `Recipe` - `RecipeItem` -
+`UnitConversion` - `RawItem`
+
+**Inventory integration:** - `SupplierDeliveryItem` - `Inventory` -
+`InventoryTransaction`
+
+Use shared stock and recipe services.
+
+### C# File Assignments
+
+All paths are relative to the existing MVC project root.
+
+**`Controllers/Orders/`** - `TablesController.cs` -
+`OrdersController.cs` - `PaymentsController.cs` - `RefundsController.cs`
+
+**`Services/Orders/`** - `QrCodeService.cs` -
+`OrderReservationService.cs` - `CashierOrderService.cs` -
+`PaymentService.cs` - `RefundService.cs` - `ReservationExpiryWorker.cs`
+
+**`Contracts/Orders/`** - `PlaceOrderRequest.cs` - `PaymentRequest.cs` -
+`RefundRequest.cs`
+
+**`Models/Orders/`** - `CafeTable.cs` - `Orders.cs` - `OrderItems.cs` -
+`OrderIngredientReservation.cs` - `Payments.cs` - `Refunds.cs`
 
 ### Testing Requirements
-- Users who are not logged in must not be allowed to perform staff actions.
-- Cashier users must not be allowed to access Admin-only actions.
 
-### C# Files
+-   Reserving 100 ml does not decrease physical inventory.
+-   Cashier confirmation decreases stock by 100 ml exactly once.
+-   Payment processing does not deduct stock again.
 
-**Path:** `src/CoffeeShop.Web/Features/UserAuth/`
+**Integration note:** Use idempotent confirmation and reservation
+handling so repeated requests cannot deduct stock twice.
 
-**Controllers/**
-- `AccountsController.cs`
-- `StaffController.cs`
+------------------------------------------------------------------------
 
-**Services/**
-- `AccountAuthenticationService.cs`
-- `StaffAccountService.cs`
+## 7. Ya Min Wai --- UnitConversion Module
 
-**Contracts/**
-- `LoginRequest.cs`
-- `CreateCashierRequest.cs`
+**Git branch:** `feature/unit-conversion`
 
-**Models/**
-- `User.cs`
-- `Role.cs`
+### Database Ownership
 
-**Data/**
-- `AccountsDbContext.cs`
+-   `UnitConversion`
+-   `Menu`
+-   `Recipe`
+-   `RecipeItem`
 
----
+### Responsibilities
 
-## Team Integration
+-   Handle unit conversions; manage menus and recipes.
+-   Calculate available stock using the shared inventory rules.
+-   Calculate how many menu items can be sold with available
+    ingredients.
+-   Provide required ingredient quantities for one menu item in base
+    units for the Orders module.
 
-- Each member must develop their assigned module in their own Git branch.
-- Shared services must be integrated between the relevant modules.
-- Coordinate with other team members before integrating shared functionality.
+### Integration Dependencies
 
----
+Read the following tables and coordinate available-stock calculations
+with Inventory:
+
+-   `RawItem` (base unit)
+-   `Inventory`
+-   `SupplierDeliveryItem`
+-   `OrderIngredientReservation`
+
+### C# File Assignments
+
+All paths are relative to the existing MVC project root.
+
+**`Controllers/UnitConversion/`** - `UnitConversionsController.cs` -
+`MenusController.cs` - `RecipesController.cs`
+
+**`Services/UnitConversion/`** - `UnitConversionService.cs` -
+`RecipeService.cs` - `MenuAvailabilityService.cs`
+
+**`Contracts/UnitConversion/`** - `ConversionRequest.cs` -
+`RecipeLineRequest.cs` - `MenuAvailabilityResult.cs`
+
+**`Models/UnitConversion/`** - `UnitConversion.cs` - `Menu.cs` -
+`Recipe.cs` - `RecipeItem.cs`
+
+### Testing Requirements
+
+-   With 1 L of available milk and 100 ml required per menu item,
+    availability is 10 items (assuming all other ingredients are
+    sufficient).
+
+------------------------------------------------------------------------
+
+## 8. Nyein Chan Sithu --- UserAuth Module
+
+**Git branch:** `feature/user-auth`
+
+### Database Ownership
+
+-   `User` and `Role` account entities; not included in the 18 business
+    tables.
+
+### Responsibilities
+
+-   Implement staff login and logout using C#.
+-   Implement secure password hashing (use a standard password hasher).
+-   Manage Admin and Cashier access control.
+-   Provide the currently logged-in staff member's ID for other modules.
+-   Develop account models and account storage separately; no
+    business-table reads or writes are required.
+
+### Integration Dependencies
+
+-   Separate account database structure, outside the 18 business tables.
+-   Expose staff identity to other modules through authentication claims
+    or a shared accessor.
+
+### C# File Assignments
+
+All paths are relative to the existing MVC project root.
+
+**`Controllers/UserAuth/`** - `AccountsController.cs` -
+`StaffController.cs`
+
+**`Services/UserAuth/`** - `AccountAuthenticationService.cs` -
+`StaffAccountService.cs`
+
+**`Contracts/UserAuth/`** - `LoginRequest.cs` -
+`CreateCashierRequest.cs`
+
+**`Models/UserAuth/`** - `User.cs` - `Role.cs`
+
+**`Data/UserAuth/`** - `AccountsDbContext.cs`
+
+### Testing Requirements
+
+-   Unauthenticated users cannot perform staff actions.
+-   Cashier users cannot access Admin-only actions.
