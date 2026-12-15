@@ -1,4 +1,5 @@
 using Coffee_Shop_Management_System.Data;
+using Coffee_Shop_Management_System.Services.Purchasing;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,6 +10,14 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(connectionString));
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
+
+builder.Services.AddScoped<SupplierService>();
+builder.Services.AddScoped<RawItemService>();
+builder.Services.AddScoped<SupplierDeliveryService>();
+
+builder.Services.AddScoped<IInventoryService, StubInventoryService>();
+builder.Services.AddScoped<IStockMovementService, StubStockMovementService>();
+builder.Services.AddScoped<IPriceChangeService, StubPriceChangeService>();
 
 builder.Services.AddDefaultIdentity<IdentityUser>(options => options.SignIn.RequireConfirmedAccount = true)
     .AddEntityFrameworkStores<ApplicationDbContext>();
