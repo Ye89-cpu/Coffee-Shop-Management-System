@@ -23,6 +23,8 @@ public partial class Order
 
     public virtual CafeTable? CafeTable { get; set; }
 
+    public virtual ICollection<InventoryTransaction> InventoryTransactions { get; set; } = new List<InventoryTransaction>();
+
     public virtual ICollection<OrderItem> OrderItems { get; set; } = new List<OrderItem>();
 
     public virtual Payment? Payment { get; set; }

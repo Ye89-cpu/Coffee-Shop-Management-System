@@ -23,6 +23,10 @@ public partial class SupplierDeliveryItem
 
     public decimal? LineTotal { get; set; }
 
+    public virtual ICollection<InventoryTransaction> InventoryTransactions { get; set; } = new List<InventoryTransaction>();
+
+    public virtual ICollection<OrderIngredientReservation> OrderIngredientReservations { get; set; } = new List<OrderIngredientReservation>();
+
     public virtual RawItem RawItem { get; set; } = null!;
 
     public virtual SupplierDelivery SupplierDelivery { get; set; } = null!;

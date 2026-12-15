@@ -43,12 +43,13 @@ public partial class CoffeeShopDbContext : DbContext
     public virtual DbSet<SupplierDeliveryItem> SupplierDeliveryItems { get; set; }
 
     public virtual DbSet<UnitConversion> UnitConversions { get; set; }
-<<<<<<< Updated upstream
-=======
-    public virtual DbSet<InventoryTransaction> InventoryTransactions { get; set; }
+    public virtual DbSet<InventoryTransaction>
+    InventoryTransactions
+    { get; set; }
 
-    public virtual DbSet<OrderIngredientReservation> OrderIngredientReservations { get; set; }
->>>>>>> Stashed changes
+    public virtual DbSet<OrderIngredientReservation>
+        OrderIngredientReservations
+    { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

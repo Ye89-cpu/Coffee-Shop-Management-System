@@ -1,12 +1,10 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.ComponentModel.DataAnnotations;
 
 namespace Coffee_Shop_Management_System.Models.CoffeeShop;
 
 public partial class OrderIngredientReservation
 {
-    [Key]
     public int ReservationId { get; set; }
 
     public int OrderItemId { get; set; }
