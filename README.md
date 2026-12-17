@@ -275,6 +275,10 @@ All paths are relative to the existing MVC project root.
     availability is 10 items (assuming all other ingredients are
     sufficient).
 
+### Implementation Reference
+
+- [Unit Conversion Module documentation](docs/UNIT_CONVERSION.md)
+
 ------------------------------------------------------------------------
 
 ## 8. Nyein Chan Sithu --- UserAuth Module
