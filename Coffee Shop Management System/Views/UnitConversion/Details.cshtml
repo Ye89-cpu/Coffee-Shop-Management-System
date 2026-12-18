@@ -1,0 +1,44 @@
+@model Coffee_Shop_Management_System.Features.UnitConversion.Contracts.UnitConversionResult
+
+@{
+    ViewData["Title"] = "Details";
+}
+
+<h1>Details</h1>
+
+<div>
+    <h4>UnitConversion</h4>
+    <hr />
+    <dl class="row">
+        <dt class = "col-sm-2">
+            @Html.DisplayNameFor(model => model.RawItemId)
+        </dt>
+        <dd class = "col-sm-10">
+            @Model.RawItemName (@Model.RawItemId)
+        </dd>
+    </dl>
+    <dl class="row">
+        <dt class = "col-sm-2">
+            @Html.DisplayNameFor(model => model.FromUnit)
+        </dt>
+        <dd class = "col-sm-10">
+            @Html.DisplayFor(model => model.FromUnit)
+        </dd>
+    </dl>
+    <dl class="row">
+        <dt class="col-sm-2">To Unit</dt>
+        <dd class="col-sm-10">@Html.DisplayFor(model => model.ToUnit)</dd>
+    </dl>
+    <dl class="row">
+        <dt class = "col-sm-2">
+            @Html.DisplayNameFor(model => model.Factor)
+        </dt>
+        <dd class = "col-sm-10">
+            @Html.DisplayFor(model => model.Factor)
+        </dd>
+    </dl>
+</div>
+<div>
+    <a asp-action="Edit" asp-route-id="@Model?.UnitConversionId">Edit</a> |
+    <a asp-action="Index">Back to List</a>
+</div>

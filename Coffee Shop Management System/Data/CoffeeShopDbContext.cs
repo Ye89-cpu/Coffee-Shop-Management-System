@@ -53,6 +53,30 @@ public partial class CoffeeShopDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<OrderIngredientReservation>(entity =>
+        {
+            entity.HasKey(e => e.ReservationId);
+            entity.ToTable("OrderIngredientReservations");
+
+            entity.Property(e => e.QuantityReserved).HasColumnType("decimal(18, 3)");
+            entity.Property(e => e.Status).HasMaxLength(30);
+
+            entity.HasOne(d => d.OrderItem)
+                .WithMany(p => p.OrderIngredientReservations)
+                .HasForeignKey(d => d.OrderItemId)
+                .OnDelete(DeleteBehavior.ClientSetNull);
+
+            entity.HasOne(d => d.RawItem)
+                .WithMany(p => p.OrderIngredientReservations)
+                .HasForeignKey(d => d.RawItemId)
+                .OnDelete(DeleteBehavior.ClientSetNull);
+
+            entity.HasOne(d => d.SupplierDeliveryItem)
+                .WithMany(p => p.OrderIngredientReservations)
+                .HasForeignKey(d => d.SupplierDeliveryItemId)
+                .OnDelete(DeleteBehavior.ClientSetNull);
+        });
+
         modelBuilder.Entity<CafeTable>(entity =>
         {
             entity.HasKey(e => e.CafeTableId).HasName("PK__CafeTabl__4BDCF7015CD7B232");
