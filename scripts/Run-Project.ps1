@@ -1,7 +1,7 @@
-param([string]$Server='localhost',[string]$Database='YncCafe_Dev',[string]$LanIP,[switch]$SeedAdmin)
+﻿param([string]$Server='localhost',[string]$Database='YncCafe_Dev',[string]$LanIP,[switch]$SeedAdmin)
 $ErrorActionPreference='Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
-if ($Database -notmatch '^YncCafe_[A-Za-z0-9_]{1,100}$' -or $Server -match '[;"\r\n]') { throw 'Invalid database or server' }
+if ($Database -notmatch '^(CoffeeShopDb|YncCafe_[A-Za-z0-9_]{1,100})$' -or $Server -match '[;"\r\n]') { throw 'Invalid database or server' }
 $env:ASPNETCORE_ENVIRONMENT='Development'
 $env:ASPNETCORE_HTTPS_PORT='7243'
 $env:ConnectionStrings__DefaultConnection="Server=$Server;Database=$Database;Trusted_Connection=True;TrustServerCertificate=True;"
@@ -25,3 +25,4 @@ try {
   dotnet run --project 'YncCafe/YncCafe.csproj' --no-launch-profile --urls $urls
   if ($LASTEXITCODE -ne 0) { throw 'Application exited with an error' }
 } finally { Remove-Item Env:InitialAdmin__Password -ErrorAction SilentlyContinue; Remove-Variable secure -ErrorAction SilentlyContinue }
+
