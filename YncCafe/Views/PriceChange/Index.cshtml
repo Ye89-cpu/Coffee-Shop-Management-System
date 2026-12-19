@@ -1,0 +1,253 @@
+﻿@model IEnumerable<CoffeeShopTestDb.Models.Business.PriceChange>
+
+@using CoffeeShopTestDb.Services.Business
+
+@{
+    ViewData["Title"] = "Price Change Management";
+}
+
+<div class="container-fluid py-4">
+
+    <h2>Price Change Management</h2>
+
+    <p class="text-muted">
+        Monitor supplier cost changes and approve master costs.
+    </p>
+
+    @if (TempData["SuccessMessage"] is string success)
+    {
+        <div class="alert alert-success">
+            @success
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] is string error)
+    {
+        <div class="alert alert-danger">
+            @error
+        </div>
+    }
+
+    <div class="alert alert-info">
+
+        Price changes of 5% or more require
+        special attention.
+
+        Menu selling prices are not changed automatically.
+
+    </div>
+
+    <!-- FILTERS -->
+
+    <div class="d-flex flex-wrap gap-2 mb-4">
+
+        <a asp-action="Index"
+           asp-route-status="Pending"
+           class="btn btn-outline-warning">
+            Pending
+        </a>
+
+        <a asp-action="Index"
+           asp-route-status="Approved"
+           class="btn btn-outline-success">
+            Approved
+        </a>
+
+        <a asp-action="Index"
+           asp-route-status="Rejected"
+           class="btn btn-outline-danger">
+            Rejected
+        </a>
+
+        <a asp-action="Index"
+           asp-route-status="All"
+           class="btn btn-outline-dark">
+            All Records
+        </a>
+
+    </div>
+
+    <!-- PRICE CHANGE TABLE -->
+
+    <div class="card shadow-sm">
+
+        <div class="card-body">
+
+            <div class="table-responsive">
+
+                <table class="table table-hover align-middle">
+
+                    <thead class="table-dark">
+
+                        <tr>
+                            <th>Date</th>
+                            <th>Raw Item</th>
+                            <th>Supplier</th>
+                            <th>Old Cost</th>
+                            <th>New Cost</th>
+                            <th>Change %</th>
+                            <th>Alert</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        @foreach (var item in Model)
+                        {
+                            bool hasAlert =
+                                PriceChangeService.RequiresAlert(
+                                    item.OldUnitCost,
+                                    item.NewUnitCost);
+
+                            string statusClass = item.Status switch
+                            {
+                                "Approved" => "bg-success",
+                                "Rejected" => "bg-danger",
+                                _ => "bg-warning text-dark"
+                            };
+
+                            <tr>
+
+                                <td>
+                                    @item.RecordedAt.ToString("dd MMM yyyy")
+                                </td>
+
+                                <td>
+                                    <strong>@item.RawItem.Name</strong>
+                                    <small class="text-muted">
+                                        / @item.RawItem.BaseUnit
+                                    </small>
+                                </td>
+
+                                <td>
+                                    @(item.Supplier?.Name ?? "-")
+                                </td>
+
+                                <td>
+                                    @item.OldUnitCost.ToString("N2")
+                                </td>
+
+                                <td>
+                                    @item.NewUnitCost.ToString("N2")
+                                </td>
+
+                                <td>
+
+                                    @if (item.ChangePercent.HasValue)
+                                    {
+                                        <span class="fw-bold @(item.ChangePercent.Value > 0 ? "text-danger" : "text-success")">
+
+                                            @(item.ChangePercent.Value.ToString("+0.00;-0.00;0.00"))%
+
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span>N/A</span>
+                                    }
+
+                                </td>
+
+                                <td>
+
+                                    @if (hasAlert)
+                                    {
+                                        <span class="badge bg-danger">
+                                            Price Alert
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">
+                                            Normal
+                                        </span>
+                                    }
+
+                                </td>
+
+                                <td>
+
+                                    <span class="badge @statusClass">
+                                        @item.Status
+                                    </span>
+
+                                </td>
+
+                                <td>
+
+                                    @if (item.Status == "Pending")
+                                    {
+                                        <div class="d-flex gap-2">
+
+                                            <form asp-action="Approve"
+                                                  asp-route-id="@item.PriceChangeId"
+                                                  method="post"
+                                                  onsubmit="return confirm('Approve this new unit cost?');">
+
+                                                <button type="submit"
+                                                        class="btn btn-sm btn-success">
+                                                    Approve
+                                                </button>
+
+                                            </form>
+
+                                            <form asp-action="Reject"
+                                                  asp-route-id="@item.PriceChangeId"
+                                                  method="post"
+                                                  onsubmit="return confirm('Reject this price change?');">
+
+                                                <button type="submit"
+                                                        class="btn btn-sm btn-outline-danger">
+                                                    Reject
+                                                </button>
+
+                                            </form>
+
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <span>-</span>
+                                    }
+
+                                </td>
+
+                            </tr>
+                        }
+
+                        @if (!Model.Any())
+                        {
+                            <tr>
+
+                                <td colspan="9"
+                                    class="text-center text-muted py-4">
+
+                                    No price change records found.
+
+                                </td>
+
+                            </tr>
+                        }
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <a asp-controller="Admin"
+       asp-action="Index"
+       class="btn btn-secondary mt-3">
+
+        Back to Dashboard
+
+    </a>
+
+</div>

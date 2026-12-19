@@ -1,0 +1,391 @@
+﻿@model CoffeeShopTestDb.ViewModels.Business.InventoryDashboardViewModel
+
+@{
+    ViewData["Title"] = "Inventory Dashboard";
+
+    bool isAdmin = User.IsInRole("Admin");
+}
+
+<div class="container-fluid py-4">
+
+    <div class="mb-4">
+        <h2>Inventory Dashboard</h2>
+        <p class="text-muted">
+            Monitor raw materials, stock levels and expiry dates.
+        </p>
+    </div>
+
+    <!-- SUMMARY CARDS -->
+
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-4 col-xl-2">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <small class="text-muted">Active Raw Items</small>
+                    <h2>@Model.TotalRawItems</h2>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4 col-xl-2">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <small class="text-muted">In Stock</small>
+                    <h2 class="text-success">
+                        @Model.InStockCount
+                    </h2>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4 col-xl-2">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <small class="text-muted">Low Stock</small>
+                    <h2 class="text-warning">
+                        @Model.LowStockCount
+                    </h2>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4 col-xl-2">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <small class="text-muted">Out of Stock</small>
+                    <h2 class="text-danger">
+                        @Model.OutOfStockCount
+                    </h2>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4 col-xl-2">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <small class="text-muted">Expiring Soon</small>
+                    <h2 class="text-warning">
+                        @Model.ExpiringSoonCount
+                    </h2>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4 col-xl-2">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <small class="text-muted">Expired Batches</small>
+                    <h2 class="text-danger">
+                        @Model.ExpiredBatchCount
+                    </h2>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- STOCK MISMATCH WARNING -->
+    @if (Model.StockMismatchCount > 0)
+    {
+        <div class="alert alert-danger">
+            <strong>Stock mismatch detected!</strong>
+
+            @Model.StockMismatchCount raw item(s)
+            have inconsistent inventory or batch balances.
+            Please investigate before using these items.
+        </div>
+    }
+
+    <!-- STOCK OVERVIEW -->
+
+    <div class="card shadow-sm mb-4">
+
+        <div class="card-header bg-dark text-white">
+            <h5 class="mb-0">Stock Overview</h5>
+        </div>
+
+        <div class="card-body">
+
+            <div class="table-responsive">
+
+                <table class="table table-hover align-middle">
+
+                    <thead class="table-light">
+                        <tr>
+                            <th>Raw Item</th>
+                            <th>Category</th>
+                            <th>Unit</th>
+                            <th>Physical</th>
+                            <th>Expired</th>
+                            <th>Reserved</th>
+                            <th>Available</th>
+                            <th>Reorder Level</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        @foreach (var item in Model.Items)
+                        {
+                            string badgeClass = item.StockStatus switch
+                            {
+                                "In Stock" => "bg-success",
+
+                                "Low Stock" =>
+                                    "bg-warning text-dark",
+
+                                "Out of Stock" => "bg-danger",
+
+                                "Check Stock" => "bg-danger",
+
+                                _ => "bg-secondary"
+                            };
+
+                            <tr>
+                                <td>
+                                    <strong>@item.Name</strong>
+                                </td>
+
+                                <td>@item.Category</td>
+
+                                <td>@item.BaseUnit</td>
+
+                                <td>
+                                    @item.PhysicalStock.ToString("0.###")
+                                </td>
+
+                                <td class="text-danger">
+                                    @item.ExpiredStock.ToString("0.###")
+                                </td>
+
+                                <td class="text-warning">
+                                    @item.ReservedStock.ToString("0.###")
+                                </td>
+
+                                <td class="fw-bold text-success">
+                                    @item.AvailableStock.ToString("0.###")
+                                </td>
+
+                                <td>
+                                    @item.ReorderLevel.ToString("0.###")
+                                </td>
+
+                                <td>
+                                    <span class="badge @badgeClass">
+                                        @item.StockStatus
+                                    </span>
+                                </td>
+                            </tr>
+                        }
+
+                        @if (!Model.Items.Any())
+                        {
+                            <tr>
+                                <td colspan="9"
+                                    class="text-center text-muted">
+                                    No raw items found.
+                                </td>
+                            </tr>
+                        }
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- BATCH EXPIRY MONITORING -->
+
+    <div class="card shadow-sm mb-4">
+
+        <div class="card-header">
+            <h5 class="mb-0">Batch Expiry Monitoring</h5>
+        </div>
+
+        <div class="card-body">
+
+            <div class="table-responsive">
+
+                <table class="table table-bordered align-middle">
+
+                    <thead class="table-light">
+
+                        <tr>
+                            <th>Raw Item</th>
+                            <th>Batch Number</th>
+                            <th>Received</th>
+                            <th>Remaining</th>
+                            <th>Expiry Date</th>
+                            <th>Days Remaining</th>
+                            <th>Status</th>
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        @foreach (var batch in Model.Batches)
+                        {
+                            string expiryClass =
+                                batch.ExpiryStatus switch
+                                {
+                                    "Expired" => "bg-danger",
+
+                                    "Expires Today" => "bg-danger",
+
+                                    "Expiring Soon" =>
+                                        "bg-warning text-dark",
+
+                                    "Valid" => "bg-success",
+
+                                    _ => "bg-secondary"
+                                };
+
+                            <tr>
+
+                                <td>@batch.RawItemName</td>
+
+                                <td>@batch.BatchNumber</td>
+
+                                <td>
+                                    @batch.QuantityReceived.ToString("0.###")
+                                    @batch.BaseUnit
+                                </td>
+
+                                <td>
+                                    @batch.QuantityRemaining.ToString("0.###")
+                                    @batch.BaseUnit
+                                </td>
+
+                                <td>
+                                    @(batch.ExpiryDate?
+                                        .ToString("dd MMM yyyy") ?? "-")
+                                </td>
+
+                                <td>
+
+                                    @if (!batch.DaysRemaining.HasValue)
+                                    {
+                                        <span>-</span>
+                                    }
+                                    else if (batch.DaysRemaining.Value < 0)
+                                    {
+                                        <span class="text-danger">
+                                            @Math.Abs(batch.DaysRemaining.Value)
+                                            days overdue
+                                        </span>
+                                    }
+                                    else if (batch.DaysRemaining.Value == 0)
+                                    {
+                                        <span class="text-danger">
+                                            Today
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span>
+                                            @batch.DaysRemaining.Value
+                                            days
+                                        </span>
+                                    }
+
+                                </td>
+
+                                <td>
+                                    <span class="badge @expiryClass">
+                                        @batch.ExpiryStatus
+                                    </span>
+                                </td>
+
+                            </tr>
+                        }
+
+                        @if (!Model.Batches.Any())
+                        {
+                            <tr>
+                                <td colspan="7"
+                                    class="text-center text-muted">
+                                    No remaining stock batches.
+                                </td>
+                            </tr>
+                        }
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- NAVIGATION -->
+
+    <div class="d-flex flex-wrap gap-2">
+
+        <a asp-action="Index"
+           class="btn btn-primary">
+            Refresh Inventory
+        </a>
+
+        @if (User.IsInRole("Cashier"))
+        {
+            <a asp-controller="SupplierDelivery"
+               asp-action="Create"
+               class="btn btn-success">
+                Receive Stock
+            </a>
+        }
+
+        <a asp-controller="RawItem"
+           asp-action="Index"
+           class="btn btn-outline-dark">
+            Raw Items
+        </a>
+
+        <a asp-controller="@(isAdmin ? "Admin" : "Cashier")"
+           asp-action="Index"
+           class="btn btn-secondary">
+            Back to Dashboard
+        </a>
+        
+        <a asp-controller="Inventory"
+           asp-action="History"
+           class="btn btn-outline-primary">
+
+            Transaction History
+
+        </a>
+
+        <a asp-controller="Inventory"
+           asp-action="Expiry"
+           class="btn btn-outline-warning">
+
+            Expiry Management
+
+        </a>
+        <a asp-controller="SupplierDelivery"
+           asp-action="Index"
+           class="btn btn-outline-dark">
+
+            Supplier Delivery History
+
+        </a>
+        <a asp-controller="Inventory"
+           asp-action="Fefo"
+           class="btn btn-outline-primary">
+
+            FEFO Stock Allocation
+
+        </a>
+
+    </div>
+
+</div>

@@ -1,0 +1,153 @@
+﻿@model CoffeeShopTestDb.Models.Business.SupplierDelivery
+
+@{
+    ViewData["Title"] = "Delivery Details";
+
+    decimal grandTotal = Model.SupplierDeliveryItems
+        .Sum(i => i.LineTotal ?? 0m);
+}
+
+<div class="container-fluid py-4">
+
+    <h2>Delivery #@Model.SupplierDeliveryId</h2>
+
+    <p class="text-muted">
+        Supplier delivery information and received batches.
+    </p>
+
+    <!-- DELIVERY INFORMATION -->
+
+    <div class="card shadow-sm mb-4">
+
+        <div class="card-header bg-dark text-white">
+            Delivery Information
+        </div>
+
+        <div class="card-body">
+
+            <div class="row g-3">
+
+                <div class="col-md-6">
+                    <strong>Supplier</strong>
+                    <p>@Model.Supplier.Name</p>
+                </div>
+
+                <div class="col-md-6">
+                    <strong>Delivered By</strong>
+                    <p>@Model.DeliveredByName</p>
+                </div>
+
+                <div class="col-md-6">
+                    <strong>Delivery Date</strong>
+                    <p>
+                        @Model.DeliveredAt.ToString("dd MMM yyyy")
+                    </p>
+                </div>
+
+                <div class="col-md-6">
+                    <strong>Recorded By</strong>
+                    <p>@ViewData["RecordedBy"]</p>
+                </div>
+
+                <div class="col-12">
+                    <strong>Notes</strong>
+                    <p>@(Model.Notes ?? "-")</p>
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- DELIVERED ITEMS -->
+
+    <div class="card shadow-sm mb-4">
+
+        <div class="card-header">
+            Received Raw Items
+        </div>
+
+        <div class="card-body">
+
+            <div class="table-responsive">
+
+                <table class="table table-bordered align-middle">
+
+                    <thead class="table-light">
+                        <tr>
+                            <th>Raw Item</th>
+                            <th>Batch Number</th>
+                            <th>Received</th>
+                            <th>Remaining</th>
+                            <th>Unit Cost</th>
+                            <th>Expiry Date</th>
+                            <th>Line Total</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        @foreach (var item in Model.SupplierDeliveryItems)
+                        {
+                            <tr>
+
+                                <td>@item.RawItem.Name</td>
+
+                                <td>@(item.BatchNumber ?? "-")</td>
+
+                                <td>
+                                    @item.QuantityReceived.ToString("0.###")
+                                    @item.RawItem.BaseUnit
+                                </td>
+
+                                <td>
+                                    @item.QuantityRemaining.ToString("0.###")
+                                    @item.RawItem.BaseUnit
+                                </td>
+
+                                <td>
+                                    @item.UnitCost.ToString("N2")
+                                </td>
+
+                                <td>
+                                    @(item.ExpiryDate?.ToString("dd MMM yyyy") ?? "-")
+                                </td>
+
+                                <td>
+                                    @((item.LineTotal ?? 0m).ToString("N2"))
+                                </td>
+
+                            </tr>
+                        }
+
+                    </tbody>
+
+                    <tfoot>
+                        <tr>
+                            <th colspan="6" class="text-end">
+                                Grand Total
+                            </th>
+
+                            <th>
+                                @grandTotal.ToString("N2")
+                            </th>
+                        </tr>
+                    </tfoot>
+
+                </table>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <a asp-action="Index"
+       class="btn btn-secondary">
+
+        Back to Delivery History
+
+    </a>
+
+</div>

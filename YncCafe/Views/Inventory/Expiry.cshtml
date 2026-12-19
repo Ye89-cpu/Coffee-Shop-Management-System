@@ -1,0 +1,204 @@
+﻿@model IEnumerable<CoffeeShopTestDb.ViewModels.Business.InventoryBatchViewModel>
+
+@{
+    ViewData["Title"] = "Expiry Management";
+}
+
+<div class="container-fluid py-4">
+
+    <div class="mb-4">
+
+        <h2>Expiry Management</h2>
+
+        <p class="text-muted">
+            Monitor ingredient batches and expiration dates.
+        </p>
+
+    </div>
+
+    @if (TempData["SuccessMessage"] is string success)
+    {
+        <div class="alert alert-success">
+            @success
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] is string error)
+    {
+        <div class="alert alert-danger">
+            @error
+        </div>
+    }
+
+    <!-- FILTER BUTTONS -->
+
+    <div class="d-flex flex-wrap gap-2 mb-4">
+
+        <a asp-action="Expiry"
+           asp-route-status="all"
+           class="btn btn-outline-dark">
+            All Batches
+        </a>
+
+        <a asp-action="Expiry"
+           asp-route-status="soon"
+           class="btn btn-outline-warning">
+            Expiring Soon
+        </a>
+
+        <a asp-action="Expiry"
+           asp-route-status="expired"
+           class="btn btn-outline-danger">
+            Expired
+        </a>
+
+        <a asp-action="Expiry"
+           asp-route-status="undated"
+           class="btn btn-outline-secondary">
+            No Expiry Date
+        </a>
+
+    </div>
+
+    <div class="card shadow-sm">
+
+        <div class="card-body">
+
+            <div class="table-responsive">
+
+                <table class="table table-hover align-middle">
+
+                    <thead class="table-light">
+
+                        <tr>
+                            <th>Raw Item</th>
+                            <th>Batch Number</th>
+                            <th>Remaining</th>
+                            <th>Expiry Date</th>
+                            <th>Days Left</th>
+                            <th>Status</th>
+
+                            @if (User.IsInRole("Admin"))
+                            {
+                                <th>Action</th>
+                            }
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        @foreach (var batch in Model)
+                        {
+                            string statusClass =
+                                batch.ExpiryStatus switch
+                                {
+                                    "Expired" => "bg-danger",
+                                    "Expires Today" => "bg-danger",
+
+                                    "Expiring Soon" =>
+                                        "bg-warning text-dark",
+
+                                    "Valid" => "bg-success",
+
+                                    _ => "bg-secondary"
+                                };
+
+                            <tr>
+
+                                <td>@batch.RawItemName</td>
+
+                                <td>@batch.BatchNumber</td>
+
+                                <td>
+                                    @batch.QuantityRemaining
+                                    .ToString("0.###")
+                                    @batch.BaseUnit
+                                </td>
+
+                                <td>
+                                    @(batch.ExpiryDate?
+                                        .ToString("dd MMM yyyy") ?? "-")
+                                </td>
+
+                                <td>
+                                    @(batch.DaysRemaining?
+                                        .ToString() ?? "-")
+                                </td>
+
+                                <td>
+                                    <span class="badge @statusClass">
+                                        @batch.ExpiryStatus
+                                    </span>
+                                </td>
+
+                                @if (User.IsInRole("Admin"))
+                                {
+                                    <td>
+
+                                        @if (batch.ExpiryStatus == "Expired")
+                                        {
+                                            <form asp-action="DisposeExpired"
+                                                  method="post"
+                                                  onsubmit="return confirm('Confirm this batch has been physically disposed of?');">
+
+                                                <input type="hidden"
+                                                       name="batchId"
+                                                       value="@batch.SupplierDeliveryItemId" />
+
+                                                <input type="text"
+                                                       name="reason"
+                                                       maxlength="300"
+                                                       required
+                                                       class="form-control form-control-sm mb-2"
+                                                       placeholder="Disposal reason" />
+
+                                                <button type="submit"
+                                                        class="btn btn-sm btn-danger">
+
+                                                    Record Disposal
+
+                                                </button>
+
+                                            </form>
+                                        }
+                                        else
+                                        {
+                                            <span>-</span>
+                                        }
+
+                                    </td>
+                                }
+
+                            </tr>
+                        }
+
+                        @if (!Model.Any())
+                        {
+                            <tr>
+                                <td colspan="@(User.IsInRole("Admin") ? 7 : 6)"
+                                    class="text-center text-muted py-4">
+
+                                    No matching batches found.
+
+                                </td>
+                            </tr>
+                        }
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <a asp-action="Index"
+       class="btn btn-secondary mt-3">
+        Back to Inventory
+    </a>
+
+</div>

@@ -1,0 +1,79 @@
+﻿@model List<CoffeeShopTestDb.ViewModels.Business.MenuAvailabilityRowViewModel>
+
+@{
+    ViewData["Title"] = "Our Menu";
+}
+
+<section class="container" style="padding-top:130px">
+
+    <h1 class="text-center mb-4">
+        Our Menu
+    </h1>
+
+    <form asp-controller="Home"
+          asp-action="PublicMenu"
+          method="get"
+          class="d-flex gap-2 mb-4">
+
+        <input type="search"
+               name="search"
+               value="@ViewData["Search"]"
+               class="form-control"
+               placeholder="Search your favourite drink..." />
+
+        <button class="btn btn-dark"
+                type="submit">
+            Search
+        </button>
+
+    </form>
+
+    <p class="text-center">
+        Scan your table QR code to place an order.
+    </p>
+
+    @if (!Model.Any())
+    {
+        <p class="text-center">
+            No matching drinks found.
+        </p>
+    }
+
+</section>
+
+<div id="menu-box" class="box">
+
+    <div class="new">
+
+        @foreach (var item in Model)
+        {
+            <div class="menu">
+
+                <img src="~/YncCafe/Photo/hero.png"
+                     alt="@item.Name" />
+
+                <h3>@item.Name</h3>
+
+                <p class="price">
+                    @item.SellingPrice.ToString("N2") MMK
+                </p>
+
+                @if (item.AvailableCups > 0)
+                {
+                    <span class="badge bg-success">
+                        Available
+                    </span>
+                }
+                else
+                {
+                    <span class="badge bg-danger">
+                        Sold Out
+                    </span>
+                }
+
+            </div>
+        }
+
+    </div>
+
+</div>

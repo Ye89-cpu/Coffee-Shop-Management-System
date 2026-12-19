@@ -1,0 +1,201 @@
+﻿@model CoffeeShopTestDb.ViewModels.Business.InventoryHistoryViewModel
+
+@{
+    ViewData["Title"] = "Inventory Transaction History";
+}
+
+<div class="container-fluid py-4">
+
+    <div class="mb-4">
+        <h2>Inventory Transaction History</h2>
+
+        <p class="text-muted">
+            Monitor all inventory movements.
+        </p>
+    </div>
+
+    <!-- SEARCH AND FILTER -->
+
+    <div class="card shadow-sm mb-4">
+
+        <div class="card-body">
+
+            <form asp-action="History"
+                  method="get"
+                  class="row g-2">
+
+                <div class="col-md-5">
+
+                    <input asp-for="Search"
+                           class="form-control"
+                           placeholder="Search raw item or batch..." />
+
+                </div>
+
+                <div class="col-md-4">
+
+                    <select asp-for="Type"
+                            class="form-select">
+
+                        <option value="">
+                            All Transaction Types
+                        </option>
+
+                        @foreach (var type in Model.TransactionTypes)
+                        {
+                            <option value="@type">
+                                @type
+                            </option>
+                        }
+
+                    </select>
+
+                </div>
+
+                <div class="col-md-3 d-flex gap-2">
+
+                    <button type="submit"
+                            class="btn btn-dark">
+                        Search
+                    </button>
+
+                    <a asp-action="History"
+                       class="btn btn-outline-secondary">
+                        Clear
+                    </a>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+    <!-- TRANSACTION TABLE -->
+
+    <div class="card shadow-sm">
+
+        <div class="card-body">
+
+            <div class="table-responsive">
+
+                <table class="table table-hover align-middle">
+
+                    <thead class="table-dark">
+                        <tr>
+                            <th>ID</th>
+                            <th>Date & Time</th>
+                            <th>Raw Item</th>
+                            <th>Batch</th>
+                            <th>Type</th>
+                            <th>Change</th>
+                            <th>Before</th>
+                            <th>After</th>
+                            <th>Unit</th>
+                            <th>Recorded By</th>
+                            <th>Notes</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        @foreach (var item in Model.Transactions)
+                        {
+                            string changeClass =
+                                item.QuantityChange > 0
+                                ? "text-success"
+                                : "text-danger";
+
+                            string staffName = "System";
+
+                            if (item.UserId.HasValue)
+                            {
+                                staffName = Model.StaffNames
+                                    .GetValueOrDefault(
+                                        item.UserId.Value,
+                                        "Unknown User"
+                                    );
+                            }
+
+                            <tr>
+
+                                <td>
+                                    @item.InventoryTransactionId
+                                </td>
+
+                                <td>
+                                    @item.CreatedAt.ToString(
+                                        "dd MMM yyyy HH:mm")
+                                </td>
+
+                                <td>@item.RawItem.Name</td>
+
+                                <td>
+                                    @(item.SupplierDeliveryItem?
+                                        .BatchNumber ?? "-")
+                                </td>
+
+                                <td>@item.TransactionType</td>
+
+                                <td class="@changeClass fw-bold">
+
+                                    @item.QuantityChange.ToString(
+                                        "+0.###;-0.###;0")
+
+                                </td>
+
+                                <td>
+                                    @item.TotalQuantityBefore
+                                    .ToString("0.###")
+                                </td>
+
+                                <td>
+                                    @item.TotalQuantityAfter
+                                    .ToString("0.###")
+                                </td>
+
+                                <td>@item.RawItem.BaseUnit</td>
+
+                                <td>@staffName</td>
+
+                                <td>@(item.Notes ?? "-")</td>
+
+                            </tr>
+                        }
+
+                        @if (!Model.Transactions.Any())
+                        {
+                            <tr>
+                                <td colspan="11"
+                                    class="text-center text-muted py-4">
+
+                                    No transactions found.
+
+                                </td>
+                            </tr>
+                        }
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <small class="text-muted">
+                Showing @Model.Transactions.Count records.
+                Maximum 200 latest matching transactions.
+            </small>
+
+        </div>
+
+    </div>
+
+    <a asp-action="Index"
+       class="btn btn-secondary mt-3">
+
+        Back to Inventory
+
+    </a>
+
+</div>

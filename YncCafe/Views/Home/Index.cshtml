@@ -1,0 +1,49 @@
+﻿@{
+    ViewData["Title"] = "Home";
+}
+
+<!-- HERO SECTION -->
+
+<section id="home">
+
+    <div class="home-left">
+
+        <img src="~/YncCafe/Photo/hero.png"
+             alt="Y'''NC Cafe Coffee" />
+
+    </div>
+
+    <div class="home-right">
+
+        <h1>Y'''NC CAFE</h1>
+
+        <p>
+            Good coffee. Better moments.
+            Discover freshly prepared drinks,
+            comforting flavours and a welcoming
+            space to enjoy your day.
+        </p>
+
+        <div class="home-btn-gp">
+
+            <a asp-controller="Home"
+               asp-action="About"
+               class="home-btn about-btn text-decoration-none">
+
+                About Us
+
+            </a>
+
+            <a asp-controller="Home"
+               asp-action="PublicMenu"
+               class="home-btn order-btn text-decoration-none">
+
+                Explore Menu
+
+            </a>
+
+        </div>
+
+    </div>
+
+</section>

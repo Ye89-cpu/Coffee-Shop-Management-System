@@ -1,0 +1,206 @@
+﻿@model CoffeeShopTestDb.ViewModels.Business.RawItemCreateViewModel
+
+@{
+    ViewData["Title"] = "Add Raw Item";
+}
+
+<div class="container py-4">
+
+    <div class="row justify-content-center">
+
+        <div class="col-md-8 col-lg-7">
+
+            <div class="mb-4">
+                <h2>Add New Raw Item</h2>
+                <p class="text-muted">
+                    Register a new ingredient for your coffee shop.
+                </p>
+            </div>
+
+            <div class="card shadow-sm">
+
+                <div class="card-header bg-dark text-white">
+                    <h5 class="mb-0">Raw Item Information</h5>
+                </div>
+
+                <div class="card-body p-4">
+
+                    <form asp-controller="RawItem"
+                          asp-action="Create"
+                          method="post">
+
+                        <div asp-validation-summary="All"
+                             class="text-danger mb-3">
+                        </div>
+
+                        <!-- CATEGORY -->
+
+                        <div class="mb-3">
+
+                            <label asp-for="RawItemTypeId"
+                                   class="form-label">
+                                Category
+                            </label>
+
+                            <select asp-for="RawItemTypeId"
+                                    asp-items="ViewBag.RawItemTypes"
+                                    class="form-select">
+
+                                <option value="">
+                                    -- Select Category --
+                                </option>
+
+                            </select>
+
+                            <span asp-validation-for="RawItemTypeId"
+                                  class="text-danger">
+                            </span>
+
+                        </div>
+
+                        <!-- RAW ITEM NAME -->
+
+                        <div class="mb-3">
+
+                            <label asp-for="Name"
+                                   class="form-label">
+                                Raw Item Name
+                            </label>
+
+                            <input asp-for="Name"
+                                   class="form-control"
+                                   placeholder="Example: Vanilla Syrup" />
+
+                            <span asp-validation-for="Name"
+                                  class="text-danger">
+                            </span>
+
+                        </div>
+
+                        <!-- BASE UNIT -->
+
+                        <div class="mb-3">
+
+                            <label asp-for="BaseUnit"
+                                   class="form-label">
+                                Base Unit
+                            </label>
+
+                            <select asp-for="BaseUnit"
+                                    class="form-select">
+
+                                <option value="">-- Select Unit --</option>
+                                <option value="kg">Kilogram (kg)</option>
+                                <option value="g">Gram (g)</option>
+                                <option value="L">Litre (L)</option>
+                                <option value="ml">Millilitre (ml)</option>
+                                <option value="pcs">Pieces (pcs)</option>
+
+                            </select>
+
+                            <span asp-validation-for="BaseUnit"
+                                  class="text-danger">
+                            </span>
+
+                            <small class="text-muted">
+                                All inventory quantities will use this unit.
+                            </small>
+
+                        </div>
+
+                        <!-- INITIAL UNIT COST -->
+
+                        <div class="mb-3">
+
+                            <label asp-for="UnitCost"
+                                   class="form-label">
+                                Initial Unit Cost
+                            </label>
+
+                            <input asp-for="UnitCost"
+                                   type="number"
+                                   min="0"
+                                   step="0.01"
+                                   class="form-control" />
+
+                            <span asp-validation-for="UnitCost"
+                                  class="text-danger">
+                            </span>
+
+                            <small class="text-muted">
+                                Purchase cost per base unit.
+                            </small>
+
+                        </div>
+
+                        <!-- REORDER LEVEL -->
+
+                        <div class="mb-3">
+
+                            <label asp-for="ReorderLevel"
+                                   class="form-label">
+                                Reorder Level
+                            </label>
+
+                            <input asp-for="ReorderLevel"
+                                   type="number"
+                                   min="0"
+                                   step="0.001"
+                                   class="form-control" />
+
+                            <span asp-validation-for="ReorderLevel"
+                                  class="text-danger">
+                            </span>
+
+                            <small class="text-muted">
+                                Low stock warning threshold.
+                            </small>
+
+                        </div>
+
+                        <!-- INFORMATION -->
+
+                        <div class="alert alert-info">
+
+                            <strong>Important:</strong>
+
+                            Creating a raw item does not increase inventory.
+                            Receive stock through Supplier Delivery.
+
+                        </div>
+
+                        <!-- BUTTONS -->
+
+                        <div class="d-flex gap-2">
+
+                            <button type="submit"
+                                    class="btn btn-success">
+
+                                Save Raw Item
+
+                            </button>
+
+                            <a asp-action="Index"
+                               class="btn btn-outline-secondary">
+
+                                Cancel
+
+                            </a>
+
+                        </div>
+
+                    </form>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,174 @@
+﻿@model IEnumerable<CoffeeShopTestDb.Models.Business.SupplierDelivery>
+
+@{
+    ViewData["Title"] = "Supplier Delivery History";
+}
+
+<div class="container-fluid py-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+
+        <div>
+            <h2>Supplier Delivery History</h2>
+            <p class="text-muted">
+                Review received materials and purchase costs.
+            </p>
+        </div>
+
+        @if (User.IsInRole("Cashier"))
+        {
+            <a asp-action="Create"
+               class="btn btn-success">
+                + Receive Stock
+            </a>
+        }
+
+    </div>
+
+    <!-- SEARCH AND DATE FILTERS -->
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+
+            <form asp-action="Index"
+                  method="get"
+                  class="row g-3">
+
+                <div class="col-md-4">
+                    <label class="form-label">Search</label>
+
+                    <input name="search"
+                           value="@(ViewData["Search"])"
+                           class="form-control"
+                           placeholder="Supplier or batch number..." />
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label">From Date</label>
+
+                    <input name="fromDate"
+                           type="date"
+                           value="@(ViewData["FromDate"])"
+                           class="form-control" />
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label">To Date</label>
+
+                    <input name="toDate"
+                           type="date"
+                           value="@(ViewData["ToDate"])"
+                           class="form-control" />
+                </div>
+
+                <div class="col-md-2 d-flex align-items-end gap-2">
+
+                    <button type="submit"
+                            class="btn btn-dark">
+                        Search
+                    </button>
+
+                    <a asp-action="Index"
+                       class="btn btn-outline-secondary">
+                        Clear
+                    </a>
+
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+
+    <!-- DELIVERY HISTORY TABLE -->
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+
+            <div class="table-responsive">
+
+                <table class="table table-hover align-middle">
+
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Delivery ID</th>
+                            <th>Supplier</th>
+                            <th>Delivered By</th>
+                            <th>Delivery Date</th>
+                            <th>Batch Count</th>
+                            <th>Total Cost</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        @foreach (var delivery in Model)
+                        {
+                            decimal total =
+                                delivery.SupplierDeliveryItems
+                                    .Sum(i => i.LineTotal ?? 0m);
+
+                            <tr>
+                                <td>#@delivery.SupplierDeliveryId</td>
+
+                                <td>@delivery.Supplier.Name</td>
+
+                                <td>@delivery.DeliveredByName</td>
+
+                                <td>
+                                    @delivery.DeliveredAt.ToString("dd MMM yyyy")
+                                </td>
+
+                                <td>
+                                    @delivery.SupplierDeliveryItems.Count
+                                </td>
+
+                                <td class="fw-bold">
+                                    @total.ToString("N2")
+                                </td>
+
+                                <td>
+                                    <a asp-action="Details"
+                                       asp-route-id="@delivery.SupplierDeliveryId"
+                                       class="btn btn-sm btn-outline-primary">
+
+                                        View Details
+
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+
+                        @if (!Model.Any())
+                        {
+                            <tr>
+                                <td colspan="7"
+                                    class="text-center text-muted py-4">
+                                    No deliveries found.
+                                </td>
+                            </tr>
+                        }
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <small class="text-muted">
+                Showing up to 200 latest matching deliveries.
+            </small>
+
+        </div>
+    </div>
+
+    <a asp-controller="Inventory"
+       asp-action="Index"
+       class="btn btn-secondary mt-3">
+
+        Back to Inventory
+
+    </a>
+
+</div>

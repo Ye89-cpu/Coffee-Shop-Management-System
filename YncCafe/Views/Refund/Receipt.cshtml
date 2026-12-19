@@ -1,0 +1,22 @@
+@model CoffeeShopTestDb.Models.Business.Refund
+@{
+    Layout = null;
+    var names = ViewData["StaffNames"] as Dictionary<int,string> ?? new();
+    string Staff(int? id) => id.HasValue && names.TryGetValue(id.Value, out var n) ? n : "Staff";
+}
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>Refund #@Model.RefundId</title>
+<style>
+body{font:13px Arial,sans-serif;background:#eee;margin:0;padding:20px;color:#111}.receipt{box-sizing:border-box;width:72mm;max-width:100%;margin:auto;background:#fff;padding:4mm;overflow-wrap:anywhere}h2,h3,.center{text-align:center}.line{border-top:1px dashed #333;margin:10px 0}.row{display:flex;justify-content:space-between;gap:10px;margin:7px 0}.actions{text-align:center;margin:20px}button,a{padding:8px 12px}@@page{margin:0}@@media print{body{padding:0;background:#fff}.receipt{margin:0}.actions{display:none}}
+</style></head><body>
+<div class="receipt"><h2>COFFEE SHOP</h2><h3>REFUND RECEIPT</h3><div class="center">Refund #@Model.RefundId</div><div class="line"></div>
+<div class="row"><span>Payment</span><strong>#@Model.PaymentId</strong></div>
+<div class="row"><span>Order</span><strong>#@Model.Payment.OrderId</strong></div>
+<div class="row"><span>Original payment</span><span>@Model.Payment.Amount.ToString("N2") MMK</span></div>
+<div class="row"><span>Refund amount</span><strong>@Model.Amount.ToString("N2") MMK</strong></div>
+<div class="row"><span>Method</span><span>@Model.Payment.Method</span></div>
+@if (Model.Payment.Method == "MobileBanking") { <p>Provider: @Model.Payment.BankingProvider<br/>Outgoing ref: @Model.PayoutReference</p> }
+<p>Reason: @Model.Reason</p><p>Approved by: @Staff(Model.ReviewedByUserId)<br/>Processed by: @Staff(Model.ProcessedByUserId)<br/>Date: @(Model.RefundedAt?.ToString("dd/MM/yyyy HH:mm") ?? "-")</p>
+<div class="line"></div><h3>REFUND COMPLETED</h3><p class="center">Please keep this receipt.</p></div>
+<div class="actions"><button type="button" onclick="window.print()">Print Refund Receipt</button><a asp-action="Details" asp-route-id="@Model.PaymentId">Back to Refunds</a></div>
+</body></html>

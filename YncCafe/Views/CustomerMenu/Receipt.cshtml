@@ -1,0 +1,128 @@
+﻿@model CoffeeShopTestDb.ViewModels.Business.CustomerOrderReceipt
+
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="utf-8" />
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1" />
+
+    <meta name="referrer" content="no-referrer" />
+
+    <title>Order Received</title>
+
+    <link rel="stylesheet"
+          href="~/css/customer-order.css"
+          asp-append-version="true" />
+
+</head>
+
+<body>
+
+    <header class="header">
+
+        <h1>☕ Coffee Shop</h1>
+
+        <span class="table-badge">
+            Table @Model.TableNumber
+        </span>
+
+    </header>
+
+    <main class="container">
+
+        <section class="cart-summary">
+
+            <h2>Order #@Model.OrderId</h2>
+
+            @if (Model.Status == "Pending" &&
+                 Model.ReservedUntil > DateTime.Now)
+            {
+                <div class="notice success">
+
+                    Order received successfully.
+                    Waiting for cashier confirmation.
+
+                </div>
+            }
+            else if (Model.Status == "Pending")
+            {
+                <div class="notice danger">
+
+                    Reservation time has expired.
+                    Please contact the cashier.
+
+                </div>
+            }
+            else
+            {
+                <div class="notice">
+                    Order status: @Model.Status
+                </div>
+            }
+
+            <div class="summary-row">
+
+                <span>Table Number</span>
+
+                <strong>@Model.TableNumber</strong>
+
+            </div>
+
+            <div class="summary-row">
+
+                <span>Total Amount</span>
+
+                <strong>
+
+                    @Model.TotalAmount.ToString("N2") MMK
+
+                </strong>
+
+            </div>
+
+            <div class="summary-row">
+
+                <span>Order Status</span>
+
+                <strong>@Model.Status</strong>
+
+            </div>
+
+            <div class="summary-row">
+
+                <span>Reservation Until</span>
+
+                <strong>
+
+                    @Model.ReservedUntil.ToString(
+                        "dd MMM yyyy HH:mm")
+
+                </strong>
+
+            </div>
+
+            <p class="small-text">
+
+                Please show your order number
+                to the cashier if needed.
+
+            </p>
+
+        </section>
+
+    </main>
+
+    <footer>
+        Thank you for your order!
+    </footer>
+
+</body>
+</html>

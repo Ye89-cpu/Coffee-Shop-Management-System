@@ -1,0 +1,163 @@
+@model CoffeeShopTestDb.ViewModels.Business.CustomerOrderTrackingViewModel
+
+@{
+    Layout = null;
+
+    var isPending = Model.Status == "Pending";
+    var isConfirmed = Model.Status == "Confirmed";
+    var isCompleted = Model.Status == "Completed";
+    var isCancelled = Model.Status == "Cancelled";
+
+    var statusClass = isCompleted ? "is-completed"
+        : isCancelled ? "is-cancelled"
+        : isConfirmed ? "is-confirmed"
+        : "is-pending";
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#2b1d18" />
+    <title>Track Order #@Model.OrderId | Coffee House</title>
+    <link rel="stylesheet" href="~/css/customer-order.css" asp-append-version="true" />
+</head>
+<body class="customer-page tracking-page">
+    <header class="customer-header">
+        <div class="header-inner">
+            <a class="brand" href="#" aria-label="Coffee House">
+                <span class="brand-mark" aria-hidden="true">☕</span>
+                <span>
+                    <strong>Coffee House</strong>
+                    <small>Freshly made for you</small>
+                </span>
+            </a>
+            <div class="table-pill">
+                <span class="table-dot"></span>
+                Table <strong>@Model.TableNumber</strong>
+            </div>
+        </div>
+    </header>
+
+    <main class="customer-container tracking-container"
+          id="orderTracker"
+          data-status-url="@Url.Action("TrackStatus", "CustomerMenu", new { id = Model.OrderId, requestId = Model.RequestId })"
+          data-current-status="@Model.Status">
+
+        <section class="tracking-intro">
+            <p class="eyebrow">YOUR ORDER</p>
+            <h1>Thanks for ordering.</h1>
+            <p>We’ll keep you updated as your order moves along.</p>
+        </section>
+
+        <section class="track-status-card @statusClass" id="orderStatusCard" aria-live="polite">
+            <div class="status-card-top">
+                <div>
+                    <p class="eyebrow">ORDER #@Model.OrderId</p>
+                    <h2 id="orderStatusTitle">
+                        @(isPending ? "Waiting for confirmation"
+                            : isConfirmed ? "Your order is confirmed"
+                            : isCompleted ? "Order completed"
+                            : isCancelled ? "Order cancelled"
+                            : "Order status")
+                    </h2>
+                </div>
+                <span class="status-chip" id="orderStatusChip">@Model.Status</span>
+            </div>
+
+            <p id="orderStatusMessage" class="status-message">
+                @(isPending
+                    ? "Your order has been received and is waiting for cashier confirmation. We’ll update this page when its status changes."
+                    : isConfirmed
+                        ? "The cashier has accepted your order. Please complete payment at the counter."
+                        : isCompleted
+                            ? "Your payment has been recorded and your order is complete. Thank you!"
+                            : isCancelled
+                                ? "This order was cancelled or its ingredient reservation expired. Please contact a staff member if you need help."
+                                : "Your order status will appear here.")
+            </p>
+            <div class="live-indicator" id="liveIndicator">
+                <span class="live-dot"></span>
+                <span id="liveText">Live updates are on</span>
+            </div>
+        </section>
+
+        <section class="tracking-progress" aria-label="Order progress">
+            <div class="progress-step is-done" id="stepPlaced">
+                <span class="step-marker">✓</span>
+                <div>
+                    <strong>Order placed</strong>
+                    <small>Your order was received</small>
+                </div>
+            </div>
+            <div class="progress-line" id="linePlaced"></div>
+            <div class="progress-step @(isConfirmed || isCompleted ? "is-done" : isCancelled ? "is-cancelled" : "is-active")"
+                 id="stepAccepted">
+                <span class="step-marker">2</span>
+                <div>
+                    <strong>Cashier confirmation</strong>
+                    <small>Availability and order review</small>
+                </div>
+            </div>
+            <div class="progress-line @(isCompleted ? "is-done" : "")" id="lineAccepted"></div>
+            <div class="progress-step @(isCompleted ? "is-done" : isConfirmed ? "is-active" : "")"
+                 id="stepCompleted">
+                <span class="step-marker">3</span>
+                <div>
+                    <strong>Payment & completion</strong>
+                    <small>Pay at the counter</small>
+                </div>
+            </div>
+        </section>
+
+        @if (isPending && Model.ReservedUntil.HasValue)
+        {
+            <p class="reservation-note" id="reservationNote">
+                Ingredient reservation expires at
+                <strong>@Model.ReservedUntil.Value.ToString("dd MMM yyyy, hh:mm tt")</strong>.
+            </p>
+        }
+
+        <section class="order-details-card">
+            <div class="details-heading">
+                <div>
+                    <p class="eyebrow">ORDER SUMMARY</p>
+                    <h2>Your items</h2>
+                </div>
+                <span class="order-date">@Model.OrderedAt.ToString("dd MMM yyyy, hh:mm tt")</span>
+            </div>
+
+            <div class="tracking-items">
+                @foreach (var item in Model.Items)
+                {
+                    <div class="tracking-item">
+                        <div>
+                            <strong>@item.Name</strong>
+                            <small>@item.Quantity × @item.UnitPrice.ToString("N2") MMK</small>
+                        </div>
+                        <strong>@item.Subtotal.ToString("N2") MMK</strong>
+                    </div>
+                }
+            </div>
+
+            <div class="tracking-total">
+                <span>Total amount</span>
+                <strong>@Model.TotalAmount.ToString("N2") MMK</strong>
+            </div>
+        </section>
+
+        <p class="tracking-help">
+            Need help? Show order <strong>#@Model.OrderId</strong> to a staff member.
+        </p>
+    </main>
+
+    <footer class="customer-footer">
+        <strong>Coffee House</strong>
+        <span>Thank you for choosing us. Enjoy every sip.</span>
+    </footer>
+
+    <script src="~/js/customer-tracking.js" asp-append-version="true"></script>
+</body>
+</html>
