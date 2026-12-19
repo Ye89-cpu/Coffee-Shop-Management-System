@@ -1,0 +1,24 @@
+.coffee-reports { --coffee-ink:#392a23; --coffee-accent:#78513c; --coffee-border:#e5ddd4; color:var(--coffee-ink); max-width:1440px; }
+.coffee-reports .report-hero { background:#392a23; color:#fff; border-radius:16px; padding:clamp(1rem,3vw,2rem); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:1rem; }
+.coffee-reports .report-hero small { color:#e6cbb6; letter-spacing:.12em; }
+.coffee-reports h1 { font-size:clamp(1.5rem,3vw,2.2rem); margin:.3rem 0; }
+.coffee-reports .report-hero p { color:#eadfd7; margin:0; }
+.coffee-reports .report-panel,.coffee-reports .report-kpi { background:#fff; border:1px solid var(--coffee-border); border-radius:12px; padding:clamp(.75rem,2vw,1.3rem); box-shadow:0 3px 12px #392a2308; }
+.coffee-reports h2 { font-size:1.15rem; font-weight:700; margin:0 0 .75rem; }
+.coffee-reports .report-kpi { height:100%; display:flex; flex-direction:column; gap:.4rem; }
+.coffee-reports .report-kpi small,.coffee-reports .report-kpi span { color:#71645b; font-size:.85rem; }
+.coffee-reports .report-kpi strong { font-size:clamp(1rem,2vw,1.75rem); overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+.coffee-reports .report-primary { background:var(--coffee-accent); color:#fff; border:1px solid var(--coffee-accent); }
+.coffee-reports .report-primary:hover { background:var(--coffee-ink); color:white; }
+.coffee-reports .report-track { height:8px; background:#f0ebe6; border-radius:8px; overflow:hidden; margin:.25rem 0; }
+.coffee-reports .report-track > div { height:100%; border-radius:8px; }
+.coffee-reports .gross { background:#78513c; }
+.coffee-reports .refund { background:#bb6644; }
+.coffee-reports .report-dot { width:10px; height:10px; display:inline-block; border-radius:50%; }
+.coffee-reports .trend-row { margin:.7rem 0; }
+.coffee-reports .report-trend { max-height:360px; overflow:auto; }
+.coffee-reports .report-line { display:flex; justify-content:space-between; gap:1rem; padding:.65rem 0; border-bottom:1px solid var(--coffee-border); }
+.coffee-reports .report-pill { background:#f6f1ec; padding:.35rem .7rem; border-radius:6px; font-size:.88rem; }
+.coffee-reports table { font-size:.9rem; font-variant-numeric:tabular-nums; }
+.coffee-reports th { white-space:nowrap; }
+@media(max-width:480px){.coffee-reports .report-line{flex-wrap:wrap}.coffee-reports .report-kpi{padding:.65rem}}

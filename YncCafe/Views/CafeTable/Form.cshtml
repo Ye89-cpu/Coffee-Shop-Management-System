@@ -1,0 +1,96 @@
+﻿@model CoffeeShopTestDb.ViewModels.Business.CafeTableFormViewModel
+
+@{
+    bool isEdit = Model.CafeTableId > 0;
+
+    string actionName =
+        isEdit ? "Edit" : "Create";
+
+    ViewData["Title"] =
+        isEdit ? "Edit Table" : "Add Table";
+}
+
+<div class="container py-4">
+
+    <div class="card shadow-sm mx-auto"
+         style="max-width:600px;">
+
+        <div class="card-header bg-dark text-white">
+            <h5 class="mb-0">@ViewData["Title"]</h5>
+        </div>
+
+        <div class="card-body p-4">
+
+            <form asp-controller="CafeTable"
+                  asp-action="@actionName"
+                  asp-route-id="@(isEdit
+                      ? Model.CafeTableId
+                      : (int?)null)"
+                  method="post">
+
+                @if (isEdit)
+                {
+                    <input asp-for="CafeTableId"
+                           type="hidden" />
+                }
+
+                <div asp-validation-summary="All"
+                     class="text-danger mb-3">
+                </div>
+
+                <div class="mb-3">
+
+                    <label asp-for="TableNumber"
+                           class="form-label">
+                    </label>
+
+                    <input asp-for="TableNumber"
+                           class="form-control"
+                           placeholder="Example: 01" />
+
+                    <span asp-validation-for="TableNumber"
+                          class="text-danger">
+                    </span>
+
+                </div>
+
+                <div class="alert alert-info">
+
+                    Each table has a unique QR code.
+
+                    The QR token is automatically generated
+                    and remains unchanged when editing.
+
+                </div>
+
+                <div class="d-flex gap-2">
+
+                    <button type="submit"
+                            class="btn btn-success">
+
+                        @(isEdit
+                            ? "Update Table"
+                            : "Create Table")
+
+                    </button>
+
+                    <a asp-action="Index"
+                       class="btn btn-outline-secondary">
+
+                        Cancel
+
+                    </a>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

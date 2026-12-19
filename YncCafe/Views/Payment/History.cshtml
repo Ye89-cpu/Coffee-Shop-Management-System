@@ -1,0 +1,132 @@
+﻿@model IEnumerable<CoffeeShopTestDb.Models.Business.Payment>
+
+@{
+    ViewData["Title"] = "Payment History";
+
+    var payments = Model?.ToList()
+        ?? new List<CoffeeShopTestDb.Models.Business.Payment>();
+}
+
+<div class="container py-4">
+
+    <h2>Payment History</h2>
+
+    <p class="text-muted">
+        Review recent payments and reprint receipts.
+    </p>
+
+    <div class="card shadow-sm">
+
+        <div class="card-body table-responsive">
+
+            <table class="table table-hover align-middle">
+
+                <thead>
+
+                    <tr>
+                        <th>Payment ID</th>
+                        <th>Order ID</th>
+                        <th>Table</th>
+                        <th>Method</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                        <th>Paid At</th>
+                        <th>Receipt</th>
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    @foreach (var payment in payments)
+                    {
+                        <tr>
+
+                            <td>#@payment.PaymentId</td>
+
+                            <td>#@payment.OrderId</td>
+
+                            <td>
+                                @(payment.Order.CafeTable?.TableNumber
+                                    ?? "Counter")
+                            </td>
+
+                            <td>
+
+                                @payment.Method
+
+                                @if (payment.BankingProvider != null)
+                                {
+                                    <small class="d-block text-muted">
+                                        @payment.BankingProvider
+                                    </small>
+                                }
+
+                            </td>
+
+                            <td>
+                                @payment.Amount.ToString("N2")
+                            </td>
+
+                            <td>
+
+                                <span class="badge
+                                    @(payment.Status == "Paid"
+    ? "bg-success"
+    : "bg-secondary")">
+
+                                    @payment.Status
+
+                                </span>
+
+                            </td>
+
+                            <td>
+                                @(payment.PaidAt?.ToString(
+                                    "dd MMM yyyy HH:mm")
+                                    ?? "-")
+                            </td>
+
+                            <td>
+
+                                <a asp-action="Receipt"
+                                   asp-route-id="@payment.PaymentId"
+                                   class="btn btn-outline-dark btn-sm">
+
+                                    View Receipt
+
+                                </a>
+
+                            </td>
+
+                        </tr>
+                    }
+
+                    @if (!payments.Any())
+                    {
+                        <tr>
+                            <td colspan="8"
+                                class="text-center text-muted">
+
+                                No payment records found.
+
+                            </td>
+                        </tr>
+                    }
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+    <a asp-action="Index"
+       class="btn btn-secondary mt-3">
+
+        Back to Payments
+
+    </a>
+
+</div>

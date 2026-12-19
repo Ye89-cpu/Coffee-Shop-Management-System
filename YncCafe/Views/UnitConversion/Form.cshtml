@@ -1,0 +1,214 @@
+﻿@model CoffeeShopTestDb.ViewModels.Business.UnitConversionFormViewModel
+
+@{
+    bool isEdit = Model.UnitConversionId > 0;
+
+    string actionName = isEdit ? "Edit" : "Create";
+
+    ViewData["Title"] =
+        isEdit ? "Edit Conversion" : "Add Conversion";
+}
+
+<div class="container py-4">
+
+    <div class="card shadow-sm mx-auto"
+         style="max-width: 700px;">
+
+        <div class="card-header bg-dark text-white">
+
+            <h5 class="mb-0">
+                @ViewData["Title"]
+            </h5>
+
+        </div>
+
+        <div class="card-body p-4">
+
+            <form asp-controller="UnitConversion"
+                  asp-action="@actionName"
+                  asp-route-id="@(isEdit ? Model.UnitConversionId : (int?)null)"
+                  method="post">
+
+                <div asp-validation-summary="All"
+                     class="text-danger mb-3">
+                </div>
+
+                @if (isEdit)
+                {
+                    <input asp-for="UnitConversionId"
+                           type="hidden" />
+
+                    <input asp-for="RawItemId"
+                           type="hidden" />
+
+                    <div class="mb-3">
+
+                        <label class="form-label">
+                            Raw Item
+                        </label>
+
+                        <input value="@(ViewData["RawItemName"])"
+                               class="form-control bg-light"
+                               readonly />
+
+                    </div>
+
+                    <div class="mb-3">
+
+                        <label asp-for="FromUnit"
+                               class="form-label">
+                        </label>
+
+                        <input asp-for="FromUnit"
+                               class="form-control bg-light"
+                               readonly />
+
+                    </div>
+
+                    <div class="mb-3">
+
+                        <label class="form-label">
+                            To Unit
+                        </label>
+
+                        <input value="@(ViewData["ToUnit"])"
+                               class="form-control bg-light"
+                               readonly />
+
+                    </div>
+                }
+                else
+                {
+                    <div class="mb-3">
+
+                        <label asp-for="RawItemId"
+                               class="form-label">
+                            Raw Item
+                        </label>
+
+                        <select asp-for="RawItemId"
+                                asp-items="ViewBag.RawItemOptions"
+                                class="form-select">
+
+                            <option value="">
+                                -- Select Raw Item --
+                            </option>
+
+                        </select>
+
+                        <span asp-validation-for="RawItemId"
+                              class="text-danger">
+                        </span>
+
+                    </div>
+
+                    <div class="mb-3">
+
+                        <label asp-for="FromUnit"
+                               class="form-label">
+                        </label>
+
+                        <select asp-for="FromUnit"
+                                class="form-select">
+
+                            <option value="">-- Select Unit --</option>
+
+                            <option value="g">Gram (g)</option>
+
+                            <option value="kg">Kilogram (kg)</option>
+
+                            <option value="ml">Millilitre (ml)</option>
+
+                            <option value="L">Litre (L)</option>
+
+                            <option value="pcs">Pieces (pcs)</option>
+
+                            <option value="bag">Bag</option>
+
+                            <option value="bottle">Bottle</option>
+
+                            <option value="pack">Pack</option>
+
+                            <option value="box">Box</option>
+
+                            <option value="carton">Carton</option>
+
+                        </select>
+
+                        <span asp-validation-for="FromUnit"
+                              class="text-danger">
+                        </span>
+
+                    </div>
+
+                    <div class="alert alert-info">
+
+                        The target unit is automatically
+                        selected from the raw item's base unit.
+
+                    </div>
+                }
+
+                <div class="mb-3">
+
+                    <label asp-for="Factor"
+                           class="form-label">
+                    </label>
+
+                    <input asp-for="Factor"
+                           type="number"
+                           min="0.000001"
+                           step="0.000001"
+                           class="form-control" />
+
+                    <span asp-validation-for="Factor"
+                          class="text-danger">
+                    </span>
+
+                </div>
+
+                <div class="alert alert-light border">
+
+                    <strong>Conversion Formula</strong>
+
+                    <p class="mb-2">
+                        Base Quantity = Input Quantity × Factor
+                    </p>
+
+                    <small>
+                        Example: 150 ml × 0.001 = 0.150 L
+                    </small>
+
+                </div>
+
+                <div class="d-flex gap-2">
+
+                    <button type="submit"
+                            class="btn btn-success">
+
+                        @(isEdit
+                            ? "Update Conversion"
+                            : "Save Conversion")
+
+                    </button>
+
+                    <a asp-action="Index"
+                       class="btn btn-outline-secondary">
+
+                        Cancel
+
+                    </a>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

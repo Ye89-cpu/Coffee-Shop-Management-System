@@ -1,0 +1,202 @@
+@model CoffeeShopTestDb.ViewModels.Business.CustomerMenuViewModel
+
+@using System.Globalization
+
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#2b1d18" />
+    <title>Order Menu | Coffee Shop</title>
+    <link rel="stylesheet" href="~/css/customer-order.css" asp-append-version="true" />
+</head>
+<body class="customer-page">
+    <header class="customer-header">
+        <div class="header-inner">
+            <a class="brand" href="#" aria-label="Coffee Shop home">
+                <span class="brand-mark" aria-hidden="true">☕</span>
+                <span>
+                    <strong>Coffee House</strong>
+                    <small>Freshly made for you</small>
+                </span>
+            </a>
+            <div class="table-pill">
+                <span class="table-dot"></span>
+                Table <strong>@Model.TableNumber</strong>
+            </div>
+        </div>
+    </header>
+
+    <main class="customer-container">
+        <section class="welcome-section">
+            <p class="eyebrow">WELCOME TO COFFEE HOUSE</p>
+            <h1>Good coffee.<br /><span>Good moments.</span></h1>
+            <p class="welcome-copy">Take a look at our menu and order right from your table.</p>
+        </section>
+
+        @if (ViewData["OrderError"] is string error)
+        {
+            <div class="notice danger page-notice" role="alert">@error</div>
+        }
+
+        <form id="customerCart"
+              asp-controller="CustomerMenu"
+              asp-action="PlaceOrder"
+              asp-antiforgery="true"
+              data-check-url="@Url.Action("Check", "CustomerMenu")"
+              method="post">
+
+            <input type="hidden" name="Token" value="@Model.Token" />
+            <input type="hidden" name="RequestId" value="@Model.RequestId" />
+
+            <section id="menuSection" class="menu-section">
+                <div class="section-heading">
+                    <div>
+                        <p class="eyebrow">MADE WITH CARE</p>
+                        <h2>Explore our menu</h2>
+                    </div>
+                    <label class="search-box">
+                        <span aria-hidden="true">⌕</span>
+                        <input id="menuSearch" type="search" placeholder="Find a drink..." autocomplete="off" />
+                    </label>
+                </div>
+
+                <div class="menu-grid" id="menuGrid">
+                    @for (int i = 0; i < Model.Menus.Count; i++)
+                    {
+                        var item = Model.Menus[i];
+                        int selected = Model.SelectedQuantities.GetValueOrDefault(item.MenuId);
+
+                        <article class="menu-card" data-menu-card data-name="@item.Name.ToLowerInvariant()">
+                            <div class="menu-card-top">
+                                <span class="menu-icon" aria-hidden="true">☕</span>
+                                <span class="availability @(item.AvailableCups > 0 ? "is-available" : "is-sold-out")"
+                                      id="stock-@item.MenuId">
+                                    @(item.AvailableCups > 0 ? $"{item.AvailableCups} available" : "Sold out")
+                                </span>
+                            </div>
+
+                            <div class="menu-card-content">
+                                <h3>@item.Name</h3>
+                                <p class="menu-price">
+                                    @item.SellingPrice.ToString("N2") <span>MMK</span>
+                                </p>
+                            </div>
+
+                            <input type="hidden" name="Lines[@i].MenuId" value="@item.MenuId" />
+                            <input type="hidden"
+                                   name="Lines[@i].DisplayedUnitPrice"
+                                   value="@item.SellingPrice.ToString(CultureInfo.InvariantCulture)" />
+
+                            <div class="quantity-control">
+                                <button type="button"
+                                        class="quantity-button"
+                                        data-step="-1"
+                                        aria-label="Remove one @item.Name">−</button>
+                                <input type="number"
+                                       name="Lines[@i].Quantity"
+                                       value="@selected"
+                                       data-menu-id="@item.MenuId"
+                                       data-menu-name="@item.Name"
+                                       data-price="@item.SellingPrice.ToString(CultureInfo.InvariantCulture)"
+                                       min="0"
+                                       max="1000"
+                                       step="1"
+                                       required
+                                       aria-label="@item.Name quantity"
+                                       class="quantity-input" />
+                                <button type="button"
+                                        class="quantity-button"
+                                        data-step="1"
+                                        aria-label="Add one @item.Name">+</button>
+                            </div>
+                        </article>
+                    }
+                </div>
+
+                @if (!Model.Menus.Any())
+                {
+                    <div class="empty-state">
+                        <span aria-hidden="true">☕</span>
+                        <h3>Menu is taking a little break</h3>
+                        <p>There are no available drinks right now. Please check with our staff.</p>
+                    </div>
+                }
+
+                <p id="noSearchResults" class="empty-search" hidden>No drinks match your search.</p>
+            </section>
+
+            <section id="cartSummary" class="cart-summary">
+                <div class="cart-summary-heading">
+                    <div>
+                        <p class="eyebrow">YOUR SELECTION</p>
+                        <h2>Your cart</h2>
+                    </div>
+                    <span class="cart-count"><strong id="cartCount">0</strong> items</span>
+                </div>
+
+                <div class="cart-total-row">
+                    <span>Estimated total</span>
+                    <strong id="cartTotal">0 MMK</strong>
+                </div>
+
+                <div id="cartStatus" class="notice" role="status" aria-live="polite">
+                    Choose your favourite drinks to get started.
+                </div>
+
+                <button type="button"
+                        id="reviewOrderButton"
+                        class="primary-button"
+                        disabled="@(!Model.Menus.Any())">
+                    Review your order <span aria-hidden="true">→</span>
+                </button>
+                <p class="helper-text">You can review your items before sending the order to our cashier.</p>
+            </section>
+
+            <section id="reviewPanel" class="review-panel" hidden>
+                <button type="button" id="backToMenuButton" class="text-button">
+                    <span aria-hidden="true">←</span> Back to menu
+                </button>
+
+                <div class="review-heading">
+                    <p class="eyebrow">ONE LAST LOOK</p>
+                    <h2>Review your order</h2>
+                    <p>Make sure everything looks right before confirming.</p>
+                </div>
+
+                <div id="reviewLines" class="review-lines"></div>
+
+                <div class="review-total">
+                    <span>Total amount</span>
+                    <strong id="reviewTotal">0 MMK</strong>
+                </div>
+
+                <div class="notice review-note">
+                    Your order will be sent to the cashier for confirmation. Payment is made at the counter.
+                </div>
+
+                <button type="submit"
+                        id="placeOrderButton"
+                        class="primary-button"
+                        disabled="@(!Model.Menus.Any())">
+                    Confirm and place order <span aria-hidden="true">→</span>
+                </button>
+                <p class="helper-text">Please keep this page open after placing your order to follow its status.</p>
+            </section>
+        </form>
+    </main>
+
+    <footer class="customer-footer">
+        <strong>Coffee House</strong>
+        <span>Thank you for choosing us. Enjoy every sip.</span>
+    </footer>
+
+    <script src="~/js/customer-order.js" asp-append-version="true"></script>
+</body>
+</html>

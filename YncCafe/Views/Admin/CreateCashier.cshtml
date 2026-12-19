@@ -1,0 +1,121 @@
+﻿@model CoffeeShopTestDb.ViewModels.CreateCashierViewModel
+
+@{
+    ViewData["Title"] = "Create Cashier";
+}
+
+<div class="container mt-5">
+
+    <div class="card shadow-sm mx-auto"
+         style="max-width: 550px;">
+
+        <div class="card-header bg-primary text-white">
+            <h4 class="mb-0">Create Cashier Account</h4>
+        </div>
+
+        <div class="card-body">
+
+            <form asp-action="CreateCashier"
+                  method="post">
+
+                @Html.AntiForgeryToken()
+
+                <div asp-validation-summary="All"
+                     class="text-danger mb-3">
+                </div>
+
+                <div class="mb-3">
+
+                    <label asp-for="FullName"
+                           class="form-label">
+                        Full Name
+                    </label>
+
+                    <input asp-for="FullName"
+                           class="form-control"
+                           placeholder="Enter cashier name" />
+
+                    <span asp-validation-for="FullName"
+                          class="text-danger">
+                    </span>
+
+                </div>
+
+                <div class="mb-3">
+
+                    <label asp-for="Email"
+                           class="form-label">
+                        Email
+                    </label>
+
+                    <input asp-for="Email"
+                           class="form-control"
+                           placeholder="cashier@example.com" />
+
+                    <span asp-validation-for="Email"
+                          class="text-danger">
+                    </span>
+
+                </div>
+
+                <div class="mb-3">
+
+                    <label asp-for="Password"
+                           class="form-label">
+                        Password
+                    </label>
+
+                    <input asp-for="Password"
+                           class="form-control"
+                           placeholder="Minimum 12 characters" />
+
+                    <span asp-validation-for="Password"
+                          class="text-danger">
+                    </span>
+
+                </div>
+
+                <div class="mb-3">
+
+                    <label asp-for="ConfirmPassword"
+                           class="form-label">
+                        Confirm Password
+                    </label>
+
+                    <input asp-for="ConfirmPassword"
+                           class="form-control"
+                           placeholder="Confirm password" />
+
+                    <span asp-validation-for="ConfirmPassword"
+                          class="text-danger">
+                    </span>
+
+                </div>
+
+                <div class="alert alert-info">
+                    Role: <strong>Cashier</strong>
+                    <br />
+                    Account Status: <strong>Active</strong>
+                </div>
+
+                <button type="submit"
+                        class="btn btn-primary w-100">
+                    Create Cashier Account
+                </button>
+
+                <a asp-action="Users"
+                   class="btn btn-secondary w-100 mt-2">
+                    Cancel
+                </a>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

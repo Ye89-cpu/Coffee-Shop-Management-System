@@ -1,0 +1,159 @@
+﻿@{
+    ViewData["Title"] = "Cashier Dashboard";
+
+    var modules = new (string Title,
+        string Description,
+        string Controller,
+        string Action,
+        string Icon,
+        string Category)[]
+    {
+        (
+            "Customer Orders",
+            "Review incoming orders, confirm reservations and deduct stock.",
+            "CashierOrder", "Index", "🛒", "Daily Operations"
+        ),
+        (
+            "Payment Management",
+            "Collect cash and mobile banking payments and calculate change.",
+            "Payment", "Index", "💳", "Daily Operations"
+        ),
+        (
+            "Payment History",
+            "View completed payments and reprint customer receipts.",
+            "Payment", "History", "🧾", "Daily Operations"
+        ),
+        (
+            "Refund Requests",
+            "Submit refund requests and process approved refunds.",
+            "Refund", "Index", "↩", "Daily Operations"
+        ),
+        (
+            "Cafe Table Management",
+            "View cafe tables and print customer ordering QR codes.",
+            "CafeTable", "Index", "▦", "Cafe Operations"
+        ),
+        (
+            "Menu Management",
+            "View available drinks, selling prices and recipe information.",
+            "Menu", "Index", "☕", "Cafe Operations"
+        ),
+        (
+            "Menu Stock Availability",
+            "Check available servings before accepting customer orders.",
+            "MenuAvailability", "Index", "📋", "Cafe Operations"
+        ),
+        (
+            "Supplier Delivery",
+            "Receive raw materials, record batches and expiry dates.",
+            "SupplierDelivery", "Create", "🚚", "Inventory Operations"
+        ),
+        (
+            "Inventory Management",
+            "Monitor physical stock, available quantities and expiry alerts.",
+            "Inventory", "Index", "📦", "Inventory Operations"
+        ),
+        (
+            "Unit Conversion",
+            "View ingredient measurement units and conversion factors.",
+            "UnitConversion", "Index", "📐", "Inventory Operations"
+        )
+    };
+}
+
+<div class="container-fluid py-4 coffee-dashboard">
+
+    <!-- DASHBOARD HEADER -->
+
+    <div class="dashboard-banner">
+
+        <div>
+
+            <span class="dashboard-role">
+                Cashier
+            </span>
+
+            <h1>Cashier Dashboard</h1>
+
+            <p>
+                Welcome, @User.Identity?.Name
+            </p>
+
+            <small>
+                Manage customer orders and daily cafe operations.
+            </small>
+
+        </div>
+
+        <div class="dashboard-date">
+
+            <span>Today's Date</span>
+
+            <strong>
+                @DateTime.Now.ToString("dd MMM yyyy")
+            </strong>
+
+        </div>
+
+    </div>
+
+    <!-- MODULE GROUPS -->
+    @foreach (var group in modules.GroupBy(m => m.Category))
+    {
+        <section class="dashboard-section">
+
+            <h4 class="dashboard-section-title">
+                @group.Key
+            </h4>
+
+            <div class="row g-3">
+
+                @foreach (var module in group)
+                {
+                    <div class="col-12 col-md-6 col-xl-4">
+
+                        <a asp-controller="@module.Controller"
+                           asp-action="@module.Action"
+                           class="dashboard-module">
+
+                            <div class="dashboard-module-icon">
+                                @module.Icon
+                            </div>
+
+                            <h5>@module.Title</h5>
+
+                            <p>@module.Description</p>
+
+                            <span class="dashboard-module-link">
+                                Open Module →
+                            </span>
+
+                        </a>
+
+                    </div>
+                }
+
+            </div>
+
+        </section>
+    }
+
+    <!-- LOGOUT -->
+
+    <form asp-controller="Account"
+          asp-action="Logout"
+          method="post"
+          class="mt-4">
+
+        @Html.AntiForgeryToken()
+
+        <button type="submit"
+                class="btn btn-outline-danger">
+
+            Logout
+
+        </button>
+
+    </form>
+
+</div>

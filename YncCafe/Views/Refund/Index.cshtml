@@ -1,0 +1,28 @@
+@model IEnumerable<CoffeeShopTestDb.Models.Business.Payment>
+@{
+    ViewData["Title"] = "Refund Management";
+}
+<div class="container py-4">
+    <h2>Refund Management</h2>
+    <p class="text-muted">Review paid orders and manage refund requests. Showing up to 200 payments; use Payment History for older records.</p>
+    <div class="table-responsive card shadow-sm p-3">
+        <table class="table align-middle">
+            <thead><tr><th>Payment</th><th>Order / Table</th><th>Original payment</th><th>Completed refunds</th><th>Awaiting payout or review</th><th>Available</th><th>Action</th></tr></thead>
+            <tbody>
+            @foreach (var p in Model)
+            {
+                var completed = p.Refunds.Where(r => r.Status == "Completed").Sum(r => r.Amount);
+                var held = p.Refunds.Where(r => r.Status == "Pending" || r.Status == "Approved").Sum(r => r.Amount);
+                <tr><td>#@p.PaymentId<br/><small>@p.Status · @p.Method</small></td>
+                <td>#@p.OrderId / @(p.Order.CafeTable?.TableNumber ?? "Counter")</td>
+                <td>@p.Amount.ToString("N2")</td><td>@completed.ToString("N2")</td><td>@held.ToString("N2")</td>
+                <td>@(Math.Max(0,p.Amount-completed-held).ToString("N2")) MMK</td>
+                <td><a asp-action="Details" asp-route-id="@p.PaymentId" class="btn btn-outline-primary btn-sm">Manage Refunds</a></td></tr>
+            }
+            @if (!Model.Any()) { <tr><td colspan="7" class="text-muted text-center">No paid orders found.</td></tr> }
+            </tbody>
+        </table>
+    </div>
+    <a asp-controller="Payment" asp-action="History" class="btn btn-secondary mt-3">Payment History</a>
+    <a asp-controller="@(User.IsInRole("Admin") ? "Admin" : "Cashier")" asp-action="Index" class="btn btn-outline-dark mt-3">Dashboard</a>
+</div>

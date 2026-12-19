@@ -1,0 +1,151 @@
+﻿@model CoffeeShopTestDb.Models.Business.CafeTable
+
+@{
+    Layout = null;
+
+    string? customerUrl =
+        ViewData["CustomerUrl"] as string;
+}
+
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+
+    <meta charset="utf-8" />
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1" />
+
+    <title>Table @Model.TableNumber - QR Code</title>
+
+    <style>
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f5f5f5;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .qr-card {
+            width: 280px;
+            max-width: 100%;
+            margin: 20px auto;
+            padding: 24px;
+            border: 2px solid #3e2723;
+            border-radius: 15px;
+            background: white;
+            box-sizing: border-box;
+        }
+
+        .shop-name {
+            color: #3e2723;
+            letter-spacing: 3px;
+            font-size: 15px;
+        }
+
+        .table-number {
+            font-size: 36px;
+            font-weight: bold;
+            margin: 15px 0;
+        }
+
+        .qr-image {
+            width: 220px;
+            max-width: 100%;
+            height: auto;
+        }
+
+        .instructions {
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .print-button {
+            border: none;
+            padding: 12px 25px;
+            border-radius: 5px;
+            background: #3e2723;
+            color: white;
+            cursor: pointer;
+        }
+
+        @@media print {
+
+            body {
+                background: white;
+                padding: 0;
+            }
+
+            .no-print {
+                display: none;
+            }
+
+            .qr-card {
+                break-inside: avoid;
+            }
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+    <div class="qr-card">
+
+        <div class="shop-name">
+            COFFEE SHOP
+        </div>
+
+        <div class="table-number">
+            TABLE @Model.TableNumber
+        </div>
+
+        <img class="qr-image"
+             src="@Url.Action(
+                 "QrCode",
+                 "CafeTable",
+                 new { id = Model.CafeTableId })"
+             alt="Scan to view menu" />
+
+        <h2>Scan to Order</h2>
+
+        <p class="instructions">
+
+            Scan the QR code with your phone camera.
+            <br />
+            View our menu and select your drinks.
+
+        </p>
+
+        <small>Thank you for visiting!</small>
+
+    </div>
+
+    <div class="no-print">
+
+        <button class="print-button"
+                onclick="window.print()">
+
+            Print QR Code
+
+        </button>
+
+        <p>
+            <a href="@customerUrl"
+               target="_blank"
+               rel="noopener">
+
+                Test Customer Menu
+
+            </a>
+        </p>
+
+    </div>
+
+</body>
+
+</html>

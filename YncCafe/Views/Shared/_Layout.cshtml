@@ -1,0 +1,364 @@
+﻿@{
+    var isAdmin = User.IsInRole("Admin");
+    var isCashier = User.IsInRole("Cashier");
+
+    var currentController =
+        ViewContext.RouteData.Values["controller"]?.ToString();
+
+    var currentAction =
+        ViewContext.RouteData.Values["action"]?.ToString();
+
+    var isStaff =
+        User.Identity?.IsAuthenticated == true &&
+        (isAdmin || isCashier) &&
+        currentController != "CustomerMenu";
+
+    var dashboardController =
+        isAdmin ? "Admin" : "Cashier";
+
+    var roleName =
+        isAdmin ? "Administrator" : "Cashier";
+
+    var navigation = new (
+        string Title,
+        string Controller,
+        string Action,
+        string Icon,
+        string Group,
+        bool AdminOnly
+    )[]
+    {
+        ("Dashboard", dashboardController,
+            "Index", "⌂", "Overview", false),
+
+        ("Business Analytics", "Reports",
+            "Index", "📊", "Overview", true),
+
+        ("Customer Orders", "CashierOrder",
+            "Index", "🛒", "Daily Operations", false),
+
+        ("Payments", "Payment",
+            "Index", "💳", "Daily Operations", false),
+
+        ("Payment History", "Payment",
+            "History", "🧾", "Daily Operations", false),
+
+        ("Refund Management", "Refund",
+            "Index", "↩", "Daily Operations", false),
+
+        ("Suppliers", "Supplier",
+            "Index", "🚚", "Inventory", true),
+
+        ("Supplier Delivery", "SupplierDelivery",
+            "Create", "📦", "Inventory", false),
+
+        ("Inventory Management", "Inventory",
+            "Index", "▦", "Inventory", false),
+
+        ("Raw Items", "RawItem",
+            "Index", "🥛", "Inventory", true),
+
+        ("Raw Item Categories", "RawItemType",
+            "Index", "📁", "Inventory", true),
+
+        ("Price Change Approval", "PriceChange",
+            "Index", "📈", "Inventory", true),
+
+        ("Unit Conversion", "UnitConversion",
+            "Index", "📐", "Inventory", false),
+
+        ("Menu Management", "Menu",
+            "Index", "☕", "Cafe Management", false),
+
+        ("Menu Stock Availability", "MenuAvailability",
+            "Index", "📋", "Cafe Management", false),
+
+        ("Cafe Tables & QR", "CafeTable",
+            "Index", "▦", "Cafe Management", false),
+
+        ("User Management", "Admin",
+            "Users", "👥", "Administration", true)
+    };
+}
+
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+
+    <meta charset="utf-8" />
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0" />
+
+    <title>@ViewData["Title"] - Coffee Shop</title>
+
+    <script type="importmap"></script>
+
+    <link rel="stylesheet"
+          href="~/lib/bootstrap/dist/css/bootstrap.css" />
+
+    <link rel="stylesheet"
+          href="~/css/site.css"
+          asp-append-version="true" />
+
+    <link rel="stylesheet"
+          href="~/CoffeeShopTestDb.styles.css"
+          asp-append-version="true" />
+
+    <link rel="stylesheet"
+          href="~/css/coffee-ui.css"
+          asp-append-version="true" />
+
+    <link rel="stylesheet"
+          href="~/css/dashboard.css"
+          asp-append-version="true" />
+
+    <link rel="stylesheet"
+          href="~/css/coffee-layout.css"
+          asp-append-version="true" />
+
+    @await RenderSectionAsync("Styles", required: false)
+
+</head>
+
+<body class="@(isStaff ? "coffee-staff coffee-shell" : "coffee-public")">
+
+    @if (isStaff)
+    {
+        <div class="staff-layout">
+
+            <!-- SIDEBAR -->
+
+            <aside class="staff-sidebar"
+                   id="staffSidebar">
+
+                <!-- BRAND -->
+
+                <div class="staff-brand">
+
+                    <a asp-area=""
+                       asp-controller="@dashboardController"
+                       asp-action="Index"
+                       class="staff-brand-link">
+
+                        <span class="staff-brand-icon">☕</span>
+
+                        <div>
+                            <strong>Coffee Shop</strong>
+                            <small>Management System</small>
+                        </div>
+
+                    </a>
+
+                    <button type="button"
+                            id="sidebarToggle"
+                            class="staff-menu-toggle"
+                            aria-label="Toggle navigation"
+                            aria-controls="staffNavigation"
+                            aria-expanded="false">
+
+                        ☰
+
+                    </button>
+
+                </div>
+
+                <!-- NAVIGATION -->
+
+                <nav class="staff-navigation"
+                     id="staffNavigation"
+                     aria-label="Staff navigation">
+
+                    @foreach (var group in navigation
+                        .Where(m => !m.AdminOnly || isAdmin)
+                        .GroupBy(m => m.Group))
+                    {
+                        <div class="staff-nav-group">
+
+                            <div class="staff-nav-title">
+                                @group.Key
+                            </div>
+
+                            @foreach (var item in group)
+                            {
+                                bool active =
+                                    string.Equals(
+                                        currentController,
+                                        item.Controller,
+                                        StringComparison.OrdinalIgnoreCase)
+                                    &&
+                                    string.Equals(
+                                        currentAction,
+                                        item.Action,
+                                        StringComparison.OrdinalIgnoreCase);
+
+                                <a asp-area=""
+                                   asp-controller="@item.Controller"
+                                   asp-action="@item.Action"
+                                   class="staff-nav-link @(active ? "active" : "")"
+                                   aria-current="@(active ? "page" : null)">
+
+                                    <span class="staff-nav-icon"
+                                          aria-hidden="true">
+                                        @item.Icon
+                                    </span>
+
+                                    <span>@item.Title</span>
+
+                                </a>
+                            }
+
+                        </div>
+                    }
+
+                    <!-- LOGOUT -->
+
+                    <div class="staff-sidebar-footer">
+
+                        <form asp-area=""
+                              asp-controller="Account"
+                              asp-action="Logout"
+                              asp-antiforgery="true"
+                              method="post">
+
+                            <button type="submit"
+                                    class="staff-logout">
+
+                                <span>↪</span>
+                                Logout
+
+                            </button>
+
+                        </form>
+
+                    </div>
+
+                </nav>
+
+            </aside>
+
+            <!-- MAIN CONTENT -->
+
+            <div class="staff-main">
+
+                <!-- TOPBAR -->
+
+                <header class="staff-topbar">
+
+                    <div>
+
+                        <small class="staff-breadcrumb">
+                            Coffee Shop Management System
+                        </small>
+
+                        <h5 class="staff-page-title">
+                            @ViewData["Title"]
+                        </h5>
+
+                    </div>
+
+                    <div class="staff-profile">
+
+                        <div class="staff-avatar"
+                             aria-hidden="true">
+
+                            @(
+                                User.Identity?.Name?
+                                    .FirstOrDefault()
+                                    .ToString()
+                                    .ToUpperInvariant()
+                                ?? "U"
+                            )
+
+                        </div>
+
+                        <div class="staff-profile-info">
+
+                            <strong>
+                                @User.Identity?.Name
+                            </strong>
+
+                            <small>@roleName</small>
+
+                        </div>
+
+                    </div>
+
+                </header>
+
+                <!-- PAGE CONTENT -->
+
+                <main role="main"
+                      class="staff-content">
+
+                    @RenderBody()
+
+                </main>
+
+                <!-- FOOTER -->
+
+                <footer class="staff-footer">
+
+                    &copy; @DateTime.Now.Year Coffee Shop
+                    Management System
+
+                </footer>
+
+            </div>
+
+        </div>
+    }
+    else
+    {
+        <!-- PUBLIC / LOGIN LAYOUT -->
+
+        <header class="public-header">
+
+            <div class="container">
+
+                <a asp-area=""
+                   asp-controller="Home"
+                   asp-action="Index"
+                   class="public-brand">
+
+                    ☕ Coffee Shop
+
+                </a>
+
+            </div>
+
+        </header>
+
+        <main role="main"
+              class="container py-4">
+
+            @RenderBody()
+
+        </main>
+
+        <footer class="public-footer">
+
+            &copy; @DateTime.Now.Year Coffee Shop
+
+        </footer>
+    }
+
+    <!-- JAVASCRIPT -->
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script src="~/js/site.js"
+            asp-append-version="true"></script>
+
+    <script src="~/js/coffee-layout.js"
+            asp-append-version="true"></script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+
+</body>
+
+</html>

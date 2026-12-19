@@ -1,0 +1,141 @@
+﻿@model CoffeeShopTestDb.ViewModels.LoginViewModel
+
+@{
+    ViewData["Title"] = "Login";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1" />
+
+    <title>Coffee Shop - Login</title>
+
+    <link rel="stylesheet"
+          href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+
+    <style>
+        body {
+            background: #f4f1eb;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: Arial, sans-serif;
+        }
+
+        .login-card {
+            width: 100%;
+            max-width: 420px;
+            background: white;
+            padding: 40px;
+            border-radius: 16px;
+            box-shadow: 0 8px 30px rgba(0,0,0,.08);
+        }
+
+        .brand {
+            color: #795548;
+            font-size: 28px;
+            font-weight: bold;
+        }
+
+        .btn-coffee {
+            background: #795548;
+            color: white;
+        }
+
+        .btn-coffee:hover {
+            background: #5d4037;
+            color: white;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="login-card">
+
+        <div class="text-center mb-4">
+            <div class="brand">☕ Coffee Shop</div>
+            <p class="text-muted">Management System</p>
+            <h4>Welcome Back</h4>
+            <p class="text-secondary">
+                Sign in to your account
+            </p>
+        </div>
+
+        <form asp-controller="Account"
+              asp-action="Login"
+              method="post">
+
+            @Html.AntiForgeryToken()
+
+            <input type="hidden"
+                   asp-for="ReturnUrl" />
+
+            <div asp-validation-summary="ModelOnly"
+                 class="text-danger mb-3">
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Email"
+                       class="form-label">
+                    Email Address
+                </label>
+
+                <input asp-for="Email"
+                       class="form-control"
+                       placeholder="Enter your email"
+                       autocomplete="username" />
+
+                <span asp-validation-for="Email"
+                      class="text-danger">
+                </span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Password"
+                       class="form-label">
+                    Password
+                </label>
+
+                <input asp-for="Password"
+                       class="form-control"
+                       placeholder="Enter your password"
+                       autocomplete="current-password" />
+
+                <span asp-validation-for="Password"
+                      class="text-danger">
+                </span>
+            </div>
+
+            <div class="form-check mb-4">
+                <input asp-for="RememberMe"
+                       class="form-check-input" />
+
+                <label asp-for="RememberMe"
+                       class="form-check-label">
+                    Remember Me
+                </label>
+            </div>
+
+            <button type="submit"
+                    class="btn btn-coffee w-100 py-2">
+                Login
+            </button>
+
+        </form>
+
+        <div class="text-center mt-4">
+            <small class="text-muted">
+                Coffee Shop Management System
+            </small>
+        </div>
+
+    </div>
+
+</body>
+</html>

@@ -1,0 +1,414 @@
+﻿@model CoffeeShopTestDb.ViewModels.SupplierDeliveryCreateViewModel
+
+@{
+    ViewData["Title"] = "Receive Supplier Delivery";
+}
+
+<div class="container py-4">
+
+    <div class="mb-4">
+        <h2>Supplier Delivery</h2>
+        <p class="text-muted">
+            Receive raw materials from suppliers.
+        </p>
+    </div>
+
+    @if (TempData["SuccessMessage"] is string success)
+    {
+        <div class="alert alert-success">
+            @success
+        </div>
+    }
+
+    <form asp-controller="SupplierDelivery"
+          asp-action="Create"
+          method="post">
+
+        @Html.AntiForgeryToken()
+
+        <div asp-validation-summary="All"
+             class="text-danger mb-3">
+        </div>
+
+        <!-- DELIVERY INFORMATION -->
+
+        <div class="card shadow-sm mb-4">
+
+            <div class="card-header">
+                <h5 class="mb-0">Delivery Information</h5>
+            </div>
+
+            <div class="card-body">
+
+                <div class="row g-3">
+
+                    <div class="col-md-6">
+
+                        <label asp-for="SupplierId"
+                               class="form-label">
+                            Supplier
+                        </label>
+
+                        <select asp-for="SupplierId"
+                                asp-items="Model.SupplierOptions"
+                                class="form-select">
+
+                            <option value="">
+                                -- Select Supplier --
+                            </option>
+
+                        </select>
+
+                        <span asp-validation-for="SupplierId"
+                              class="text-danger">
+                        </span>
+
+                    </div>
+
+                    <div class="col-md-6">
+
+                        <label asp-for="DeliveredByName"
+                               class="form-label">
+                            Delivered By
+                        </label>
+
+                        <input asp-for="DeliveredByName"
+                               class="form-control"
+                               placeholder="Supplier delivery person" />
+
+                        <span asp-validation-for="DeliveredByName"
+                              class="text-danger">
+                        </span>
+
+                    </div>
+
+                    <div class="col-md-6">
+
+                        <label asp-for="DeliveredAt"
+                               class="form-label">
+                            Delivery Date
+                        </label>
+
+                        <input asp-for="DeliveredAt"
+                               type="date"
+                               class="form-control" />
+
+                        <span asp-validation-for="DeliveredAt"
+                              class="text-danger">
+                        </span>
+
+                    </div>
+
+                    <div class="col-md-6">
+
+                        <label asp-for="Notes"
+                               class="form-label">
+                            Notes
+                        </label>
+
+                        <textarea asp-for="Notes"
+                                  class="form-control"
+                                  rows="2"
+                                  placeholder="Optional notes">
+                        </textarea>
+
+                    </div>
+
+                </div>
+
+            </div>
+        </div>
+
+
+        <!-- RAW ITEMS -->
+
+        <div class="card shadow-sm mb-4">
+
+            <div class="card-header d-flex
+                justify-content-between align-items-center">
+
+                <h5 class="mb-0">Received Raw Items</h5>
+
+                <button type="button"
+                        class="btn btn-primary btn-sm"
+                        id="addItemBtn">
+
+                    + Add Item
+
+                </button>
+
+            </div>
+
+            <div class="card-body">
+
+                <div id="itemsContainer">
+
+                    @for (int i = 0; i < Model.Items.Count; i++)
+                    {
+                        <div class="row g-2 align-items-end
+                            item-row border rounded p-3 mb-3">
+
+                            <div class="col-md-3">
+
+                                <label class="form-label">
+                                    Raw Item
+                                </label>
+
+                                <select name="Items[@i].RawItemId"
+                                        class="form-select"
+                                        required>
+
+                                    <option value="">
+                                        -- Select Item --
+                                    </option>
+
+                                    @foreach (var item in Model.RawItemOptions)
+                                    {
+                                        if (Model.Items[i].RawItemId.ToString() == item.Value)
+                                        {
+                                            <option value="@item.Value" selected>
+                                                @item.Text
+                                            </option>
+                                        }
+                                        else
+                                        {
+                                            <option value="@item.Value">
+                                                @item.Text
+                                            </option>
+                                        }
+                                    }
+
+                                </select>
+
+                            </div>
+
+                            <div class="col-md-2">
+
+                                <label class="form-label">
+                                    Batch Number
+                                </label>
+
+                                <input name="Items[@i].BatchNumber"
+                                       value="@Model.Items[i].BatchNumber"
+                                       class="form-control"
+                                       maxlength="100"
+                                       placeholder="Batch No." />
+
+                            </div>
+
+                            <div class="col-md-2">
+
+                                <label class="form-label">
+                                    Quantity
+                                </label>
+
+                                <input name="Items[@i].QuantityReceived"
+                                       value="@Model.Items[i].QuantityReceived.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                       type="number"
+                                       min="0.001"
+                                       step="0.001"
+                                       class="form-control quantity-input"
+                                       required />
+
+                            </div>
+
+                            <div class="col-md-2">
+
+                                <label class="form-label">
+                                    Unit Cost
+                                </label>
+
+                                <input name="Items[@i].UnitCost"
+                                       value="@Model.Items[i].UnitCost.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                       type="number"
+                                       min="0"
+                                       step="0.01"
+                                       class="form-control unit-cost-input"
+                                       required />
+
+                            </div>
+
+                            <div class="col-md-2">
+
+                                <label class="form-label">
+                                    Expiry Date
+                                </label>
+
+                                <input name="Items[@i].ExpiryDate"
+                                       value="@Model.Items[i].ExpiryDate?.ToString("yyyy-MM-dd")"
+                                       type="date"
+                                       class="form-control" />
+
+                            </div>
+
+                            <div class="col-md-1">
+
+                                <button type="button"
+                                        class="btn btn-outline-danger remove-item">
+                                    X
+                                </button>
+
+                            </div>
+
+                            <div class="col-12 text-end">
+
+                                <small class="text-muted">
+                                    Line Total:
+                                </small>
+
+                                <strong class="line-total">
+                                    0.00
+                                </strong>
+
+                            </div>
+
+                        </div>
+                    }
+
+                </div>
+
+                <!-- GRAND TOTAL -->
+
+                <div class="text-end border-top pt-3">
+
+                    <h5>
+                        Grand Total:
+                        <span id="grandTotal">0.00</span>
+                    </h5>
+
+                </div>
+
+            </div>
+        </div>
+
+
+        <!-- ACTIONS -->
+
+        <div class="d-flex justify-content-end gap-2">
+
+            <a asp-controller="Home"
+               asp-action="Index"
+               class="btn btn-outline-secondary">
+                Cancel
+            </a>
+
+            <button type="submit"
+                    class="btn btn-success">
+
+                Save Delivery & Update Stock
+
+            </button>
+
+        </div>
+
+    </form>
+
+</div>
+
+
+<!-- DYNAMIC ITEM TEMPLATE -->
+
+<template id="itemRowTemplate">
+
+    <div class="row g-2 align-items-end
+        item-row border rounded p-3 mb-3">
+
+        <div class="col-md-3">
+
+            <label class="form-label">Raw Item</label>
+
+            <select name="Items[__index__].RawItemId"
+                    class="form-select"
+                    required>
+
+                <option value="">-- Select Item --</option>
+
+                @foreach (var item in Model.RawItemOptions)
+                {
+                    <option value="@item.Value">
+                        @item.Text
+                    </option>
+                }
+
+            </select>
+
+        </div>
+
+        <div class="col-md-2">
+
+            <label class="form-label">Batch Number</label>
+
+            <input name="Items[__index__].BatchNumber"
+                   class="form-control"
+                   maxlength="100"
+                   placeholder="Batch No." />
+
+        </div>
+
+        <div class="col-md-2">
+
+            <label class="form-label">Quantity</label>
+
+            <input name="Items[__index__].QuantityReceived"
+                   type="number"
+                   min="0.001"
+                   step="0.001"
+                   class="form-control quantity-input"
+                   required />
+
+        </div>
+
+        <div class="col-md-2">
+
+            <label class="form-label">Unit Cost</label>
+
+            <input name="Items[__index__].UnitCost"
+                   type="number"
+                   min="0"
+                   step="0.01"
+                   class="form-control unit-cost-input"
+                   required />
+
+        </div>
+
+        <div class="col-md-2">
+
+            <label class="form-label">Expiry Date</label>
+
+            <input name="Items[__index__].ExpiryDate"
+                   type="date"
+                   class="form-control" />
+
+        </div>
+
+        <div class="col-md-1">
+
+            <button type="button"
+                    class="btn btn-outline-danger remove-item">
+                X
+            </button>
+
+        </div>
+
+        <div class="col-12 text-end">
+
+            <small class="text-muted">Line Total:</small>
+
+            <strong class="line-total">0.00</strong>
+
+        </div>
+
+    </div>
+
+</template>
+
+
+
+@section Scripts {
+
+    <partial name="_ValidationScriptsPartial" />
+
+    <script src="~/js/supplier-delivery.js"
+            asp-append-version="true"></script>
+
+}

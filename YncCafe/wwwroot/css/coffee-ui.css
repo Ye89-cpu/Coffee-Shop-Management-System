@@ -1,0 +1,11 @@
+/* Optional staff layout theme. Load after site.css. Does not alter standalone customer/receipt layouts. */
+body.coffee-staff { background:#f7f4f0; color:#392a23; }
+.coffee-staff .navbar { background:#fff !important; border-bottom:1px solid #e6ded6; }
+.coffee-staff .navbar-brand { font-weight:700; color:#392a23; }
+.coffee-staff main .card { border-color:#e6ded6; border-radius:12px; box-shadow:0 3px 12px #392a2309; }
+.coffee-staff main h2 { letter-spacing:-.025em; }
+.coffee-staff .btn-primary { --bs-btn-bg:#78513c; --bs-btn-border-color:#78513c; --bs-btn-hover-bg:#5e3d2c; --bs-btn-hover-border-color:#5e3d2c; --bs-btn-active-bg:#392a23; --bs-btn-active-border-color:#392a23; }
+.coffee-staff .form-control:focus,.coffee-staff .form-select:focus { border-color:#a88a72; box-shadow:0 0 0 .2rem #a88a7233; }
+.coffee-staff .table-responsive { border-radius:8px; }
+.coffee-staff a.card:hover { border-color:#ad8d76; }
+@media print { body.coffee-staff { background:white; } }

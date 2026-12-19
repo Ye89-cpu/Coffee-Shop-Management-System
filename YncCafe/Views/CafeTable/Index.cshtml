@@ -1,0 +1,205 @@
+﻿@model IEnumerable<CoffeeShopTestDb.Models.Business.CafeTable>
+
+@{
+    ViewData["Title"] = "Cafe Table Management";
+    bool isAdmin = User.IsInRole("Admin");
+}
+
+<div class="container py-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+
+        <div>
+            <h2>Cafe Table Management</h2>
+
+            <p class="text-muted">
+                Manage tables and customer ordering QR codes.
+            </p>
+        </div>
+
+        @if (isAdmin)
+        {
+            <a asp-controller="CafeTable"
+               asp-action="Create"
+               class="btn btn-primary">
+                + Add Table
+            </a>
+        }
+
+    </div>
+
+    @if (TempData["SuccessMessage"] is string message)
+    {
+        <div class="alert alert-success">
+            @message
+        </div>
+    }
+
+    <!-- SUMMARY -->
+
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-4">
+            <div class="card shadow-sm p-3">
+                <small>Total Tables</small>
+                <h2>@Model.Count()</h2>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm p-3">
+                <small>Active Tables</small>
+
+                <h2 class="text-success">
+                    @Model.Count(t => t.IsActive)
+                </h2>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm p-3">
+                <small>Inactive Tables</small>
+
+                <h2 class="text-danger">
+                    @Model.Count(t => !t.IsActive)
+                </h2>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- TABLE CARDS -->
+
+    <div class="row g-3">
+
+        @foreach (var table in Model)
+        {
+            <div class="col-sm-6 col-lg-4">
+
+                <div class="card shadow-sm h-100">
+
+                    <div class="card-body text-center">
+
+                        <h4>Table @table.TableNumber</h4>
+
+                        <span class="badge @(table.IsActive
+                              ? "bg-success"
+                              : "bg-secondary")">
+
+                            @(table.IsActive
+                                ? "Active"
+                                : "Inactive")
+
+                        </span>
+
+                        @if (table.IsActive)
+                        {
+                            <div class="my-3">
+
+                                <img src="@Url.Action("QrCode", "CafeTable", new { id = table.CafeTableId })"
+                                     alt="Table ordering QR code"
+                                     class="img-fluid"
+                                     style="width:180px; height:180px; object-fit:contain;" />
+
+                            </div>
+
+                            <div class="d-flex justify-content-center gap-2">
+
+                                <a asp-controller="CafeTable"
+                                   asp-action="Print"
+                                   asp-route-id="@table.CafeTableId"
+                                   target="_blank"
+                                   rel="noopener noreferrer"
+                                   class="btn btn-dark btn-sm">
+
+                                    Print QR
+
+                                </a>
+
+                                <a asp-controller="CafeTable"
+                                   asp-action="QrCode"
+                                   asp-route-id="@table.CafeTableId"
+                                   target="_blank"
+                                   rel="noopener noreferrer"
+                                   class="btn btn-outline-primary btn-sm">
+
+                                    View QR
+
+                                </a>
+
+                            </div>
+                        }
+                        else
+                        {
+                            <p class="text-muted my-4">
+                                QR ordering is disabled.
+                            </p>
+                        }
+
+                        @if (isAdmin)
+                        {
+                            <hr />
+
+                            <div class="d-flex justify-content-center gap-2">
+
+                                <a asp-controller="CafeTable"
+                                   asp-action="Edit"
+                                   asp-route-id="@table.CafeTableId"
+                                   class="btn btn-sm btn-outline-primary">
+
+                                    Edit
+
+                                </a>
+
+                                <form asp-controller="CafeTable"
+                                      asp-action="SetStatus"
+                                      asp-route-id="@table.CafeTableId"
+                                      method="post">
+
+                                    <input type="hidden"
+                                           name="isActive"
+                                           value="@((!table.IsActive).ToString().ToLowerInvariant())" />
+
+                                    <button type="submit"
+                                            class="btn btn-sm btn-outline-dark">
+
+                                        @(table.IsActive
+                                            ? "Disable"
+                                            : "Enable")
+
+                                    </button>
+
+                                </form>
+
+                            </div>
+                        }
+
+                    </div>
+
+                </div>
+
+            </div>
+        }
+
+        @if (!Model.Any())
+        {
+            <div class="col-12">
+
+                <div class="alert alert-secondary">
+                    No cafe tables found.
+                </div>
+
+            </div>
+        }
+
+    </div>
+
+    <a asp-controller="@(isAdmin ? "Admin" : "Cashier")"
+       asp-action="Index"
+       class="btn btn-secondary mt-4">
+
+        Back to Dashboard
+
+    </a>
+
+</div>
