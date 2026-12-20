@@ -47,6 +47,7 @@ namespace CoffeeShopTestDb.Controllers
         [HttpGet]
         public async Task<IActionResult> Index(string? token)
         {
+            var watch = System.Diagnostics.Stopwatch.StartNew();
             var table = await FindTableAsync(token);
 
             if (table == null)
@@ -58,6 +59,8 @@ namespace CoffeeShopTestDb.Controllers
             var model = await BuildMenuAsync(
                 table, Guid.NewGuid());
 
+            Response.Headers["Server-Timing"] = $"menu;dur={watch.ElapsedMilliseconds}";
+            _logger.LogInformation("QR menu data ready in {ElapsedMs} ms", watch.ElapsedMilliseconds);
             return View(model);
         }
 
@@ -68,51 +71,35 @@ namespace CoffeeShopTestDb.Controllers
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Check(
-            CustomerCartRequest request)
+            [FromForm] CustomerCartRequest request)
         {
-            if (!ModelState.IsValid)
-                return BadRequest();
-
-            var table =
-                await FindTableAsync(request.Token);
-
-            if (table == null)
-                return NotFound();
-
-            var lines = request.Lines
-                .Select(l => new MenuOrderLineInput
-                {
-                    MenuId = l.MenuId,
-                    Quantity = l.Quantity
-                })
-                .ToList();
-
-            var result =
-                await _availabilityService.EvaluateAsync(lines);
-
-            return Json(new
+            if (!ModelState.IsValid || request.Lines == null || request.Lines.Any(l=>l == null || l.ExtraIds == null))
             {
-                canOrder = result.CanOrder,
+                _logger.LogWarning("QR stock check failed form validation. Invalid field count {Count}", ModelState.ErrorCount);
+                return BadRequest(new { code = "FORM" });
+            }
+            if (request.RequestId == Guid.Empty || string.IsNullOrWhiteSpace(request.Token))
+                return BadRequest(new { code = "SESSION" });
 
-                hasSelection = result.HasSelection,
+            if (!request.Lines.Any(l=>l.Quantity>0))
+                return Json(new { canOrder=false, hasSelection=false, message="Choose an item to check stock." });
 
-                message = result.Errors.Count > 0
-                    ? "Some selected drinks cannot be prepared. " +
-                      "Please reduce your quantities."
-                    : result.CanOrder
-                        ? "Your selected items are available."
-                        : "Select drinks to continue.",
-
-                menus = result.Menus
-                    .Where(m =>
-                        m.Status == "Available" ||
-                        m.Status == "Out of Stock")
-                    .Select(m => new
-                    {
-                        m.MenuId,
-                        m.AvailableCups
-                    })
-            });
+            try
+            {
+                // Reuse the checkout planner for both ordinary and customized selections.
+                // Preview validates table, prices and batch availability without saving an order.
+                await _reservationService.CheckChoicesAsync(request);
+                return Json(new { canOrder=true, hasSelection=true, message="Stock checked for this selection." });
+            }
+            catch (OrderReservationException ex)
+            {
+                return Json(new { canOrder=false, hasSelection=true, message=ex.Message });
+            }
+            catch (Exception ex) when (ex is SqlException or InvalidOperationException or OverflowException)
+            {
+                _logger.LogError(ex, "QR stock check failed. Reference {Reference}", HttpContext.TraceIdentifier);
+                return StatusCode(503,new { code="STOCK", reference=HttpContext.TraceIdentifier });
+            }
         }
 
         // =====================================
@@ -122,7 +109,7 @@ namespace CoffeeShopTestDb.Controllers
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> PlaceOrder(
-            CustomerCartRequest request)
+            [FromForm] CustomerCartRequest request)
         {
             if (!ModelState.IsValid)
                 return BadRequest("Invalid cart.");
@@ -154,6 +141,13 @@ namespace CoffeeShopTestDb.Controllers
                     request.RequestId == Guid.Empty
                         ? Guid.NewGuid()
                         : request.RequestId);
+
+                if (request.Lines.Any(l=>l.Quantity>0 && (l.SizeId!=0 || l.ExtraIds.Count>0)) ||
+                request.Lines.Where(l=>l.Quantity>0).GroupBy(l=>l.MenuId).Any(g=>g.Count()>1))
+                {
+                    ViewData["OrderError"] = ex.Message + " Cart reset. Please reselect your options.";
+                    return View("Index",model);
+                }
 
                 foreach (var line in request.Lines)
                 {
@@ -238,7 +232,7 @@ namespace CoffeeShopTestDb.Controllers
                     .OrderBy(i => i.OrderItemId)
                     .Select(i => new CustomerOrderTrackingLineViewModel
                     {
-                        Name = i.Menu.Name,
+                        Name = i.Menu.Name + (i.OptionSummary == null ? "" : " · " + i.OptionSummary),
                         Quantity = i.Quantity,
                         UnitPrice = i.UnitPrice,
                         Subtotal = i.Subtotal ?? (i.Quantity * i.UnitPrice)
@@ -324,22 +318,7 @@ namespace CoffeeShopTestDb.Controllers
 
                 RequestId = requestId,
 
-                Menus = availability.Menus
-                    .Where(m =>
-                        m.Status == "Available" ||
-                        m.Status == "Out of Stock")
-                    .Select(m =>
-                        new CustomerMenuItemViewModel
-                        {
-                            MenuId = m.MenuId,
-
-                            Name = m.Name,
-
-                            SellingPrice = m.SellingPrice,
-
-                            AvailableCups = m.AvailableCups
-                        })
-                    .ToList()
+                Menus = await MenuCatalog.CardsAsync(_context, availability)
             };
         }
     }

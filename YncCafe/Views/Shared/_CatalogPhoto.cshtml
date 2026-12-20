@@ -1,0 +1,11 @@
+@model CoffeeShopTestDb.ViewModels.Business.CustomerMenuItemViewModel
+<div class="yc-photo" aria-hidden="true">
+    @if (Model.HasPhoto)
+    {
+        <img src="@Url.Action("Show","MenuPhoto",new { id = Model.MenuId })" alt="" loading="lazy" decoding="async" />
+    }
+    else
+    {
+        <span>Ync Cafe</span>
+    }
+</div>

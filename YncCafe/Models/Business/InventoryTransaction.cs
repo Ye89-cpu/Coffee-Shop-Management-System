@@ -11,6 +11,10 @@ public partial class InventoryTransaction
 
     public int? SupplierDeliveryItemId { get; set; }
 
+    public int? ProductionBatchId { get; set; }
+
+    public int? FinishedProductBatchId { get; set; }
+
     public int? OrderId { get; set; }
 
     public int? OrderItemId { get; set; }
@@ -46,4 +50,9 @@ public partial class InventoryTransaction
     public virtual Refund? Refund { get; set; }
 
     public virtual SupplierDeliveryItem? SupplierDeliveryItem { get; set; }
+    public virtual ProductionBatch? ProductionBatch
+    { get; set; }
+
+    public virtual FinishedProductBatch? FinishedProductBatch
+    { get; set; }
 }

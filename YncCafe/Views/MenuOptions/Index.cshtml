@@ -1,0 +1,112 @@
+@model CoffeeShopTestDb.ViewModels.Business.ChoiceEditor
+@{
+    ViewData["Title"] = "Sizes & extras";
+    var menu = Model.Menu;
+}
+<div class="container py-4">
+    <div class="d-flex flex-wrap align-items-start justify-content-between mb-3">
+        <div>
+            <h2>@menu.Name</h2>
+            <p>Standard · @menu.SellingPrice.ToString("N2") MMK · @(menu.IsAvailable ? "Published" : "Unpublished")</p>
+        </div>
+        <a asp-controller="Menu" asp-action="Index" class="btn btn-outline-secondary">Back to menu</a>
+    </div>
+    @if (TempData["ErrorMessage"] is string error) { <div role="alert" class="alert alert-danger">@error</div> }
+    @if (TempData["SuccessMessage"] is string ok) { <div role="status" class="alert alert-success">@ok</div> }
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-dark text-white">Active sizes &amp; extras</div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead><tr><th>Option</th><th>Per serving</th><th>Sale (MMK)</th><th>FEFO cost</th><th>Gross profit</th><th>Margin</th><th></th></tr></thead>
+                    <tbody>
+                    @foreach (var option in Model.Options)
+                    {
+                        var sale = option.IsSize ? option.Price : menu.SellingPrice + option.Price;
+                        var cost = Model.Costs.GetValueOrDefault(option.MenuOptionId);
+                        <tr>
+                            <td><strong>@option.Name</strong><small class="d-block">@(option.IsSize ? "Size" : "Extra +" + option.Price.ToString("N2"))</small></td>
+                            <td>
+                                @foreach (var part in option.Parts)
+                                {
+                                    <div>@part.RawItem.Name · @(option.IsSize ? "" : "+")@part.Amount.ToString("0.###") @part.BaseUnit</div>
+                                }
+                            </td>
+                            <td>@sale.ToString("N2")</td>
+                            @if (cost is decimal c && sale > 0)
+                            {
+                                <td>@c.ToString("N2")</td>
+                                <td class="@(sale<c ? "text-danger" : "text-success")">@((sale-c).ToString("N2"))</td>
+                                <td>@(((sale-c)/sale*100m).ToString("N2"))%</td>
+                            }
+                            else { <td colspan="3" class="text-warning">Check recipe or stock</td> }
+                            <td>
+                                <form method="post" asp-action="Disable">
+                                    <input type="hidden" name="id" value="@option.MenuOptionId" />
+                                    <input type="hidden" name="menuId" value="@menu.MenuId" />
+                                    <button class="btn btn-sm btn-outline-danger">Retire</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                    @if (Model.Options.Count == 0) { <tr><td colspan="7">Only the standard recipe is offered.</td></tr> }
+                    </tbody>
+                </table>
+            </div>
+            <small>Costs use one serving at current stock levels. Each extra is priced with Standard. To change an option, retire it and create a replacement. Existing orders retain their prices.</small>
+        </div>
+    </div>
+    @if (Model.Standard.Count == 0)
+    {
+        <div class="alert alert-warning">Check the recipe, ingredient conversions and single-serving yield before adding options.</div>
+        <a asp-controller="Recipe" asp-action="Edit" asp-route-menuId="@menu.MenuId" class="btn btn-primary">Edit recipe</a>
+    }
+    else
+    {
+        <form asp-action="Add" method="post" class="card shadow-sm">
+            <div class="card-header bg-dark text-white">New option</div>
+            <div class="card-body">
+                <input type="hidden" name="MenuId" value="@menu.MenuId" />
+                <div class="row g-3 mb-3">
+                    <label class="col-md-4">Type
+                        <select id="choiceKind" class="form-select" name="IsSize">
+                            <option value="true">Size · full price</option>
+                            <option value="false">Extra · additional charge</option>
+                        </select>
+                    </label>
+                    <label class="col-md-4">Option name
+                        <input class="form-control" name="Name" required maxlength="60" placeholder="Large or Extra milk" />
+                    </label>
+                    <label class="col-md-4"><span id="choiceLabel">Full selling price (MMK)</span>
+                        <input class="form-control" id="choicePrice" type="number" name="Price" required min="0.01" max="9999999999.99" step="0.01" />
+                    </label>
+                </div>
+                <p id="choiceHelp" class="alert alert-info">Enter replacement amounts for a size. Leave other ingredients blank to use the standard recipe.</p>
+                <div class="table-responsive" style="max-height:380px">
+                    <table class="table align-middle">
+                        <thead class="table-light sticky-top"><tr><th>Ingredient</th><th>Standard</th><th>Amount per serving</th><th>Base unit</th></tr></thead>
+                        <tbody>
+                            @foreach (var raw in Model.Items.OrderByDescending(r=>Model.Standard.ContainsKey(r.RawItemId)))
+                            {
+                                var inRecipe = Model.Standard.TryGetValue(raw.RawItemId, out var amount);
+                                <tr data-other="@(inRecipe ? "no" : "yes")">
+                                    <td>@raw.Name</td>
+                                    <td>@(inRecipe ? amount.ToString("0.###") : "—")</td>
+                                    <td><input type="number" name="Amounts[@raw.RawItemId]" class="form-control"
+                                               aria-label="@raw.Name in @raw.BaseUnit" step="@(raw.BaseUnit.ToLowerInvariant()=="pcs" ? "1" : "0.001")"
+                                               min="@(raw.BaseUnit.ToLowerInvariant()=="pcs" ? "1" : "0.001")" /></td>
+                                    <td>@raw.BaseUnit</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <p class="mt-3">Use base units. For example, 200 ml is 0.2 L. Saving makes the option visible immediately on a published menu.</p>
+                <button type="submit" class="btn btn-primary">Save option</button>
+            </div>
+        </form>
+    }
+</div>
+@section Scripts {
+    <script src="~/js/choice-editor.js" asp-append-version="true"></script>
+}

@@ -1,0 +1,113 @@
+@model CoffeeShopTestDb.ViewModels.Business.MenuPublishValidationViewModel
+@using CoffeeShopTestDb.Models.Business
+@using System.Globalization
+@{
+    ViewData["Title"] = "Review & Publish Menu";
+    bool recipe = Model.MenuType == MenuTypes.MadeToOrder;
+    var cost = Model.Cost;
+}
+<div class="container-fluid py-4">
+    <h2>@Model.MenuName <span class="badge fs-6 @Model.StatusBadgeClass">@Model.ValidationStatus</span></h2>
+    <p>@Model.CategoryName · @(Model.IsPublished ? "Published" : "Unpublished") ·
+        @(recipe ? cost?.RecipeName ?? "No recipe" : cost?.ProductName ?? "No linked product")</p>
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    @if (TempData["SuccessMessage"] is string message)
+    {
+        <div class="alert alert-success">@message</div>
+    }
+    @foreach (var error in Model.Errors)
+    {
+        <div class="alert alert-danger">@error</div>
+    }
+    @foreach (var warning in Model.Warnings)
+    {
+        <div class="alert alert-warning">@warning</div>
+    }
+    @if (recipe && cost != null && cost.HasRecipe)
+    {
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-dark text-white">Ingredient cost per serving</div>
+            <div class="card-body table-responsive">
+                <table class="table align-middle">
+                    <thead><tr><th>Ingredient</th><th>Required</th><th>Available</th><th>FEFO cost (MMK)</th></tr></thead>
+                    <tbody>
+                    @foreach (var row in cost.Ingredients)
+                    {
+                        <tr><td>@row.RawItemName</td>
+                            <td>@row.RequiredQuantity.ToString("0.###") @row.BaseUnit</td>
+                            <td>@row.AvailableQuantity.ToString("0.###") @row.BaseUnit</td>
+                            <td>@(row.IngredientCost?.ToString("N2") ?? "Unavailable")</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+    else if (!recipe && cost != null)
+    {
+        <p>Quantity per sale · @(cost.QuantityPerSale?.ToString("0.###")) @cost.BaseUnit</p>
+    }
+    <form asp-action="Publish" method="post">
+        <input type="hidden" name="MenuId" value="@Model.MenuId" />
+        <input type="hidden" name="reviewedCost" value="@Model.CostKey" />
+        <input type="hidden" name="reviewedPrice" value="@Model.PriceKey" />
+        <div class="card shadow-sm mb-3"><div class="card-body">
+            <label asp-for="SellingPrice" class="form-label">Selling price (MMK)</label>
+            <input asp-for="SellingPrice" type="number" step="0.01" min="0.01" required
+                   readonly="@(Model.Errors.Count > 0)" class="form-control" />
+            <span asp-validation-for="SellingPrice" class="text-danger"></span>
+            @if (!Model.HasValidPrice)
+            {
+                <small class="d-block text-danger">A positive selling price is required.</small>
+            }
+            <div class="row g-3 mt-1">
+                <div class="col-md-3">FEFO cost (MMK)
+                    <h5 id="cost" data-value="@(Model.CostPerSale?.ToString(CultureInfo.InvariantCulture))">@(Model.CostPerSale?.ToString("N2") ?? "Unavailable")</h5>
+                </div>
+                <div class="col-md-3">Gross profit (MMK)<h5 id="profit">@(Model.GrossProfit?.ToString("N2") ?? "—")</h5></div>
+                <div class="col-md-3">Margin<h5 id="margin">@(Model.ProfitMargin?.ToString("N2") ?? "—")%</h5></div>
+                <div class="col-md-3">Available sales<h5>@Model.AvailableServings.ToString("N0")</h5></div>
+            </div>
+            <div id="liveLoss" class="text-danger" role="status"></div>
+        </div></div>
+        @if (Model.HasWarnings && Model.Errors.Count == 0)
+        {
+            <label class="d-block mb-3"><input type="checkbox" name="acknowledgeWarnings" value="true" />
+                I reviewed the warnings and want to publish at this price.</label>
+        }
+        <div class="d-flex flex-wrap gap-2">
+            @if (Model.Errors.Count == 0)
+            {
+                <button class="btn btn-success">@(Model.IsPublished ? "Update Published Menu" : "Publish Menu")</button>
+            }
+            <a asp-action="Edit" asp-route-id="@Model.MenuId" class="btn btn-outline-primary">Edit Menu</a>
+            @if (recipe)
+            {
+                <a asp-controller="Recipe" asp-action="Edit" asp-route-menuId="@Model.MenuId" class="btn btn-outline-secondary">Edit Recipe</a>
+            }
+            <a asp-action="CostReview" asp-route-id="@Model.MenuId" class="btn btn-outline-primary">Cost Review</a>
+            <a asp-action="Index" class="btn btn-secondary">Back to Menu List</a>
+        </div>
+    </form>
+</div>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+    (() => {
+        const price = document.getElementById("SellingPrice");
+        const raw = document.getElementById("cost").dataset.value;
+        const fmt = new Intl.NumberFormat("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+        function preview() {
+            const p = price.valueAsNumber, c = Number(raw);
+            const valid = !!raw && Number.isFinite(c) && p > 0;
+            document.getElementById("profit").textContent = valid ? fmt.format(p-c) : "—";
+            document.getElementById("margin").textContent = valid ? fmt.format((p-c)/p*100)+"%" : "—";
+            document.getElementById("liveLoss").textContent = valid && p < c
+                ? "Below cost. You must confirm the warning for this price before publishing." : "";
+        }
+        price.addEventListener("input", preview);
+        preview();
+    })();
+    </script>
+}

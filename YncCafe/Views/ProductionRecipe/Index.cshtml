@@ -1,0 +1,173 @@
+﻿@model IEnumerable<CoffeeShopTestDb.Models.Business.ProductionRecipe>
+
+@{
+    ViewData["Title"] = "Production Recipes";
+}
+
+<div class="container-fluid py-4">
+
+    <div class="d-flex justify-content-between
+        align-items-center mb-4">
+
+        <div>
+            <h3>Production Recipes</h3>
+
+            <p class="text-muted mb-0">
+                Manage batch recipes and finished products.
+            </p>
+        </div>
+
+        <a asp-action="Create" class="btn btn-primary">
+            + Add Production Recipe
+        </a>
+
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success">
+            @TempData["SuccessMessage"]
+        </div>
+    }
+
+    <div class="card shadow-sm mb-3">
+        <div class="card-body">
+
+            <form asp-action="Index" method="get"
+                  class="d-flex gap-2">
+
+                <input name="search"
+                       value="@ViewData["Search"]"
+                       class="form-control"
+                       placeholder="Search production recipe..." />
+
+                <button type="submit" class="btn btn-dark">
+                    Search
+                </button>
+
+                <a asp-action="Index"
+                   class="btn btn-outline-secondary">
+                    Clear
+                </a>
+
+            </form>
+
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+
+            <div class="table-responsive">
+
+                <table class="table table-hover align-middle">
+
+                    <thead class="table-dark">
+                        <tr>
+                            <th>ID</th>
+                            <th>Recipe Name</th>
+                            <th>Finished Product</th>
+                            <th>Batch Yield</th>
+                            <th>Ingredients</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        @if (!Model.Any())
+                        {
+                            <tr>
+                                <td colspan="7"
+                                    class="text-center text-muted py-4">
+                                    No production recipes found.
+                                </td>
+                            </tr>
+                        }
+
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td>@item.ProductionRecipeId</td>
+
+                                <td>
+                                    <strong>@item.Name</strong>
+                                </td>
+
+                                <td>@item.OutputRawItem.Name</td>
+
+                                <td>
+                                    @item.YieldQuantity.ToString("0.###")
+                                    @item.OutputRawItem.BaseUnit
+                                </td>
+
+                                <td>
+                                    <span class="badge bg-secondary">
+                                        @item.ProductionRecipeItems.Count
+                                    </span>
+                                </td>
+
+                                <td>
+                                    @if (item.IsActive)
+                                    {
+                                        <span class="badge bg-success">
+                                            Active
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-danger">
+                                            Inactive
+                                        </span>
+                                    }
+                                </td>
+
+                                <td>
+
+                                    <a asp-action="Edit"
+                                       asp-route-id="@item.ProductionRecipeId"
+                                       class="btn btn-sm btn-outline-primary">
+                                        Edit
+                                    </a>
+
+                                    <form asp-action="SetStatus"
+                                          method="post"
+                                          class="d-inline">
+
+                                        <input type="hidden"
+                                               name="id"
+                                               value="@item.ProductionRecipeId" />
+
+                                        <input type="hidden"
+                                               name="isActive"
+                                               value="@(!item.IsActive ? "true" : "false")" />
+
+                                        @if (item.IsActive)
+                                        {
+                                            <button type="submit"
+                                                    class="btn btn-sm btn-outline-danger">
+                                                Disable
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <button type="submit"
+                                                    class="btn btn-sm btn-outline-success">
+                                                Enable
+                                            </button>
+                                        }
+
+                                    </form>
+
+                                </td>
+                            </tr>
+                        }
+
+                    </tbody>
+                </table>
+
+            </div>
+        </div>
+    </div>
+</div>

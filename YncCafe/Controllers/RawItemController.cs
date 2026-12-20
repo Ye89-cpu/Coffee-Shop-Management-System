@@ -1,13 +1,12 @@
-﻿
-using CoffeeShopTestDb.Data.Business;
+﻿using CoffeeShopTestDb.Data.Business;
 using CoffeeShopTestDb.Models.Business;
 using CoffeeShopTestDb.ViewModels.Business;
 
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
 
 namespace CoffeeShopTestDb.Controllers
 {
@@ -94,67 +93,12 @@ namespace CoffeeShopTestDb.Controllers
         public async Task<IActionResult> Create(
             RawItemCreateViewModel model)
         {
-            await ValidateRawItemAsync(model);
+            var rawItem = await CreateRawItemAsync(model);
 
-            string[] allowedUnits =
-            {
-    "kg", "g", "L", "ml", "pcs"
-};
-
-            // Normalize BaseUnit safely
-            var baseUnit = model.BaseUnit?.Trim() ?? string.Empty;
-
-            if (!allowedUnits.Contains(baseUnit))
-            {
-                ModelState.AddModelError(
-                    nameof(model.BaseUnit),
-                    "Please select a valid base unit."
-                );
-            }
-
-
-            if (decimal.Round(model.UnitCost, 2) != model.UnitCost)
-            {
-                ModelState.AddModelError(
-                    nameof(model.UnitCost),
-                    "Unit cost allows only 2 decimal places.");
-            }
-
-            if (!ModelState.IsValid)
+            if (rawItem == null)
             {
                 await LoadTypesAsync(model.RawItemTypeId);
-                return View(model);
-            }
 
-            var rawItem = new RawItem
-            {
-                RawItemTypeId = model.RawItemTypeId,
-
-                Name = model.Name.Trim(),
-
-                BaseUnit = baseUnit,
-
-                UnitCost = model.UnitCost,
-
-                ReorderLevel = model.ReorderLevel,
-
-                IsActive = true
-            };
-            _context.RawItems.Add(rawItem);
-
-            try
-            {
-                await _context.SaveChangesAsync();
-            }
-            catch (DbUpdateException ex)
-                when (ex.InnerException is SqlException sql
-                      && (sql.Number == 2601 || sql.Number == 2627))
-            {
-                ModelState.AddModelError(
-                    nameof(model.Name),
-                    "This raw item already exists in the category.");
-
-                await LoadTypesAsync(model.RawItemTypeId);
                 return View(model);
             }
 
@@ -162,6 +106,44 @@ namespace CoffeeShopTestDb.Controllers
                 "Raw item created successfully.";
 
             return RedirectToAction(nameof(Index));
+        }
+
+        // =====================================
+        // 3b. QUICK CREATE RAW ITEM - POST
+        // =====================================
+
+        [HttpPost]
+        [Authorize(Roles = "Admin")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> QuickCreate(
+            RawItemCreateViewModel model)
+        {
+            model.IsFinishedProduct = false;
+
+            var rawItem = await CreateRawItemAsync(model);
+
+            if (rawItem == null)
+            {
+                var errors = ModelState.Values
+                    .SelectMany(v => v.Errors)
+                    .Select(e =>
+                        string.IsNullOrWhiteSpace(e.ErrorMessage)
+                            ? "Invalid input."
+                            : e.ErrorMessage)
+                    .ToList();
+
+                return BadRequest(new
+                {
+                    errors
+                });
+            }
+
+            return Json(new
+            {
+                rawItemId = rawItem.RawItemId,
+                name = rawItem.Name,
+                baseUnit = rawItem.BaseUnit
+            });
         }
 
         // =====================================
@@ -356,6 +338,78 @@ namespace CoffeeShopTestDb.Controllers
                 "Name",
                 selectedId
             );
+        }
+
+        // =====================================
+        // 9. SHARED CREATE HELPER
+        // =====================================
+
+        private async Task<RawItem?> CreateRawItemAsync(
+            RawItemCreateViewModel model)
+        {
+            await ValidateRawItemAsync(model);
+
+            string[] allowedUnits =
+            {
+                "kg", "g", "L", "ml", "pcs"
+            };
+
+            string baseUnit =
+                model.BaseUnit?.Trim() ?? string.Empty;
+
+            if (!allowedUnits.Contains(baseUnit))
+            {
+                ModelState.AddModelError(
+                    nameof(model.BaseUnit),
+                    "Please select a valid base unit.");
+            }
+
+            if (decimal.Round(model.UnitCost, 2)
+                != model.UnitCost)
+            {
+                ModelState.AddModelError(
+                    nameof(model.UnitCost),
+                    "Unit cost allows only 2 decimal places.");
+            }
+
+            if (!ModelState.IsValid)
+                return null;
+
+            var rawItem = new RawItem
+            {
+                RawItemTypeId = model.RawItemTypeId,
+
+                Name = model.Name.Trim(),
+
+                BaseUnit = baseUnit,
+
+                UnitCost = model.UnitCost,
+
+                ReorderLevel = model.ReorderLevel,
+
+                IsFinishedProduct = model.IsFinishedProduct,
+
+                IsActive = true
+            };
+
+            _context.RawItems.Add(rawItem);
+
+            try
+            {
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateException ex)
+                when (ex.InnerException is SqlException sql &&
+                      (sql.Number == 2601 || sql.Number == 2627))
+            {
+                ModelState.AddModelError(
+                    nameof(model.Name),
+                    "This raw item already exists.");
+
+                return null;
+            }
+
+            return rawItem;
         }
     }
 }

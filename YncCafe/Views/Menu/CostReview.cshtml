@@ -1,0 +1,710 @@
+﻿@model CoffeeShopTestDb.ViewModels.Business.MenuCostViewModel
+
+@{
+    ViewData["Title"] = "Menu Cost Review";
+
+    bool isMadeToOrder = Model.MenuType == "MadeToOrder";
+
+    string menuTypeName = Model.MenuType switch
+    {
+        "MadeToOrder" => "Made to Order",
+        "FinishedProduct" => "Finished Product",
+        "PurchasedProduct" => "Purchased Product",
+        _ => "Unknown"
+    };
+
+    string profitColor = Model.ProfitStatus switch
+    {
+        "Profitable" => "text-success",
+        "Loss" => "text-danger",
+        "Break Even" => "text-warning",
+        _ => "text-secondary"
+    };
+}
+
+<div class="container-fluid py-4">
+
+    <div class="d-flex justify-content-between
+        align-items-center mb-4">
+
+        <div>
+            <h2 class="fw-bold mb-1">
+                Menu Cost Review
+            </h2>
+
+            <p class="text-muted mb-0">
+                Review product cost, selling price and profitability.
+            </p>
+        </div>
+
+        <a asp-controller="Menu"
+           asp-action="Index"
+           class="btn btn-outline-secondary">
+            Back to Menu
+        </a>
+
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.Message))
+    {
+        <div class="alert @(Model.IsLoss
+             ? "alert-danger"
+             : !Model.HasCost || Model.SellingPrice <= 0
+                ? "alert-warning"
+                : "alert-success")">
+
+            @Model.Message
+
+        </div>
+    }
+
+    <div class="card shadow-sm mb-4">
+
+        <div class="card-header bg-dark text-white">
+            Menu Information
+        </div>
+
+        <div class="card-body">
+
+            <div class="row g-3">
+
+                <div class="col-md-4">
+
+                    <small class="text-muted">
+                        Menu Name
+                    </small>
+
+                    <h5 class="fw-bold mt-1">
+                        @Model.MenuName
+                    </h5>
+
+                </div>
+
+                <div class="col-md-4">
+
+                    <small class="text-muted">
+                        Menu Type
+                    </small>
+
+                    <h5 class="mt-1">
+                        @menuTypeName
+                    </h5>
+
+                </div>
+
+                <div class="col-md-4">
+
+                    <small class="text-muted">
+                        Profit Status
+                    </small>
+
+                    <div class="mt-1">
+
+                        <span class="badge @Model.ProfitBadgeClass">
+                            @Model.ProfitStatus
+                        </span>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-6 col-xl-3">
+
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+
+                    <small class="text-muted">
+                        Selling Price
+                    </small>
+
+                    <h4 class="fw-bold mt-2">
+                        @Model.SellingPrice.ToString("N2") MMK
+                    </h4>
+
+                </div>
+            </div>
+
+        </div>
+
+        <div class="col-md-6 col-xl-3">
+
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+
+                    <small class="text-muted">
+                        Cost Per Sale
+                    </small>
+
+                    <h4 class="fw-bold text-primary mt-2">
+
+                        @if (Model.CostPerSale.HasValue)
+                        {
+                            <span>
+                                @Model.CostPerSale.Value.ToString("N2") MMK
+                            </span>
+                        }
+                        else
+                        {
+                            <span>—</span>
+                        }
+
+                    </h4>
+
+                </div>
+            </div>
+
+        </div>
+
+        <div class="col-md-6 col-xl-3">
+
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+
+                    <small class="text-muted">
+                        Gross Profit
+                    </small>
+
+                    <h4 class="fw-bold mt-2 @profitColor">
+
+                        @if (Model.GrossProfit.HasValue
+                            && Model.SellingPrice > 0)
+                        {
+                            <span>
+                                @Model.GrossProfit.Value.ToString("N2") MMK
+                            </span>
+                        }
+                        else
+                        {
+                            <span>—</span>
+                        }
+
+                    </h4>
+
+                </div>
+            </div>
+
+        </div>
+
+        <div class="col-md-6 col-xl-3">
+
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+
+                    <small class="text-muted">
+                        Profit Margin
+                    </small>
+
+                    <h4 class="fw-bold mt-2 @profitColor">
+
+                        @if (Model.ProfitMargin.HasValue)
+                        {
+                            <span>
+                                @(Model.ProfitMargin.Value.ToString("N2"))%
+                            </span>
+                        }
+                        else
+                        {
+                            <span>—</span>
+                        }
+
+                    </h4>
+
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+    @if (isMadeToOrder && Model.HasRecipe)
+    {
+        <div class="card shadow-sm mb-4">
+
+            <div class="card-header bg-dark text-white">
+                Recipe Information
+            </div>
+
+            <div class="card-body">
+
+                <div class="row g-3">
+
+                    <div class="col-md-3">
+
+                        <small class="text-muted">
+                            Recipe Name
+                        </small>
+
+                        <h5 class="mt-2">
+                            @Model.RecipeName
+                        </h5>
+
+                    </div>
+
+                    <div class="col-md-3">
+
+                        <small class="text-muted">
+                            Total Ingredients
+                        </small>
+
+                        <h5 class="mt-2 text-primary">
+                            @Model.TotalIngredients
+                        </h5>
+
+                    </div>
+
+                    <div class="col-md-3">
+
+                        <small class="text-muted">
+                            Available Servings
+                        </small>
+
+                        <h5 class="mt-2 text-success">
+                            @Model.AvailableServings.ToString("N0")
+                        </h5>
+
+                    </div>
+
+                    <div class="col-md-3">
+
+                        <small class="text-muted">
+                            Unavailable Ingredients
+                        </small>
+
+                        <h5 class="mt-2 text-danger">
+                            @Model.InsufficientIngredients
+                        </h5>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="card shadow-sm mb-4">
+
+            <div class="card-header bg-dark text-white">
+                Ingredient Cost Breakdown
+            </div>
+
+            <div class="card-body">
+
+                <div class="table-responsive">
+
+                    <table class="table table-bordered
+                        table-hover align-middle">
+
+                        <thead class="table-light">
+
+                            <tr>
+                                <th>Ingredient</th>
+                                <th>Recipe Quantity</th>
+                                <th>Base Quantity</th>
+                                <th>Available Stock</th>
+                                <th>Available Servings</th>
+                                <th>Ingredient Cost</th>
+                                <th>Status</th>
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                            @foreach (var item in Model.Ingredients)
+                            {
+                                <tr>
+
+                                    <td class="fw-bold">
+                                        @item.RawItemName
+                                    </td>
+
+                                    <td>
+                                        @item.RecipeQuantity.ToString("0.###")
+                                        @item.RecipeUnit
+                                    </td>
+
+                                    <td>
+                                        @item.RequiredQuantity.ToString("0.###")
+                                        @item.BaseUnit
+                                    </td>
+
+                                    <td>
+                                        @item.AvailableQuantity.ToString("0.###")
+                                        @item.BaseUnit
+                                    </td>
+
+                                    <td class="text-primary fw-bold">
+                                        @item.AvailableServings.ToString("N0")
+                                    </td>
+
+                                    <td class="fw-bold">
+
+                                        @if (item.IngredientCost.HasValue)
+                                        {
+                                            <span>
+                                                @item.IngredientCost.Value.ToString("N2")
+                                                MMK
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span>—</span>
+                                        }
+
+                                    </td>
+
+                                    <td>
+
+                                        @if (item.IsAvailable)
+                                        {
+                                            <span class="badge bg-success">
+                                                Available
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-danger">
+                                                Unavailable
+                                            </span>
+                                        }
+
+                                    </td>
+
+                                </tr>
+                            }
+
+                        </tbody>
+
+                        <tfoot>
+
+                            <tr class="table-light">
+
+                                <th colspan="5" class="text-end">
+                                    Total Recipe Cost
+                                </th>
+
+                                <th colspan="2" class="text-primary">
+
+                                    @if (Model.CostPerSale.HasValue)
+                                    {
+                                        <span>
+                                            @Model.CostPerSale.Value.ToString("N2")
+                                            MMK
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span>Cost Unavailable</span>
+                                    }
+
+                                </th>
+
+                            </tr>
+
+                        </tfoot>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </div>
+    }
+    @if (!isMadeToOrder)
+    {
+        <div class="card shadow-sm mb-4">
+
+            <div class="card-header bg-dark text-white">
+                Linked Product Information
+            </div>
+
+            <div class="card-body">
+
+                <div class="table-responsive">
+
+                    <table class="table table-bordered
+                        align-middle mb-0">
+
+                        <thead class="table-light">
+                            <tr>
+                                <th>Product Name</th>
+                                <th>Base Unit</th>
+                                <th>Quantity Per Sale</th>
+                                <th>Available Stock</th>
+                                <th>Available Sales</th>
+                                <th>Stock Status</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            <tr>
+
+                                <td class="fw-bold">
+                                    @(Model.ProductName ?? "—")
+                                </td>
+
+                                <td>
+                                    @(Model.BaseUnit ?? "—")
+                                </td>
+
+                                <td>
+                                    @(Model.QuantityPerSale?.ToString("0.###")
+                                        ?? "—")
+                                </td>
+
+                                <td>
+                                    @Model.AvailableStock.ToString("0.###")
+                                    @Model.BaseUnit
+                                </td>
+
+                                <td class="fw-bold text-primary">
+                                    @Model.AvailableServings.ToString("N0")
+                                </td>
+
+                                <td>
+
+                                    @if (Model.IsStockAvailable)
+                                    {
+                                        <span class="badge bg-success">
+                                            Available
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-danger">
+                                            Unavailable
+                                        </span>
+                                    }
+
+                                </td>
+
+                            </tr>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </div>
+    }
+
+    @if (Model.IsLoss)
+    {
+        <div class="alert alert-danger">
+
+            <h5 class="fw-bold">
+                Profitability Warning
+            </h5>
+
+            <p>
+                The current selling price is below
+                the calculated product cost.
+            </p>
+
+            <div>
+                Estimated loss per sale
+
+                <strong>
+                    @Math.Abs(Model.GrossProfit.GetValueOrDefault()).ToString("N2")
+                    MMK
+                </strong>
+            </div>
+
+            <div class="mt-2">
+
+                Break-even selling price
+
+                <strong>
+                    @Model.CostPerSale.GetValueOrDefault().ToString("N2")
+                    MMK
+                </strong>
+
+            </div>
+
+        </div>
+    }
+    @if (Model.CostPerSale.HasValue &&
+     Model.CostPerSale.Value > 0)
+    {
+        decimal[] targetMargins =
+        {
+        30m, 40m, 50m, 60m, 70m, 75m, 80m
+    };
+
+        <div class="card shadow-sm mb-4">
+
+            <div class="card-header bg-dark text-white">
+                Suggested Selling Prices
+            </div>
+
+            <div class="card-body">
+
+                <div class="alert alert-light border">
+
+                    Suggested prices are calculated using
+                    the current product cost and target
+                    gross profit margin.
+
+                    Prices are rounded up to the next
+                    100 MMK increment.
+
+                </div>
+
+                <div class="table-responsive">
+
+                    <table class="table table-bordered
+                        table-hover align-middle">
+
+                        <thead class="table-light">
+
+                            <tr>
+                                <th>Target Margin</th>
+                                <th>Calculated Price</th>
+                                <th>Suggested Price</th>
+                                <th>Expected Profit</th>
+                                <th>Expected Margin</th>
+                                <th>Current Price Status</th>
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                            @foreach (var margin in targetMargins)
+                            {
+                                var minimumPrice =
+                                    Model.CalculateMinimumPrice(margin);
+
+                                var suggestedPrice =
+                                    Model.CalculateSuggestedPrice(margin);
+
+                                var expectedProfit =
+                                    Model.CalculateExpectedProfit(margin);
+
+                                var expectedMargin =
+                                    Model.CalculateExpectedMargin(margin);
+
+                                <tr>
+
+                                    <td class="fw-bold">
+
+                                        @(margin.ToString("0"))%
+
+                                    </td>
+
+                                    <td>
+                                        @(minimumPrice?.ToString("N2"))
+                                        MMK
+                                    </td>
+
+                                    <td class="fw-bold text-primary">
+
+                                        @(suggestedPrice?.ToString("N0"))
+                                        MMK
+
+                                    </td>
+
+                                    <td class="text-success fw-bold">
+
+                                        @(expectedProfit?.ToString("N2"))
+                                        MMK
+
+                                    </td>
+
+                                    <td>
+
+                                        @(expectedMargin?.ToString("N2"))%
+
+                                    </td>
+
+                                    <td>
+
+                                        @if (Model.SellingPrice <= 0)
+                                        {
+                                            <span class="badge bg-secondary">
+                                                Price Not Set
+                                            </span>
+                                        }
+                                        else if (minimumPrice.HasValue &&
+                                                 Model.SellingPrice >=
+                                                 minimumPrice.Value)
+                                        {
+                                            <span class="badge bg-success">
+                                                Target Achieved
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-warning text-dark">
+                                                Below Target
+                                            </span>
+                                        }
+
+                                    </td>
+
+                                </tr>
+                            }
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+                <small class="text-muted">
+
+                    These suggestions do not automatically
+                    change the current selling price.
+                    Operating expenses are excluded.
+
+                </small>
+
+            </div>
+
+        </div>
+    }
+
+    <div class="alert alert-info">
+
+        <strong>Information</strong>
+
+        <p class="mb-0 mt-1">
+            Product and ingredient costs are calculated
+            from available inventory batches using FEFO.
+            This preview does not deduct or reserve stock.
+            Gross profit excludes other operating expenses.
+        </p>
+
+    </div>
+
+    <div class="d-flex gap-2">
+
+        <a asp-controller="Menu"
+           asp-action="Edit"
+           asp-route-id="@Model.MenuId"
+           class="btn btn-primary">
+            Edit Menu
+        </a>
+
+        <a asp-controller="Menu"
+           asp-action="Index"
+           class="btn btn-outline-secondary">
+            Back to Menu
+        </a>
+
+    </div>
+
+</div>

@@ -1,4 +1,4 @@
-﻿@model CoffeeShopTestDb.Models.Business.Payment
+@model CoffeeShopTestDb.Models.Business.Payment
 
 @{
     Layout = null;
@@ -186,6 +186,7 @@
 
                         <td>
                             @(item.Menu?.Name ?? "Menu Item")
+                            <div style="font-size:0.85em;overflow-wrap:anywhere">@item.OptionSummary</div>
                         </td>
 
                         <td>@item.Quantity</td>

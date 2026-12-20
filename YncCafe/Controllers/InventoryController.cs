@@ -1,4 +1,4 @@
-﻿using System.Security.Claims;
+using System.Security.Claims;
 using Microsoft.Data.SqlClient;
 using CoffeeShopTestDb.Data;
 using CoffeeShopTestDb.Data.Business;
@@ -62,6 +62,9 @@ namespace CoffeeShopTestDb.Controllers
             var query = _context.InventoryTransactions
                 .Include(t => t.RawItem)
                 .Include(t => t.SupplierDeliveryItem)
+                .Include(t => t.ProductionBatch)
+                .Include(t => t.FinishedProductBatch)
+                    .ThenInclude(f => f!.ProductionBatch)
                 .AsNoTracking()
                 .AsQueryable();
 
@@ -72,6 +75,9 @@ namespace CoffeeShopTestDb.Controllers
 
                 query = query.Where(t =>
                     t.RawItem.Name.Contains(keyword) ||
+                    (t.ProductionBatch != null && t.ProductionBatch.BatchNumber.Contains(keyword)) ||
+                    (t.FinishedProductBatch != null &&
+                     t.FinishedProductBatch.ProductionBatch.BatchNumber.Contains(keyword)) ||
                     (t.SupplierDeliveryItem != null &&
                      t.SupplierDeliveryItem.BatchNumber != null &&
                      t.SupplierDeliveryItem.BatchNumber
@@ -156,9 +162,12 @@ namespace CoffeeShopTestDb.Controllers
         [Authorize(Roles = "Admin")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DisposeExpired(
-            int batchId,
+            int? batchId, int? finishedBatchId, decimal expectedRemaining,
             string? reason)
         {
+            if (!ModelState.IsValid || batchId.HasValue == finishedBatchId.HasValue ||
+                (batchId ?? finishedBatchId) <= 0 || expectedRemaining <= 0)
+                return BadRequest("Reload the expiry page and select one batch.");
             string? userIdValue =
                 User.FindFirst(
                     ClaimTypes.NameIdentifier)?.Value;
@@ -181,7 +190,7 @@ namespace CoffeeShopTestDb.Controllers
             try
             {
                 await _inventoryService.DisposeExpiredBatchAsync(
-                    batchId,
+                    batchId, finishedBatchId, expectedRemaining,
                     userId,
                     reason
                 );

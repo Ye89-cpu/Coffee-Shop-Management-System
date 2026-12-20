@@ -77,6 +77,40 @@
 
                         </div>
 
+                        <!-- ITEM TYPE -->
+
+                        <div class="mb-4">
+
+                            <label asp-for="IsFinishedProduct"
+                                   class="form-label">
+                                Item Type
+                            </label>
+
+                            <select asp-for="IsFinishedProduct"
+                                    class="form-select"
+                                    id="itemType">
+
+                                <option value="false">
+                                    Raw Material
+                                </option>
+
+                                <option value="true">
+                                    Finished Product
+                                </option>
+
+                            </select>
+
+                            <span asp-validation-for="IsFinishedProduct"
+                                  class="text-danger">
+                            </span>
+
+                            <div id="itemTypeInfo"
+                                 class="alert alert-info mt-2 mb-0">
+                                Ingredients used for preparing menu items.
+                            </div>
+
+                        </div>
+
                         <!-- BASE UNIT -->
 
                         <div class="mb-3">
@@ -202,5 +236,52 @@
 </div>
 
 @section Scripts {
+
     <partial name="_ValidationScriptsPartial" />
+
+    <script>
+
+        document.addEventListener(
+            "DOMContentLoaded",
+            function () {
+
+                const itemType =
+                    document.getElementById("itemType");
+
+                const info =
+                    document.getElementById("itemTypeInfo");
+
+                function updateItemType() {
+
+                    if (itemType.value === "true") {
+
+                        info.className =
+                            "alert alert-success mt-2 mb-0";
+
+                        info.textContent =
+                            "Finished products can be produced " +
+                            "in batches or purchased for direct sale.";
+
+                    } else {
+
+                        info.className =
+                            "alert alert-info mt-2 mb-0";
+
+                        info.textContent =
+                            "Raw materials are ingredients used " +
+                            "for recipes and production.";
+
+                    }
+                }
+
+                itemType.addEventListener(
+                    "change",
+                    updateItemType
+                );
+
+                updateItemType();
+            }
+        );
+
+    </script>
 }

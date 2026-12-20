@@ -1,0 +1,746 @@
+﻿@model CoffeeShopTestDb.ViewModels.Business.ProductionFormViewModel
+
+@{
+    ViewData["Title"] = "New Production";
+
+    var preview = Model.Preview;
+
+    var today = DateTime.Now.ToString("yyyy-MM-dd");
+}
+
+<div class="container-fluid py-4">
+
+    <div class="d-flex justify-content-between
+        align-items-center mb-4">
+
+        <div>
+
+            <h3>New Production</h3>
+
+            <p class="text-muted mb-0">
+                Check ingredient availability before production.
+            </p>
+
+        </div>
+
+        <a asp-action="Index"
+           class="btn btn-outline-secondary">
+            Back to History
+        </a>
+
+    </div>
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger">
+            @TempData["ErrorMessage"]
+        </div>
+    }
+
+    <div asp-validation-summary="All"
+         class="text-danger mb-3">
+    </div>
+
+    @if (!Model.RecipeOptions.Any())
+    {
+        <div class="alert alert-warning">
+
+            No active production recipes are available.
+
+            <a asp-controller="ProductionRecipe"
+               asp-action="Create">
+                Create a production recipe
+            </a>
+
+        </div>
+    }
+
+    <!-- Production Input Form -->
+
+    <form asp-action="Preview"
+          method="post"
+          id="productionForm">
+
+        <input type="hidden"
+               asp-for="ClientRequestId" />
+
+        <div class="card shadow-sm mb-4">
+
+            <div class="card-header bg-dark text-white">
+                Production Information
+            </div>
+
+            <div class="card-body">
+
+                <div class="row g-3">
+
+                    <div class="col-md-6">
+
+                        <label asp-for="ProductionRecipeId"
+                               class="form-label">
+                        </label>
+
+                        <select asp-for="ProductionRecipeId"
+                                asp-items="Model.RecipeOptions"
+                                class="form-select">
+
+                            <option value="">
+                                -- Select Production Recipe --
+                            </option>
+
+                        </select>
+
+                        <span asp-validation-for="ProductionRecipeId"
+                              class="text-danger">
+                        </span>
+
+                    </div>
+
+                    <div class="col-md-6">
+
+                        <label asp-for="BatchCount"
+                               class="form-label">
+                        </label>
+
+                        <input asp-for="BatchCount"
+                               type="number"
+                               min="1"
+                               step="1"
+                               class="form-control" />
+
+                        <small class="text-muted">
+                            Number of recipe batches to produce.
+                        </small>
+
+                        <span asp-validation-for="BatchCount"
+                              class="text-danger">
+                        </span>
+
+                    </div>
+
+                    <div class="col-md-6">
+
+                        <label asp-for="ActualQuantity"
+                               class="form-label">
+                        </label>
+
+                        <input asp-for="ActualQuantity"
+                               type="number"
+                               min="0.001"
+                               step="0.001"
+                               class="form-control"
+                               placeholder="Optional" />
+
+                        <small class="text-muted">
+                            Leave empty to use the expected output.
+                        </small>
+
+                        <span asp-validation-for="ActualQuantity"
+                              class="text-danger">
+                        </span>
+
+                    </div>
+
+                    <div class="col-md-6">
+
+                        <label asp-for="ExpiryDate"
+                               class="form-label">
+                        </label>
+
+                        <input asp-for="ExpiryDate"
+                               type="date"
+                               min="@today"
+                               class="form-control" />
+
+                        <span asp-validation-for="ExpiryDate"
+                              class="text-danger">
+                        </span>
+
+                    </div>
+
+                    <div class="col-12">
+
+                        <label asp-for="Notes"
+                               class="form-label">
+                        </label>
+
+                        <textarea asp-for="Notes"
+                                  class="form-control"
+                                  rows="3"
+                                  maxlength="500"
+                                  placeholder="Optional production notes...">
+                        </textarea>
+
+                        <span asp-validation-for="Notes"
+                              class="text-danger">
+                        </span>
+
+                    </div>
+
+                </div>
+
+                <div class="alert alert-info mt-4">
+
+                    Preview checks stock availability and
+                    production costs without changing inventory.
+
+                </div>
+
+                <button type="submit"
+                        class="btn btn-primary">
+
+                    Preview Production
+
+                </button>
+
+                <a asp-action="Index"
+                   class="btn btn-outline-secondary">
+                    Cancel
+                </a>
+
+            </div>
+        </div>
+
+    </form>
+
+    <!-- Production Preview -->
+    @if (preview != null)
+    {
+        <div id="productionPreview">
+
+            @if (preview.CanProduce)
+            {
+                <div class="alert alert-success">
+
+                    <strong>Ready for Production</strong>
+
+                    All required ingredients are available.
+
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-danger">
+
+                    <strong>Production Unavailable</strong>
+
+                    Check ingredient availability and validation
+                    errors before continuing.
+
+                </div>
+            }
+
+            <!-- Output Summary -->
+
+            <div class="row g-3 mb-4">
+
+                <div class="col-md-3">
+
+                    <div class="card shadow-sm h-100">
+                        <div class="card-body">
+
+                            <small class="text-muted">
+                                Finished Product
+                            </small>
+
+                            <h5 class="mt-2">
+                                @preview.ProductName
+                            </h5>
+
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="col-md-3">
+
+                    <div class="card shadow-sm h-100">
+                        <div class="card-body">
+
+                            <small class="text-muted">
+                                Expected Output
+                            </small>
+
+                            <h4 class="mt-2 text-primary">
+
+                                @preview.ExpectedQuantity.ToString("0.###")
+                                @preview.BaseUnit
+
+                            </h4>
+
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="col-md-3">
+
+                    <div class="card shadow-sm h-100">
+                        <div class="card-body">
+
+                            <small class="text-muted">
+                                Actual Output
+                            </small>
+
+                            <h4 class="mt-2 text-success">
+
+                                @preview.ActualQuantity.ToString("0.###")
+                                @preview.BaseUnit
+
+                            </h4>
+
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="col-md-3">
+
+                    <div class="card shadow-sm h-100">
+                        <div class="card-body">
+
+                            <small class="text-muted">
+                                Output Difference
+                            </small>
+
+                            <h4 class="mt-2">
+
+                                @((preview.ActualQuantity
+                                    - preview.ExpectedQuantity)
+                                    .ToString("+0.###;-0.###;0"))
+
+                                @preview.BaseUnit
+
+                            </h4>
+
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- Ingredient Stock -->
+
+            <div class="card shadow-sm mb-4">
+
+                <div class="card-header bg-dark text-white">
+                    Ingredient Stock Availability
+                </div>
+
+                <div class="card-body">
+
+                    <div class="table-responsive">
+
+                        <table class="table table-bordered
+                            align-middle">
+
+                            <thead class="table-light">
+
+                                <tr>
+                                    <th>Raw Item</th>
+                                    <th>Required</th>
+                                    <th>Available</th>
+                                    <th>Shortage</th>
+                                    <th>Estimated Cost</th>
+                                    <th>Allocated Cost</th>
+                                    <th>Status</th>
+                                </tr>
+
+                            </thead>
+
+                            <tbody>
+
+                                @foreach (var item in preview.Ingredients)
+                                {
+                                    <tr>
+
+                                        <td>
+                                            <strong>
+                                                @item.RawItemName
+                                            </strong>
+                                        </td>
+
+                                        <td>
+                                            @item.RequiredQuantity.ToString("0.###")
+                                            @item.BaseUnit
+                                        </td>
+
+                                        <td>
+                                            @item.AvailableQuantity.ToString("0.###")
+                                            @item.BaseUnit
+                                        </td>
+
+                                        <td>
+
+                                            @if (item.ShortageQuantity > 0)
+                                            {
+                                                <span class="text-danger fw-bold">
+
+                                                    @item.ShortageQuantity.ToString("0.###")
+                                                    @item.BaseUnit
+
+                                                </span>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-success">
+                                                    0
+                                                </span>
+                                            }
+
+                                        </td>
+
+                                        <td>
+                                            @item.EstimatedCost.ToString("N2")
+                                            MMK
+                                        </td>
+
+                                        <td>
+
+                                            @(item.AllocatedCost.HasValue
+                                                ? item.AllocatedCost.Value.ToString("N2")
+                                                    + " MMK"
+                                                : "—")
+
+                                        </td>
+
+                                        <td>
+
+                                            @if (item.IsSufficient)
+                                            {
+                                                <span class="badge bg-success">
+                                                    Available
+                                                </span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-danger">
+                                                    Unavailable
+                                                </span>
+
+                                                <div class="small text-danger mt-1">
+                                                    @item.Message
+                                                </div>
+                                            }
+
+                                        </td>
+
+                                    </tr>
+                                }
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- FEFO Allocation -->
+            @if (preview.Ingredients.Any(x => x.Allocations.Any()))
+            {
+                <div class="card shadow-sm mb-4">
+
+                    <div class="card-header bg-dark text-white">
+                        FEFO Stock Allocation
+                    </div>
+
+                    <div class="card-body">
+
+                        <p class="text-muted">
+                            Stock with the earliest expiry date
+                            will be consumed first.
+                        </p>
+
+                        <div class="table-responsive">
+
+                            <table class="table table-hover align-middle">
+
+                                <thead class="table-light">
+
+                                    <tr>
+                                        <th>Ingredient</th>
+                                        <th>Source Batch</th>
+                                        <th>Expiry Date</th>
+                                        <th>Before</th>
+                                        <th>Reserved</th>
+                                        <th>Used</th>
+                                        <th>After</th>
+                                        <th>Cost</th>
+                                    </tr>
+
+                                </thead>
+
+                                <tbody>
+
+                                    @foreach (var item in preview.Ingredients)
+                                    {
+                                        @foreach (var lot in item.Allocations)
+                                        {
+                                            <tr>
+
+                                                <td>@item.RawItemName</td>
+
+                                                <td>@lot.BatchNumber</td>
+
+                                                <td>
+                                                    @(lot.ExpiryDate?.ToString("dd MMM yyyy")
+                                                        ?? "No expiry")
+                                                </td>
+
+                                                <td>
+                                                    @lot.QuantityBefore.ToString("0.###")
+                                                    @item.BaseUnit
+                                                </td>
+
+                                                <td>
+                                                    @lot.ReservedQuantity.ToString("0.###")
+                                                    @item.BaseUnit
+                                                </td>
+
+                                                <td class="text-danger fw-bold">
+                                                    @lot.AllocatedQuantity.ToString("0.###")
+                                                    @item.BaseUnit
+                                                </td>
+
+                                                <td class="text-success">
+                                                    @lot.QuantityAfter.ToString("0.###")
+                                                    @item.BaseUnit
+                                                </td>
+
+                                                <td>
+                                                    @lot.AllocationCost.ToString("N2")
+                                                    MMK
+                                                </td>
+
+                                            </tr>
+                                        }
+                                    }
+
+                                </tbody>
+
+                            </table>
+
+                        </div>
+                    </div>
+                </div>
+            }
+
+            <!-- Production Cost -->
+
+            <div class="card shadow-sm mb-4">
+
+                <div class="card-header bg-dark text-white">
+                    Production Cost Summary
+                </div>
+
+                <div class="card-body">
+
+                    <div class="row g-3">
+
+                        <div class="col-md-4">
+
+                            <div class="border rounded p-3">
+
+                                <small class="text-muted">
+                                    Estimated Cost
+                                </small>
+
+                                <h4 class="mt-2 mb-0">
+                                    @preview.EstimatedTotalCost.ToString("N2")
+                                    MMK
+                                </h4>
+
+                            </div>
+
+                        </div>
+
+                        <div class="col-md-4">
+
+                            <div class="border rounded p-3">
+
+                                <small class="text-muted">
+                                    FEFO Allocated Cost
+                                </small>
+
+                                <h4 class="text-primary mt-2 mb-0">
+
+                                    @(preview.AllocatedTotalCost.HasValue
+                                        ? preview.AllocatedTotalCost.Value.ToString("N2")
+                                            + " MMK"
+                                        : "—")
+
+                                </h4>
+
+                            </div>
+
+                        </div>
+
+                        <div class="col-md-4">
+
+                            <div class="border rounded p-3">
+
+                                <small class="text-muted">
+                                    Cost Per Unit
+                                </small>
+
+                                <h4 class="text-success mt-2 mb-0">
+
+                                    @(preview.UnitCost.HasValue
+                                        ? preview.UnitCost.Value.ToString("N2")
+                                            + " MMK"
+                                        : "—")
+
+                                </h4>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Confirmation Form -->
+            @if (preview.CanProduce &&
+                             !string.IsNullOrWhiteSpace(Model.ConfirmationToken))
+            {
+                <div class="alert alert-warning">
+
+                    <strong>Important</strong>
+
+                    Confirming production will deduct ingredients
+                    and increase finished product inventory.
+
+                    Stock availability and cost will be recalculated
+                    before saving.
+
+                </div>
+
+                <form asp-action="Confirm"
+                      method="post"
+                      id="confirmProductionForm">
+
+                    <input type="hidden"
+                           name="confirmationToken"
+                           value="@Model.ConfirmationToken" />
+
+                    <button type="submit"
+                            id="confirmProductionButton"
+                            class="btn btn-success">
+
+                        Confirm Production
+
+                    </button>
+
+                    <a asp-action="Create"
+                       class="btn btn-outline-secondary">
+                        Reset
+                    </a>
+
+                </form>
+            }
+
+        </div>
+    }
+
+    <div id="previewChangedWarning"
+         class="alert alert-warning d-none">
+
+        Production information has changed.
+        Please preview again before confirming.
+
+    </div>
+
+</div>
+
+@section Scripts {
+
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const productionForm =
+                document.getElementById("productionForm");
+
+            const preview =
+                document.getElementById("productionPreview");
+
+            const confirmForm =
+                document.getElementById("confirmProductionForm");
+
+            const confirmButton =
+                document.getElementById("confirmProductionButton");
+
+            const warning =
+                document.getElementById("previewChangedWarning");
+
+            function invalidatePreview() {
+
+                if (!preview) {
+                    return;
+                }
+
+                preview.classList.add("d-none");
+
+                warning.classList.remove("d-none");
+
+                if (confirmButton) {
+                    confirmButton.disabled = true;
+                }
+            }
+
+            if (productionForm) {
+
+                productionForm.addEventListener(
+                    "input",
+                    invalidatePreview
+                );
+
+                productionForm.addEventListener(
+                    "change",
+                    invalidatePreview
+                );
+            }
+
+            if (confirmForm && confirmButton) {
+
+                confirmForm.addEventListener(
+                    "submit",
+                    function (event) {
+
+                        if (confirmButton.disabled) {
+
+                            event.preventDefault();
+
+                            return;
+                        }
+
+                        const confirmed = window.confirm(
+                            "Confirm production? " +
+                            "Inventory quantities will be updated."
+                        );
+
+                        if (!confirmed) {
+
+                            event.preventDefault();
+
+                            return;
+                        }
+
+                        confirmButton.disabled = true;
+
+                        confirmButton.textContent =
+                            "Processing...";
+                    }
+                );
+            }
+
+        });
+
+    </script>
+}

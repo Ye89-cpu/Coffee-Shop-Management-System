@@ -1,4 +1,4 @@
-﻿
+
 using System;
 using System.Collections.Generic;
 
@@ -32,6 +32,11 @@ namespace CoffeeShopTestDb.ViewModels.Business
 
         public decimal SellingPrice { get; set; }
 
+        public string? Description { get; set; }
+        public string Category { get; set; } = "";
+        public int CategoryId { get; set; }
+        public bool HasPhoto { get; set; }
+        public List<ChoiceCard> Choices { get; set; } = new();
         public int AvailableCups { get; set; }
     }
 }

@@ -123,14 +123,29 @@ public class RefundService(CoffeeShopBusinessDbContext db)
         var inventory = await db.Inventories.SingleAsync(x => x.RawItemId == src.RawItemId);
         var now = DateTime.Now;
         Require(batch.RawItemId == src.RawItemId && (!batch.ExpiryDate.HasValue || batch.ExpiryDate.Value > DateOnly.FromDateTime(now)), "Batch expired or does not match.");
-        var batchTotal = await db.SupplierDeliveryItems.Where(x => x.RawItemId == src.RawItemId).SumAsync(x => x.QuantityRemaining);
+        var supplierTotal = await db.SupplierDeliveryItems.Where(x => x.RawItemId == src.RawItemId)
+            .SumAsync(x => (decimal?)x.QuantityRemaining) ?? 0m;
+        var productionTotal = await db.FinishedProductBatches.Where(x => x.RawItemId == src.RawItemId)
+            .SumAsync(x => (decimal?)x.QuantityRemaining) ?? 0m;
+        var batchTotal = supplierTotal + productionTotal;
+        Require(!src.FinishedProductBatchId.HasValue && src.UnitCost is >= 0 &&
+            src.RawItemId == batch.RawItemId && !src.RawItem.IsFinishedProduct,
+            "Only verified unused dry ingredients from the original supplier batch may be returned.");
+        Require(!string.Equals(src.RawItem.BaseUnit, "pcs", StringComparison.OrdinalIgnoreCase)
+            || quantity % 1m == 0m, "Pieces must be whole.");
+        Require(!await db.SupplierDeliveryItems.AnyAsync(b => b.RawItemId == src.RawItemId &&
+            (b.QuantityRemaining < 0 || b.QuantityRemaining > b.QuantityReceived)) &&
+            !await db.FinishedProductBatches.AnyAsync(b => b.RawItemId == src.RawItemId && b.QuantityRemaining != 0),
+            "Check stock balances before returning an ingredient.");
+        Require(p.Order.Status == "Completed" && (p.Status == "Refunded" || p.Status == "PartiallyRefunded"),
+            "Check the payment and completed refund before restocking.");
         Require(inventory.QuantityOnHand == batchTotal && inventory.QuantityOnHand >= 0 && batch.QuantityRemaining >= 0 && batch.QuantityRemaining + quantity <= batch.QuantityReceived, "Inventory mismatch or batch capacity exceeded.");
         var before = inventory.QuantityOnHand; var batchBefore = batch.QuantityRemaining;
         inventory.QuantityOnHand += quantity; inventory.UpdatedAt = now; batch.QuantityRemaining += quantity;
         db.InventoryTransactions.Add(new InventoryTransaction { RawItemId = src.RawItemId, SupplierDeliveryItemId = batch.SupplierDeliveryItemId,
             OrderId = p.OrderId, OrderItemId = src.OrderItemId, RefundId = refundId, UserId = adminId, SourceConsumptionId = sourceId,
             TransactionType = "RefundRestock", QuantityChange = quantity, TotalQuantityBefore = before, TotalQuantityAfter = inventory.QuantityOnHand,
-            BatchQuantityBefore = batchBefore, BatchQuantityAfter = batch.QuantityRemaining, UnitCost = batch.UnitCost,
+            BatchQuantityBefore = batchBefore, BatchQuantityAfter = batch.QuantityRemaining, UnitCost = src.UnitCost,
             Notes = $"Verified unused stock return: {note}", CreatedAt = now });
         await db.SaveChangesAsync(); await tx.CommitAsync();
     }

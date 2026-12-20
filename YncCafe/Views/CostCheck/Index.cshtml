@@ -1,0 +1,56 @@
+@model CoffeeShopTestDb.ViewModels.Business.CostCheckViewModel
+@{
+    ViewData["Title"] = "Delivery cost check";
+    string Money(decimal? n) => n?.ToString("N2") ?? "—";
+}
+<div class="container-fluid py-4">
+    <h2>Delivery cost check</h2>
+    <p>Preview only. The trial total covers the entire delivery line in base units. Your stock, payments and cost history stay unchanged.</p>
+    <div asp-validation-summary="All" class="text-danger"></div>
+    <form asp-action="Index" method="get" class="d-flex flex-wrap gap-3 align-items-end mb-4">
+        <label>Delivery item ID<input asp-for="DeliveryItemId" class="form-control" min="1" required /></label>
+        <label>Order ID (optional)<input asp-for="OrderId" class="form-control" min="1" /></label>
+        <label>Trial line total (MMK)<input asp-for="TrialTotal" type="number" class="form-control" step="0.01" min="0.01" /></label>
+        <button class="btn btn-primary">Compare</button>
+        <a asp-controller="Operations" asp-action="Index" asp-route-orderId="@Model.OrderId" class="btn btn-outline-secondary">Operations</a>
+    </form>
+    @if (Model.Item != null)
+    {
+        <div class="card p-3 mb-3">
+            <h5>@Model.Item · @Model.Received.ToString("0.###") @Model.Unit received</h5>
+            <div>Recorded · @Money(Model.RecordedRate) MMK per @Model.Unit · @Money(Model.Received * Model.RecordedRate) MMK total</div>
+            <div>Trial · @(Model.TrialRate?.ToString("0.######") ?? "—") MMK per @Model.Unit</div>
+            @if (Model.TrialRate is decimal rate && decimal.Round(rate, 2) != rate)
+            {
+                <small class="text-danger">This trial rate needs more than two decimals. Verify the base unit before entering a delivery.</small>
+            }
+        </div>
+        @if (!Model.Rows.Any()) { <p>No completed production output found for this delivery item.</p> }
+        @foreach (var b in Model.Rows)
+        {
+            <div class="card mb-3">
+                <div class="card-header bg-dark text-white">@b.Product · @b.Batch</div>
+                <div class="card-body">
+                    <p>Used @b.Used @Model.Unit · Produced @b.Produced · Remaining @b.Remaining</p>
+                    <table class="table align-middle"><thead><tr><th>MMK</th><th>Recorded</th><th>Trial</th></tr></thead>
+                    <tbody>
+                        <tr><td>Production cost</td><td>@Money(b.Original)</td><td>@Money(b.Trial)</td></tr>
+                        <tr><td>Cost per unit</td><td>@Money(b.Original / b.Produced)</td><td>@Money(b.Trial / b.Produced)</td></tr>
+                        @if (b.OrderQuantity.HasValue)
+                        {
+                            <tr class="table-light"><td>Order cost using unrounded batch rate</td><td>@Money(b.BatchBasisCost)</td><td>@Money(b.TrialOrderCost)</td></tr>
+                            <tr><td>Posted minus batch basis</td><td>@Money(Model.LedgerCost - b.BatchBasisCost)</td><td>—</td></tr>
+                            <tr><td>Order #@Model.OrderId · stock cost</td><td>@Money(Model.LedgerCost)</td><td>@Money(b.TrialOrderCost)</td></tr>
+                            <tr><td>Order total less stock cost</td><td>@Money(Model.OrderTotal - Model.LedgerCost)</td><td>@Money(Model.OrderTotal - b.TrialOrderCost)</td></tr>
+                        }
+                    </tbody></table>
+                    @if (Model.OrderTotal.HasValue && !b.OrderQuantity.HasValue)
+                    {
+                        <p>This order has no consumption from this output batch.</p>
+                    }
+                </div>
+            </div>
+        }
+        <small>Each trial changes one output batch at a time. Recorded order costs use posted movements, which may have rounded unit costs. This comparison excludes refunds and overhead.</small>
+    }
+</div>

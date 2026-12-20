@@ -1,4 +1,4 @@
-﻿@model IEnumerable<CoffeeShopTestDb.Models.Business.Order>
+@model IEnumerable<CoffeeShopTestDb.Models.Business.Order>
 
 @{
     ViewData["Title"] = "Customer Order Management";
@@ -195,7 +195,7 @@
                                     {
                                         <tr>
 
-                                            <td>@item.Menu.Name</td>
+                                            <td>@item.Menu.Name<small class="d-block">@item.OptionSummary</small></td>
 
                                             <td>@item.Quantity</td>
 

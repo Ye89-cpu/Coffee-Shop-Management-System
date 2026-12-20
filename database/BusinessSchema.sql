@@ -410,3 +410,22 @@ GO
 
 
 
+
+-- Fresh databases only. The precision migration expects the trusted cost check.
+ALTER TABLE dbo.InventoryTransaction WITH CHECK ADD CONSTRAINT CK_InventoryTransaction_Cost
+CHECK (UnitCost IS NULL OR UnitCost >= 0);
+ALTER TABLE dbo.InventoryTransaction WITH CHECK ADD CONSTRAINT CK_InventoryTransaction_Quantity
+CHECK (QuantityChange <> 0 AND TotalQuantityBefore >= 0 AND TotalQuantityAfter >= 0
+    AND TotalQuantityAfter = TotalQuantityBefore + QuantityChange);
+ALTER TABLE dbo.InventoryTransaction WITH CHECK ADD CONSTRAINT CK_InventoryTransaction_Batch
+CHECK ((BatchQuantityBefore IS NULL AND BatchQuantityAfter IS NULL) OR
+    (BatchQuantityBefore IS NOT NULL AND BatchQuantityAfter IS NOT NULL
+    AND BatchQuantityBefore >= 0 AND BatchQuantityAfter >= 0
+    AND BatchQuantityAfter = BatchQuantityBefore + QuantityChange));
+ALTER TABLE dbo.OrderIngredientReservation WITH CHECK ADD CONSTRAINT CK_Reservation_Quantity
+CHECK (QuantityReserved > 0);
+ALTER TABLE dbo.OrderIngredientReservation WITH CHECK ADD CONSTRAINT CK_Reservation_Status
+CHECK (Status IN ('Reserved','Consumed','Released','Expired'));
+ALTER TABLE dbo.Menu WITH CHECK ADD CONSTRAINT CK_Menu_Price CHECK (SellingPrice >= 0);
+CREATE UNIQUE INDEX UX_Orders_ClientRequestId ON dbo.Orders(ClientRequestId) WHERE ClientRequestId IS NOT NULL;
+GO

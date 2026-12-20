@@ -30,30 +30,16 @@ namespace CoffeeShopTestDb.Controllers
         // CUSTOMER MENU
 
         [HttpGet("/PublicMenu")]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
         public async Task<IActionResult> PublicMenu(
-            string? search)
+            string? search, [FromServices] CoffeeShopTestDb.Data.Business.CoffeeShopBusinessDbContext db)
         {
             var availability =
                 await _availabilityService.EvaluateAsync(
                     Array.Empty<MenuOrderLineInput>());
 
-            var menus = availability.Menus
-                .Where(m =>
-                    m.Status == "Available" ||
-                    m.Status == "Out of Stock")
-                .AsEnumerable();
-
-            if (!string.IsNullOrWhiteSpace(search))
-            {
-                menus = menus.Where(m =>
-                    m.Name.Contains(
-                        search.Trim(),
-                        StringComparison.OrdinalIgnoreCase));
-            }
-
             ViewData["Search"] = search;
-
-            return View(menus.ToList());
+            return View(await MenuCatalog.CardsAsync(db, availability));
         }
 
         // ABOUT US

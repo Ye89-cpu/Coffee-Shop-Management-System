@@ -92,34 +92,154 @@
 
         </div>
 
+        <!-- Main Summary -->
+
+        <div class="row g-3 mb-3">
+
+            <div class="col-md-4">
+
+                <div class="card shadow-sm h-100">
+                    <div class="card-body">
+
+                        <small class="text-muted">
+                            Inventory Item
+                        </small>
+
+                        <h4 class="mt-2 mb-0">
+                            @result.RawItemName
+                        </h4>
+
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="col-md-4">
+
+                <div class="card shadow-sm h-100">
+                    <div class="card-body">
+
+                        <small class="text-muted">
+                            Required Quantity
+                        </small>
+
+                        <h4 class="text-primary mt-2 mb-0">
+
+                            @result.RequiredQuantity.ToString("0.###")
+                            @result.BaseUnit
+
+                        </h4>
+
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="col-md-4">
+
+                <div class="card shadow-sm h-100">
+                    <div class="card-body">
+
+                        <small class="text-muted">
+                            Projected Available Stock
+                        </small>
+
+                        @if (result.IsSufficient)
+                        {
+                            <h4 class="text-success mt-2 mb-0">
+
+                                @((result.AvailableQuantity -
+                                    result.RequiredQuantity)
+                                    .ToString("0.###"))
+
+                                @result.BaseUnit
+
+                            </h4>
+                        }
+                        else
+                        {
+                            <h4 class="text-danger mt-2 mb-0">
+                                Unavailable
+                            </h4>
+                        }
+
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- Stock Breakdown -->
+
+        
+            var stockCards = new[]
+            {
+                new
+                {
+                    Label = "Physical Stock",
+                    Value = result.PhysicalQuantity,
+                    Color = "text-dark"
+                },
+                new
+                {
+                    Label = "Supplier Stock",
+                    Value = result.SupplierStock,
+                    Color = "text-primary"
+                },
+                new
+                {
+                    Label = "Production Stock",
+                    Value = result.ProductionStock,
+                    Color = "text-success"
+                },
+                new
+                {
+                    Label = "Reserved Stock",
+                    Value = result.ReservedQuantity,
+                    Color = "text-warning"
+                },
+                new
+                {
+                    Label = "Expired Stock",
+                    Value = result.ExpiredQuantity,
+                    Color = "text-danger"
+                },
+                new
+                {
+                    Label = "Available Stock",
+                    Value = result.AvailableQuantity,
+                    Color = "text-success"
+                }
+            };
+        
+
         <div class="row g-3 mb-4">
 
-            <div class="col-md-4">
-                <div class="card p-3">
-                    <small>Raw Item</small>
-                    <h4>@result.RawItemName</h4>
-                </div>
-            </div>
+            @foreach (var card in stockCards)
+            {
+                <div class="col-6 col-md-4 col-xl-2">
 
-            <div class="col-md-4">
-                <div class="card p-3">
-                    <small>Available Quantity</small>
-                    <h4>
-                        @result.AvailableQuantity.ToString("0.###")
-                        @result.BaseUnit
-                    </h4>
-                </div>
-            </div>
+                    <div class="card shadow-sm h-100">
 
-            <div class="col-md-4">
-                <div class="card p-3">
-                    <small>Required Quantity</small>
-                    <h4>
-                        @result.RequiredQuantity.ToString("0.###")
-                        @result.BaseUnit
-                    </h4>
+                        <div class="card-body">
+
+                            <small class="text-muted">
+                                @card.Label
+                            </small>
+
+                            <h4 class="@card.Color mt-2 mb-0">
+
+                                @card.Value.ToString("0.###")
+                                @result.BaseUnit
+
+                            </h4>
+
+                        </div>
+
+                    </div>
                 </div>
-            </div>
+            }
 
         </div>
 
@@ -139,6 +259,7 @@
 
                             <thead class="table-light">
                                 <tr>
+                                    <th>Stock Source</th>
                                     <th>Batch Number</th>
                                     <th>Expiry Date</th>
                                     <th>Physical Stock</th>
@@ -155,6 +276,22 @@
                                 {
                                     <tr>
 
+                                        <td>
+
+                                            @if (batch.FinishedProductBatchId.HasValue)
+                                            {
+                                                <span class="badge bg-success">
+                                                    Production
+                                                </span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-primary">
+                                                    Supplier
+                                                </span>
+                                            }
+
+                                        </td>
                                         <td>@batch.BatchNumber</td>
 
                                         <td>
@@ -188,7 +325,7 @@
 
                             <tfoot>
                                 <tr>
-                                    <th colspan="6" class="text-end">
+                                    <th colspan="7" class="text-end">
                                         Estimated Ingredient Cost
                                     </th>
 

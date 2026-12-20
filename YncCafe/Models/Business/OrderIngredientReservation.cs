@@ -11,7 +11,11 @@ public partial class OrderIngredientReservation
 
     public int RawItemId { get; set; }
 
-    public int SupplierDeliveryItemId { get; set; }
+    // Purchased stock
+    public int? SupplierDeliveryItemId { get; set; }
+
+    // Internally produced stock
+    public int? FinishedProductBatchId { get; set; }
 
     public decimal QuantityReserved { get; set; }
 
@@ -25,9 +29,19 @@ public partial class OrderIngredientReservation
 
     public DateTime? ReleasedAt { get; set; }
 
-    public virtual OrderItem OrderItem { get; set; } = null!;
+    // Navigation properties
 
-    public virtual RawItem RawItem { get; set; } = null!;
+    public virtual OrderItem OrderItem
+    { get; set; } = null!;
 
-    public virtual SupplierDeliveryItem SupplierDeliveryItem { get; set; } = null!;
+    public virtual RawItem RawItem
+    { get; set; } = null!;
+
+    public virtual SupplierDeliveryItem?
+        SupplierDeliveryItem
+    { get; set; }
+
+    public virtual FinishedProductBatch?
+        FinishedProductBatch
+    { get; set; }
 }

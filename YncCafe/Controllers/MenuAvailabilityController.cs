@@ -1,4 +1,3 @@
-﻿
 using CoffeeShopTestDb.Services.Business;
 using CoffeeShopTestDb.ViewModels.Business;
 
@@ -28,7 +27,7 @@ namespace CoffeeShopTestDb.Controllers
         [HttpGet]
         public async Task<IActionResult> Index()
         {
-            var model = await _service.EvaluateAsync(
+            var model = await _service.PreviewAsync(
                 Array.Empty<MenuOrderLineInput>());
 
             return View(model);
@@ -43,7 +42,7 @@ namespace CoffeeShopTestDb.Controllers
         public async Task<IActionResult> Check(
             [FromForm] MenuAvailabilityRequest request)
         {
-            if (!ModelState.IsValid)
+            if (!ModelState.IsValid || request.Lines == null || request.Lines.Any(l => l == null))
             {
                 return BadRequest(new
                 {
@@ -51,7 +50,7 @@ namespace CoffeeShopTestDb.Controllers
                 });
             }
 
-            var result = await _service.EvaluateAsync(
+            var result = await _service.PreviewAsync(
                 request.Lines);
 
             return Json(result);

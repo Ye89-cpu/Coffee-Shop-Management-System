@@ -1,205 +1,98 @@
-﻿@model IEnumerable<CoffeeShopTestDb.Models.Business.Menu>
-
+@model IEnumerable<CoffeeShopTestDb.Models.Business.Menu>
+@using CoffeeShopTestDb.Models.Business
 @{
     ViewData["Title"] = "Menu Management";
     bool isAdmin = User.IsInRole("Admin");
 }
-
 <div class="container-fluid py-4">
-
-    <div class="d-flex justify-content-between
-        align-items-center mb-4">
-
-        <div>
-            <h2>Menu Management</h2>
-
-            <p class="text-muted">
-                Manage coffee menus, selling prices and recipes.
-            </p>
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div><h2>Menu Management</h2>
+            <p class="text-muted mb-0">Manage menu prices, recipes and linked products.</p>
         </div>
-
         @if (isAdmin)
         {
-            <a asp-action="Create"
-               class="btn btn-primary">
-                + Add Menu
-            </a>
+            <a asp-action="Create" class="btn btn-primary">+ Add Menu</a>
         }
-
     </div>
-
     @if (TempData["SuccessMessage"] is string message)
     {
-        <div class="alert alert-success">
-            @message
-        </div>
+        <div class="alert alert-success">@message</div>
     }
-
-    <div class="card shadow-sm mb-4">
-        <div class="card-body">
-
-            <form asp-action="Index"
-                  method="get"
-                  class="d-flex gap-2">
-
-                <input name="search"
-                       value="@(ViewData["Search"])"
-                       class="form-control"
-                       placeholder="Search menu..." />
-
-                <button type="submit"
-                        class="btn btn-dark">
-                    Search
-                </button>
-
-                <a asp-action="Index"
-                   class="btn btn-outline-secondary">
-                    Clear
-                </a>
-
-            </form>
-
-        </div>
-    </div>
-
-    <div class="card shadow-sm">
-        <div class="card-body">
-
-            <div class="table-responsive">
-
-                <table class="table table-hover align-middle">
-
-                    <thead class="table-dark">
-                        <tr>
-                            <th>ID</th>
-                            <th>Menu Name</th>
-                            <th>Selling Price</th>
-                            <th>Recipe</th>
-                            <th>Menu Status</th>
-
-                            @if (isAdmin)
+    @if (TempData["ErrorMessage"] is string error)
+    {
+        <div class="alert alert-danger">@error</div>
+    }
+    <form asp-action="Index" method="get" class="d-flex gap-2 mb-4">
+        <input name="search" value="@(ViewData["Search"])" class="form-control"
+               aria-label="Search menu" placeholder="Search menu..." />
+        <button class="btn btn-dark">Search</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Clear</a>
+    </form>
+    <div class="card shadow-sm mb-4"><div class="card-body table-responsive">
+        <table class="table table-hover align-middle">
+            <thead class="table-dark"><tr>
+                <th>ID</th><th>Menu</th><th>Category</th><th>Price (MMK)</th>
+                <th>Recipe / Product</th><th>Publication</th>
+                @if (isAdmin) { <th>Actions</th> }
+            </tr></thead>
+            <tbody>
+            @foreach (var item in Model)
+            {
+                bool recipe = item.MenuType == MenuTypes.MadeToOrder;
+                <tr>
+                    <td>@item.MenuId</td>
+                    <td><strong>@item.Name</strong>
+                        <small class="d-block text-muted">@(recipe ? "Made to Order" :
+                            item.MenuType == MenuTypes.FinishedProduct ? "Finished Product" : "Purchased Product")</small>
+                    </td>
+                    <td>@(item.MenuCategory?.Name ?? "Uncategorized")</td>
+                    <td>@item.SellingPrice.ToString("N2")</td>
+                    <td>
+                        @if (recipe)
+                        {
+                            @(item.Recipe?.Name ?? "No recipe")
+                        }
+                        else
+                        {
+                            @(item.LinkedRawItem?.Name ?? "No product")
+                            <small class="d-block">@(item.QuantityPerSale?.ToString("0.###")) @(item.LinkedRawItem?.BaseUnit) per sale</small>
+                        }
+                    </td>
+                    <td><span class="badge @(item.IsAvailable ? "bg-success" : "bg-secondary")">
+                        @(item.IsAvailable ? "Published" : "Unpublished")
+                    </span></td>
+                    @if (isAdmin)
+                    {
+                        <td><div class="d-flex flex-wrap gap-2">
+                            <a asp-action="Edit" asp-route-id="@item.MenuId" class="btn btn-sm btn-outline-primary">Edit</a>
+                            <a asp-action="CostReview" asp-route-id="@item.MenuId" class="btn btn-sm btn-outline-primary">Cost Review</a>
+                            @if (recipe)
                             {
-                                <th>Actions</th>
+                                <a asp-controller="MenuOptions" asp-action="Index" asp-route-id="@item.MenuId"
+                                   class="btn btn-sm btn-outline-primary">Sizes &amp; Extras</a>
+                                <a asp-controller="Recipe" asp-action="Edit" asp-route-menuId="@item.MenuId"
+                                   class="btn btn-sm btn-outline-dark">@(item.Recipe == null ? "Add Recipe" : "Edit Recipe")</a>
                             }
-                        </tr>
-                    </thead>
-
-                    <tbody>
-
-                        @foreach (var item in Model)
-                        {
-                            <tr>
-
-                                <td>@item.MenuId</td>
-
-                                <td>
-                                    <strong>@item.Name</strong>
-                                </td>
-
-                                <td>
-                                    @item.SellingPrice.ToString("N2")
-                                </td>
-
-                                <td>
-                                    @if (item.Recipe != null)
-                                    {
-                                        <span class="badge bg-success">
-                                            Configured
-                                        </span>
-                                    }
-                                    else
-                                    {
-                                        <span class="badge bg-warning text-dark">
-                                            No Recipe
-                                        </span>
-                                    }
-                                </td>
-
-                                <td>
-                                    <span class="badge @(item.IsAvailable
-                                          ? "bg-success"
-                                          : "bg-secondary")">
-
-                                        @(item.IsAvailable
-                                            ? "Enabled"
-                                            : "Disabled")
-
-                                    </span>
-                                </td>
-
-                                @if (isAdmin)
-                                {
-                                    <td>
-
-                                        <div class="d-flex flex-wrap gap-2">
-
-                                            <a asp-action="Edit"
-                                               asp-route-id="@item.MenuId"
-                                               class="btn btn-sm btn-outline-primary">
-                                                Edit
-                                            </a>
-
-                                            <a asp-controller="Recipe"
-                                               asp-action="Edit"
-                                               asp-route-menuId="@item.MenuId"
-                                               class="btn btn-sm btn-outline-dark">
-
-                                                @(item.Recipe == null
-                                                    ? "Add Recipe"
-                                                    : "Edit Recipe")
-
-                                            </a>
-
-                                            <form asp-action="SetStatus"
-                                                  asp-route-id="@item.MenuId"
-                                                  method="post">
-
-                                                <input type="hidden"
-                                                       name="isAvailable"
-                                                       value="@((!item.IsAvailable).ToString().ToLowerInvariant())" />
-
-                                                <button type="submit"
-                                                        class="btn btn-sm @(item.IsAvailable ? "btn-outline-danger" : "btn-outline-success")">
-
-                                                    @(item.IsAvailable
-                                                        ? "Disable"
-                                                        : "Enable")
-
-                                                </button>
-
-                                            </form>
-
-                                        </div>
-
-                                    </td>
-                                }
-
-                            </tr>
-                        }
-
-                        @if (!Model.Any())
-                        {
-                            <tr>
-                                <td colspan="@(isAdmin ? 6 : 5)"
-                                    class="text-center text-muted py-4">
-                                    No menus found.
-                                </td>
-                            </tr>
-                        }
-
-                    </tbody>
-
-                </table>
-
-            </div>
-
-        </div>
-    </div>
-
-    <a asp-controller="@(isAdmin ? "Admin" : "Cashier")"
-       asp-action="Index"
-       class="btn btn-secondary mt-3">
-        Back to Dashboard
-    </a>
-
+                            <a asp-action="Review" asp-route-id="@item.MenuId" class="btn btn-sm btn-outline-success">
+                                Review &amp; Publish
+                            </a>
+                            @if (item.IsAvailable)
+                            {
+                                <form asp-action="SetStatus" asp-route-id="@item.MenuId" method="post">
+                                    <input type="hidden" name="isAvailable" value="false" />
+                                    <button class="btn btn-sm btn-outline-danger">Disable</button>
+                                </form>
+                            }
+                        </div></td>
+                    }
+                </tr>
+            }
+            @if (!Model.Any())
+            {
+                <tr><td colspan="@(isAdmin ? 7 : 6)" class="text-center py-4">No menus found.</td></tr>
+            }
+            </tbody>
+        </table>
+    </div></div>
+    <a asp-controller="@(isAdmin ? "Admin" : "Cashier")" asp-action="Index" class="btn btn-secondary">Back to Dashboard</a>
 </div>

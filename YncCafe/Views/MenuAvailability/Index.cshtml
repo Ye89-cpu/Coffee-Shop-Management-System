@@ -1,224 +1,69 @@
-﻿@model CoffeeShopTestDb.ViewModels.Business.MenuAvailabilityViewModel
-
+@model CoffeeShopTestDb.ViewModels.Business.MenuAvailabilityViewModel
 @{
     ViewData["Title"] = "Menu Stock Availability";
-
     bool isAdmin = User.IsInRole("Admin");
 }
-
 <div class="container-fluid py-4">
-
     <h2>Menu Stock Availability</h2>
-
-    <p class="text-muted">
-        Calculate available servings and validate order quantities.
-    </p>
-
+    <p class="text-muted">Check how many servings or products current stock can support.</p>
     <div class="alert alert-info">
-        This page validates available stock only.
-        No order is created and no stock is deducted.
+        Staff preview includes unpublished menus. No orders, reservations or deductions are made.
+        Each row shows its own capacity. Check the full selection to account for shared stock.
     </div>
-
-    <!-- SUMMARY CARDS -->
-
     <div class="row g-3 mb-4">
-
-        <div class="col-md-4">
-
-            <div class="card shadow-sm p-3">
-                <small>Total Menus</small>
-                <h2 id="totalMenus">
-                    @Model.Menus.Count
-                </h2>
-            </div>
-
-        </div>
-
-        <div class="col-md-4">
-
-            <div class="card shadow-sm p-3">
-                <small>Available Menus</small>
-                <h2 id="availableMenus" class="text-success">
-                    @Model.Menus.Count(m => m.AvailableCups > 0)
-                </h2>
-            </div>
-
-        </div>
-
-        <div class="col-md-4">
-
-            <div class="card shadow-sm p-3">
-                <small>Unavailable Menus</small>
-                <h2 id="unavailableMenus" class="text-danger">
-                    @Model.Menus.Count(m => m.AvailableCups == 0)
-                </h2>
-            </div>
-
-        </div>
-
+        <div class="col-6 col-lg-3"><div class="card shadow-sm p-3">
+            <small>Total menus</small><h3 id="totalMenus">@Model.Menus.Count</h3>
+        </div></div>
+        <div class="col-6 col-lg-3"><div class="card shadow-sm p-3">
+            <small>In stock</small><h3 id="inStock" class="text-success">@Model.Menus.Count(x => x.AvailableCups > 0)</h3>
+        </div></div>
+        <div class="col-6 col-lg-3"><div class="card shadow-sm p-3">
+            <small>Out of stock</small><h3 id="outStock" class="text-danger">@Model.Menus.Count(x => x.HasPlan && x.AvailableCups == 0)</h3>
+        </div></div>
+        <div class="col-6 col-lg-3"><div class="card shadow-sm p-3">
+            <small>Needs review</small><h3 id="needsReview">@Model.Menus.Count(x => !x.HasPlan)</h3>
+        </div></div>
     </div>
-
-    <!-- MENU AVAILABILITY TABLE -->
-
-    <form id="availabilityForm"
-          asp-controller="MenuAvailability"
-          asp-action="Check"
-          asp-antiforgery="true"
-          method="post">
-
-        <div class="card shadow-sm mb-4">
-
-            <div class="card-header bg-dark text-white">
-                Menu Availability
+    <form id="availabilityForm" asp-controller="MenuAvailability" asp-action="Check"
+          asp-antiforgery="true" method="post">
+        <div class="card shadow-sm mb-3">
+            <div class="card-header bg-dark text-white">Stock by menu</div>
+            <div class="card-body table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead><tr>
+                        <th>Menu</th><th>Price (MMK)</th><th>Publication</th><th>Available sales</th>
+                        <th>Limiting ingredient / product</th><th>Stock</th><th>Test quantity</th>
+                    </tr></thead>
+                    <tbody id="menuRows">
+                    @foreach (var item in Model.Menus)
+                    {
+                        <tr data-row="@item.MenuId">
+                            <td><strong>@item.Name</strong><small class="d-block text-muted">@item.MenuType</small></td>
+                            <td>@item.SellingPrice.ToString("N2")</td>
+                            <td>@(item.IsPublished ? "Published" : "Unpublished")</td>
+                            <td class="fw-bold">@(item.HasPlan ? item.AvailableCups.ToString() : "—")</td>
+                            <td>@item.LimitingIngredient<small class="d-block text-muted">@item.StockDetail</small></td>
+                            <td><span class="badge bg-secondary">@item.Status</span></td>
+                            <td><input type="number" data-menu-id="@item.MenuId" aria-label="@item.Name test quantity"
+                                       min="0" max="1000" step="1" required value="0" class="form-control" style="width:105px" /></td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+                <p id="emptyMenus" hidden="@(Model.Menus.Any())">No menus found.</p>
             </div>
-
-            <div class="card-body">
-
-                <div class="table-responsive">
-
-                    <table class="table table-hover align-middle">
-
-                        <thead class="table-light">
-                            <tr>
-                                <th>Menu</th>
-                                <th>Selling Price</th>
-                                <th>Available Cups</th>
-                                <th>Limiting Ingredient</th>
-                                <th>Status</th>
-                                <th>Order Quantity</th>
-                            </tr>
-                        </thead>
-
-                        <tbody>
-
-                            @foreach (var item in Model.Menus)
-                            {
-                                <tr>
-
-                                    <td>
-                                        <strong>@item.Name</strong>
-                                    </td>
-
-                                    <td>
-                                        @item.SellingPrice.ToString("N2")
-                                        MMK
-                                    </td>
-
-                                    <td id="available-@item.MenuId"
-                                        class="fw-bold">
-
-                                        @item.AvailableCups
-
-                                    </td>
-
-                                    <td id="limiting-@item.MenuId">
-
-                                        @item.LimitingIngredient
-
-                                    </td>
-
-                                    <td>
-
-                                        <span id="status-@item.MenuId"
-                                              class="badge @(item.AvailableCups > 0
-                                                  ? "bg-success"
-                                                  : "bg-danger")">
-
-                                            @item.Status
-
-                                        </span>
-
-                                    </td>
-
-                                    <td>
-
-                                        <input type="number"
-                                               data-menu-id="@item.MenuId"
-                                               aria-label="@item.Name order quantity"
-                                               min="0"
-                                               max="1000"
-                                               step="1"
-                                               value="0"
-                                               required
-                                               class="form-control"
-                                               style="width:110px;" />
-
-                                    </td>
-
-                                </tr>
-                            }
-
-                            @if (!Model.Menus.Any())
-                            {
-                                <tr>
-                                    <td colspan="6"
-                                        class="text-center text-muted">
-                                        No menus found.
-                                    </td>
-                                </tr>
-                            }
-
-                        </tbody>
-
-                    </table>
-
-                </div>
-
-            </div>
-
         </div>
-
-        <!-- VALIDATION RESULT -->
-
-        <div id="validationResult"
-             role="status"
-             aria-live="polite"
-             class="alert alert-secondary">
-
-            Enter an order quantity to check stock.
-
+        <div id="validationResult" role="status" aria-live="polite" class="alert alert-secondary">
+            Enter quantities to check stock. JavaScript is required for live checks.
         </div>
-
         <div class="d-flex flex-wrap gap-2">
-
-            <button type="submit"
-                    class="btn btn-primary">
-
-                Check Stock Now
-
-            </button>
-
-            <a asp-action="Index"
-               class="btn btn-outline-dark">
-
-                Reset
-
-            </a>
-
-            <a asp-controller="Menu"
-               asp-action="Index"
-               class="btn btn-outline-secondary">
-
-                Menu Management
-
-            </a>
-
-            <a asp-controller="@(isAdmin ? "Admin" : "Cashier")"
-               asp-action="Index"
-               class="btn btn-secondary">
-
-                Back to Dashboard
-
-            </a>
-
+            <button type="submit" class="btn btn-primary">Check Stock Now</button>
+            <a asp-action="Index" class="btn btn-outline-dark">Reset</a>
+            <a asp-controller="Menu" asp-action="Index" class="btn btn-outline-secondary">Menu Management</a>
+            <a asp-controller="@(isAdmin ? "Admin" : "Cashier")" asp-action="Index" class="btn btn-secondary">Back to Dashboard</a>
         </div>
-
     </form>
-
 </div>
-
 @section Scripts {
-    <script src="~/js/menu-availability.js"
-            asp-append-version="true">
-    </script>
+    <script src="~/js/menu-availability.js" asp-append-version="true"></script>
 }

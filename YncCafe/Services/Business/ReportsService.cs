@@ -81,21 +81,30 @@ public sealed class ReportsService(CoffeeShopBusinessDbContext db)
         var raw = await db.RawItems.AsNoTracking().Select(r => new { r.RawItemId, r.Name, r.BaseUnit, r.ReorderLevel, r.IsActive,
             Physical = r.Inventory == null ? 0m : r.Inventory.QuantityOnHand }).OrderBy(r => r.Name).ToListAsync(ct);
         var batches = await db.SupplierDeliveryItems.AsNoTracking().Select(b => new {
-            b.SupplierDeliveryItemId, b.RawItemId, b.BatchNumber, b.QuantityRemaining, b.ExpiryDate }).ToListAsync(ct);
+            Supplier = (int?)b.SupplierDeliveryItemId, Finished = (int?)null, b.RawItemId,
+            b.BatchNumber, b.QuantityRemaining, b.ExpiryDate }).ToListAsync(ct);
+        batches.AddRange(await db.FinishedProductBatches.AsNoTracking()
+            .Where(b => b.ProductionBatch.Status == "Completed").Select(b => new {
+                Supplier = (int?)null, Finished = (int?)b.FinishedProductBatchId, b.RawItemId,
+                BatchNumber = (string?)b.ProductionBatch.BatchNumber, b.QuantityRemaining,
+                ExpiryDate = (DateOnly?)b.ExpiryDate }).ToListAsync(ct));
         var reservations = await db.OrderIngredientReservations.AsNoTracking()
             .Where(r => r.Status == "Reserved" && (r.ExpiresAt == null || r.ExpiresAt > now))
-            .GroupBy(r => r.SupplierDeliveryItemId).Select(g => new { BatchId = g.Key, Quantity = g.Sum(r => r.QuantityReserved) }).ToListAsync(ct);
-        var reserved = reservations.ToDictionary(x => x.BatchId, x => x.Quantity);
+            .GroupBy(r => new { r.SupplierDeliveryItemId, r.FinishedProductBatchId })
+            .Select(g => new { g.Key.SupplierDeliveryItemId, g.Key.FinishedProductBatchId,
+                Quantity = g.Sum(r => r.QuantityReserved) }).ToListAsync(ct);
+        var reserved = reservations.ToDictionary(x =>
+            new OrderBatchKey(x.SupplierDeliveryItemId, x.FinishedProductBatchId), x => x.Quantity);
         var byRaw = batches.ToLookup(b => b.RawItemId);
         var inventory = raw.Select(r => {
             var all = byRaw[r.RawItemId];
             var usable = all.Where(b => b.ExpiryDate == null || b.ExpiryDate.Value >= today).ToList();
             return new InventoryReport(r.Name, r.BaseUnit, r.Physical, all.Sum(b => b.QuantityRemaining),
-                usable.Sum(b => b.QuantityRemaining), usable.Sum(b => reserved.GetValueOrDefault(b.SupplierDeliveryItemId)), r.ReorderLevel, r.IsActive);
+                usable.Sum(b => b.QuantityRemaining), usable.Sum(b => reserved.GetValueOrDefault(new OrderBatchKey(b.Supplier, b.Finished))), r.ReorderLevel, r.IsActive);
         }).ToList();
         var rawLookup = raw.ToDictionary(r => r.RawItemId);
         var expiry = batches.Where(b => b.QuantityRemaining > 0 && b.ExpiryDate.HasValue && b.ExpiryDate.Value <= warning)
-            .OrderBy(b => b.ExpiryDate).ThenBy(b => b.SupplierDeliveryItemId).ToList();
+            .OrderBy(b => b.ExpiryDate).ThenBy(b => b.Supplier).ThenBy(b => b.Finished).ToList();
         var expiring = expiry.Take(100).Select(b => new ExpiryReport(rawLookup[b.RawItemId].Name, b.BatchNumber,
             rawLookup[b.RawItemId].BaseUnit, b.QuantityRemaining, b.ExpiryDate!.Value, b.ExpiryDate.Value.DayNumber - today.DayNumber)).ToList();
         var purchaseRows = await db.SupplierDeliveryItems.AsNoTracking()

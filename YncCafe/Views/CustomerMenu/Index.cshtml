@@ -15,6 +15,7 @@
     <meta name="theme-color" content="#2b1d18" />
     <title>Order Menu | Coffee Shop</title>
     <link rel="stylesheet" href="~/css/customer-order.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/catalog.css" asp-append-version="true" />
 </head>
 <body class="customer-page">
     <header class="customer-header">
@@ -22,7 +23,7 @@
             <a class="brand" href="#" aria-label="Coffee Shop home">
                 <span class="brand-mark" aria-hidden="true">☕</span>
                 <span>
-                    <strong>Coffee House</strong>
+                    <strong>Ync Cafe</strong>
                     <small>Freshly made for you</small>
                 </span>
             </a>
@@ -35,7 +36,7 @@
 
     <main class="customer-container">
         <section class="welcome-section">
-            <p class="eyebrow">WELCOME TO COFFEE HOUSE</p>
+            <p class="eyebrow">WELCOME TO YNC CAFE</p>
             <h1>Good coffee.<br /><span>Good moments.</span></h1>
             <p class="welcome-copy">Take a look at our menu and order right from your table.</p>
         </section>
@@ -61,11 +62,8 @@
                         <p class="eyebrow">MADE WITH CARE</p>
                         <h2>Explore our menu</h2>
                     </div>
-                    <label class="search-box">
-                        <span aria-hidden="true">⌕</span>
-                        <input id="menuSearch" type="search" placeholder="Find a drink..." autocomplete="off" />
-                    </label>
                 </div>
+                <partial name="_CatalogFilters" model="Model.Menus" />
 
                 <div class="menu-grid" id="menuGrid">
                     @for (int i = 0; i < Model.Menus.Count; i++)
@@ -73,9 +71,10 @@
                         var item = Model.Menus[i];
                         int selected = Model.SelectedQuantities.GetValueOrDefault(item.MenuId);
 
-                        <article class="menu-card" data-menu-card data-name="@item.Name.ToLowerInvariant()">
+                        <article class="menu-card" data-menu-card data-category="@item.CategoryId" data-name="@item.Name @item.Category @item.Description">
+                            <partial name="_CatalogPhoto" model="item" />
                             <div class="menu-card-top">
-                                <span class="menu-icon" aria-hidden="true">☕</span>
+                                <small class="yc-category">@item.Category</small>
                                 <span class="availability @(item.AvailableCups > 0 ? "is-available" : "is-sold-out")"
                                       id="stock-@item.MenuId">
                                     @(item.AvailableCups > 0 ? $"{item.AvailableCups} available" : "Sold out")
@@ -84,13 +83,36 @@
 
                             <div class="menu-card-content">
                                 <h3>@item.Name</h3>
+                                <p class="yc-copy">@item.Description</p>
                                 <p class="menu-price">
                                     @item.SellingPrice.ToString("N2") <span>MMK</span>
                                 </p>
                             </div>
 
+                            @if (item.Choices.Count > 0)
+                            {
+                                <fieldset class="yc-choices">
+                                    <legend>Customize each serving</legend>
+                                    <label>Size
+                                        <select name="Lines[@i].SizeId" data-size>
+                                            <option value="0" data-label="Standard" data-fee="@item.SellingPrice.ToString(CultureInfo.InvariantCulture)">Standard · @item.SellingPrice.ToString("N2") MMK</option>
+                                            @foreach (var size in item.Choices.Where(c=>c.IsSize))
+                                            {
+                                                <option value="@size.Id" data-label="@size.Name" data-fee="@size.Price.ToString(CultureInfo.InvariantCulture)">@size.Name · @size.Price.ToString("N2") MMK</option>
+                                            }
+                                        </select>
+                                    </label>
+                                    @foreach (var extra in item.Choices.Where(c=>!c.IsSize))
+                                    {
+                                        <label><input type="checkbox" name="Lines[@i].ExtraIds" value="@extra.Id"
+                                               data-extra data-label="@extra.Name" data-fee="@extra.Price.ToString(CultureInfo.InvariantCulture)" />
+                                            @extra.Name (+@extra.Price.ToString("N2") MMK)</label>
+                                    }
+                                    <small>Stock badge shows standard servings. Enter a quantity to check your choices.</small>
+                                </fieldset>
+                            }
                             <input type="hidden" name="Lines[@i].MenuId" value="@item.MenuId" />
-                            <input type="hidden"
+                            <input type="hidden" data-quoted
                                    name="Lines[@i].DisplayedUnitPrice"
                                    value="@item.SellingPrice.ToString(CultureInfo.InvariantCulture)" />
 
@@ -116,6 +138,10 @@
                                         data-step="1"
                                         aria-label="Add one @item.Name">+</button>
                             </div>
+                            @if (item.Choices.Count > 0)
+                            {
+                                <button type="button" class="yc-another" data-another>+ Another combination</button>
+                            }
                         </article>
                     }
                 </div>
@@ -125,11 +151,11 @@
                     <div class="empty-state">
                         <span aria-hidden="true">☕</span>
                         <h3>Menu is taking a little break</h3>
-                        <p>There are no available drinks right now. Please check with our staff.</p>
+                        <p>There are no available items right now. Please check with our staff.</p>
                     </div>
                 }
 
-                <p id="noSearchResults" class="empty-search" hidden>No drinks match your search.</p>
+                <p id="noSearchResults" class="empty-search" hidden>No matching items.</p>
             </section>
 
             <section id="cartSummary" class="cart-summary">
@@ -138,7 +164,7 @@
                         <p class="eyebrow">YOUR SELECTION</p>
                         <h2>Your cart</h2>
                     </div>
-                    <span class="cart-count"><strong id="cartCount">0</strong> items</span>
+                    <span class="cart-count"><strong id="cartCount">0</strong> <span id="cartUnit">items</span></span>
                 </div>
 
                 <div class="cart-total-row">
@@ -147,13 +173,15 @@
                 </div>
 
                 <div id="cartStatus" class="notice" role="status" aria-live="polite">
-                    Choose your favourite drinks to get started.
+                    Choose your favourite items to get started.
                 </div>
 
                 <button type="button"
+                        id="retryStock" class="text-button" hidden>Retry stock check</button>
+                <button type="button"
                         id="reviewOrderButton"
                         class="primary-button"
-                        disabled="@(!Model.Menus.Any())">
+                        disabled>
                     Review your order <span aria-hidden="true">→</span>
                 </button>
                 <p class="helper-text">You can review your items before sending the order to our cashier.</p>
@@ -184,7 +212,7 @@
                 <button type="submit"
                         id="placeOrderButton"
                         class="primary-button"
-                        disabled="@(!Model.Menus.Any())">
+                        disabled>
                     Confirm and place order <span aria-hidden="true">→</span>
                 </button>
                 <p class="helper-text">Please keep this page open after placing your order to follow its status.</p>
@@ -193,10 +221,11 @@
     </main>
 
     <footer class="customer-footer">
-        <strong>Coffee House</strong>
+        <strong>Ync Cafe</strong>
         <span>Thank you for choosing us. Enjoy every sip.</span>
     </footer>
 
     <script src="~/js/customer-order.js" asp-append-version="true"></script>
+    <script src="~/js/catalog.js" asp-append-version="true"></script>
 </body>
 </html>

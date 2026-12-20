@@ -43,6 +43,11 @@ namespace CoffeeShopTestDb.ViewModels.Business
         public decimal AvailableStock { get; set; }
 
         public decimal ReorderLevel { get; set; }
+        public bool IsFinishedProduct { get; set; }
+
+        public decimal SupplierStock { get; set; }
+
+        public decimal ProductionStock { get; set; }
 
         public bool IsActive { get; set; }
 
@@ -71,7 +76,14 @@ namespace CoffeeShopTestDb.ViewModels.Business
 
     public class InventoryBatchViewModel
     {
-        public int SupplierDeliveryItemId { get; set; }
+        public int? SupplierDeliveryItemId { get; set; }
+
+        public int? FinishedProductBatchId { get; set; }
+
+        public string StockSource =>
+            FinishedProductBatchId.HasValue
+                ? "Production"
+                : "Supplier";
 
         public string RawItemName { get; set; } = string.Empty;
 

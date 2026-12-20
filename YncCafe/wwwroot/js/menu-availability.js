@@ -1,300 +1,109 @@
-﻿
-(function () {
+(() => {
     "use strict";
-
-    const form = document.getElementById(
-        "availabilityForm");
-
-    const resultBox = document.getElementById(
-        "validationResult");
-
-    if (!(form instanceof HTMLFormElement) ||
-        !(resultBox instanceof HTMLElement)) {
-        return;
+    const byId = id => document.getElementById(id);
+    const form = byId("availabilityForm");
+    if (!form) return;
+    const table = byId("menuRows");
+    const box = byId("validationResult");
+    const money = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const labels = new Map([["MadeToOrder","Made to Order"],["FinishedProduct","Finished Product"],["PurchasedProduct","Purchased Product"]]);
+    let timer, current;
+    function show(text, color = "secondary") {
+        box.className = "alert alert-" + color;
+        box.textContent = text;
     }
-
-    let debounceTimer = 0;
-
-    let requestNumber = 0;
-
-    // =====================================
-    // DISPLAY VALIDATION MESSAGE
-    // =====================================
-
-    /**
-     * @param {string} message
-     * @param {string} type
-     */
-    function showResult(message, type) {
-        if (!(resultBox instanceof HTMLElement)) {
-            return;
-        }
-
-        resultBox.className = "alert alert-" + type;
-
-        resultBox.textContent = message;
+    function label(cell, text, sub) {
+        cell.textContent = text || "—";
+        const detail = document.createElement("small");
+        detail.className = "d-block text-muted";
+        detail.textContent = sub;
+        cell.append(detail);
     }
-
-    // =====================================
-    // REQUEST LATEST STOCK FROM SERVER
-    // =====================================
-
-    async function validateStock() {
-
-        if (!(form instanceof HTMLFormElement)) {
-            return;
-        }
-
-        const currentRequest = ++requestNumber;
-
-        const formData = new FormData(form);
-
-        const inputs = form.querySelectorAll(
-            "input[data-menu-id]");
-
-        let index = 0;
-
-        for (const element of inputs) {
-
-            if (!(element instanceof HTMLInputElement)) {
-                continue;
+    function update(menus) {
+        const rows = new Map([...table.rows].map(r => [Number(r.dataset.row), r]));
+        for (const m of menus) {
+            let row = rows.get(m.menuId);
+            rows.delete(m.menuId);
+            if (!row) {
+                row = table.insertRow();
+                row.dataset.row = m.menuId;
+                for (let i = 0; i < 7; ++i) row.insertCell();
+                const q = document.createElement("input");
+                Object.assign(q, { type:"number", min:"0", max:"1000", step:"1", required:true, value:"0", className:"form-control" });
+                q.dataset.menuId = m.menuId;
+                q.style.width = "105px";
+                row.cells[6].append(q);
             }
-
-            const quantity = Number(element.value);
-
-            const menuId = element.dataset.menuId;
-
-            if (!element.validity.valid ||
-                !Number.isInteger(quantity) ||
-                quantity < 0 ||
-                quantity > 1000 ||
-                !menuId) {
-
-                showResult(
-                    "Enter a valid whole-number quantity.",
-                    "danger");
-
-                return;
-            }
-
-            if (quantity === 0) {
-                continue;
-            }
-
-            formData.append(
-                `Lines[${index}].MenuId`,
-                menuId);
-
-            formData.append(
-                `Lines[${index}].Quantity`,
-                String(quantity));
-
-            index++;
+            const c = row.cells;
+            label(c[0], m.name, labels.get(m.menuType) || m.menuType);
+            c[1].textContent = money.format(m.sellingPrice);
+            c[2].textContent = m.isPublished ? "Published" : "Unpublished";
+            c[3].textContent = m.hasPlan ? String(m.availableCups) : "—";
+            label(c[4], m.limitingIngredient, m.stockDetail);
+            const badge = document.createElement("span");
+            badge.className = "badge " + (!m.hasPlan ? "bg-warning text-dark" : m.availableCups > 0 ? "bg-success" : "bg-danger");
+            badge.textContent = m.status;
+            c[5].replaceChildren(badge);
+            c[6].querySelector("input").setAttribute("aria-label", m.name + " test quantity");
         }
-
-        if (index > 50) {
-            showResult(
-                "Too many menu selections.",
-                "danger");
-
-            return;
+        for (const row of rows.values()) row.remove();
+        byId("emptyMenus").hidden = menus.length > 0;
+        byId("totalMenus").textContent = menus.length;
+        byId("inStock").textContent = menus.filter(m => m.availableCups > 0).length;
+        byId("outStock").textContent = menus.filter(m => m.hasPlan && m.availableCups === 0).length;
+        byId("needsReview").textContent = menus.filter(m => !m.hasPlan).length;
+    }
+    async function check() {
+        current?.abort();
+        current = undefined;
+        const body = new FormData(form);
+        let i = 0;
+        for (const input of form.querySelectorAll("input[data-menu-id]")) {
+            const n = input.valueAsNumber;
+            if (!input.validity.valid || !Number.isInteger(n) || n < 0 || n > 1000)
+                return show("Enter a whole number from 0 to 1,000.", "danger");
+            if (!n) continue;
+            if (i >= 50) return show("Select up to 50 menus.", "danger");
+            body.append("Lines["+i+"].MenuId", input.dataset.menuId);
+            body.append("Lines["+i+"].Quantity", String(n));
+            ++i;
         }
-
-        showResult(
-            "Checking latest inventory...",
-            "secondary");
-
+        const request = new AbortController();
+        current = request;
+        const timeout = setTimeout(() => request.abort(), 15000);
         try {
-
-            const response = await fetch(form.action, {
-                method: "POST",
-                body: formData,
-                cache: "no-store"
-            });
-
-            if (!response.ok) {
-                throw new Error(
-                    "Stock validation request failed.");
-            }
-
+            const response = await fetch(form.action, {method:"POST", body, cache:"no-store", signal:request.signal});
+            if (!response.ok) throw new Error();
             const data = await response.json();
-
-            // Ignore an outdated response
-            if (currentRequest !== requestNumber) {
-                return;
-            }
-
-            // =====================================
-            // UPDATE MENU STOCK INFORMATION
-            // =====================================
-
-            let availableCount = 0;
-
-            for (const item of data.menus) {
-
-                const availableElement =
-                    document.getElementById(
-                        "available-" + item.menuId);
-
-                const limitingElement =
-                    document.getElementById(
-                        "limiting-" + item.menuId);
-
-                const statusElement =
-                    document.getElementById(
-                        "status-" + item.menuId);
-
-                if (availableElement) {
-                    availableElement.textContent =
-                        String(item.availableCups);
-                }
-
-                if (limitingElement) {
-                    limitingElement.textContent =
-                        item.limitingIngredient;
-                }
-
-                if (statusElement) {
-
-                    statusElement.textContent =
-                        item.status;
-
-                    statusElement.className =
-                        item.availableCups > 0
-                            ? "badge bg-success"
-                            : "badge bg-danger";
-                }
-
-                if (item.availableCups > 0) {
-                    availableCount++;
-                }
-            }
-
-            // Update dashboard counters
-            const totalElement =
-                document.getElementById("totalMenus");
-
-            const availableMenus =
-                document.getElementById("availableMenus");
-
-            const unavailableMenus =
-                document.getElementById("unavailableMenus");
-
-            if (totalElement) {
-                totalElement.textContent =
-                    String(data.menus.length);
-            }
-
-            if (availableMenus) {
-                availableMenus.textContent =
-                    String(availableCount);
-            }
-
-            if (unavailableMenus) {
-                unavailableMenus.textContent =
-                    String(data.menus.length - availableCount);
-            }
-
-            // =====================================
-            // SHOW ORDER VALIDATION RESULT
-            // =====================================
-
-            if (data.errors.length > 0) {
-
-                showResult(
-                    data.errors.join(" | "),
-                    "danger");
-
-            }
-            else if (!data.hasSelection) {
-
-                showResult(
-                    "Stock updated. Enter an order quantity.",
-                    "secondary");
-
-            }
-            else if (data.canOrder) {
-
-                showResult(
-                    "Stock is sufficient for all selected menus.",
-                    "success");
-
-            }
-            else {
-
-                showResult(
-                    "Order quantity cannot be fulfilled.",
-                    "danger");
-            }
-
-        }
-        catch {
-
-            if (currentRequest === requestNumber) {
-
-                showResult(
-                    "Unable to verify stock. Please try again.",
-                    "danger");
-            }
+            if (request !== current) return;
+            if (!data.isStockPreview) throw new Error();
+            update(data.menus);
+            if (data.errors.length) show(data.errors.join(" | "), "danger");
+            else if (!data.hasSelection) show("Enter a quantity to check shared stock.");
+            else if (data.stockSufficient) show("Stock covers this selection. Publication and ordering are separate.", "success");
+            else show("Stock could not be verified.", "warning");
+        } catch {
+            if (request === current) show("Stock check failed. Displayed values may be outdated. Try again.", "danger");
+        } finally {
+            clearTimeout(timeout);
+            if (request === current) current = undefined;
         }
     }
-
-    // =====================================
-    // VALIDATE WHEN QUANTITY CHANGES
-    // =====================================
-
-    form.addEventListener("input", function (event) {
-
-        const target = event.target;
-
-        if (!(target instanceof HTMLInputElement)) {
-            return;
-        }
-
-        if (!target.matches("input[data-menu-id]")) {
-            return;
-        }
-
-        // Invalidate previous server responses
-        requestNumber++;
-
-        showResult(
-            "Checking new quantity...",
-            "secondary");
-
-        window.clearTimeout(debounceTimer);
-
-        debounceTimer = window.setTimeout(
-            validateStock,
-            300);
+    form.addEventListener("input", e => {
+        if (!e.target.matches("input[data-menu-id]")) return;
+        current?.abort();
+        current = undefined;
+        clearTimeout(timer);
+        show("Checking quantities…");
+        timer = setTimeout(check, 300);
     });
-
-    // =====================================
-    // MANUAL STOCK CHECK
-    // =====================================
-
-    form.addEventListener("submit", function (event) {
-
-        event.preventDefault();
-
-        window.clearTimeout(debounceTimer);
-
-        void validateStock();
+    form.addEventListener("submit", e => {
+        e.preventDefault();
+        clearTimeout(timer);
+        void check();
     });
-
-    // =====================================
-    // AUTOMATIC STOCK REFRESH
-    // =====================================
-
-    window.setInterval(function () {
-
-        if (document.visibilityState === "visible") {
-            void validateStock();
-        }
-
+    setInterval(() => {
+        if (!current && document.visibilityState === "visible") void check();
     }, 10000);
-
-    // Initial stock check
-    void validateStock();
-
+    void check();
 })();

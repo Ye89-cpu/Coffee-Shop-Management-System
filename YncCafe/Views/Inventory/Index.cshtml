@@ -1,9 +1,52 @@
-﻿@model CoffeeShopTestDb.ViewModels.Business.InventoryDashboardViewModel
+@model CoffeeShopTestDb.ViewModels.Business.InventoryDashboardViewModel
 
 @{
     ViewData["Title"] = "Inventory Dashboard";
 
     bool isAdmin = User.IsInRole("Admin");
+
+    string search =
+        Context.Request.Query["search"].ToString().Trim();
+
+    string itemType =
+        Context.Request.Query["itemType"].ToString();
+
+    var filteredItems = Model.Items.AsEnumerable();
+
+    if (!string.IsNullOrWhiteSpace(search))
+    {
+        filteredItems = filteredItems.Where(x =>
+            x.Name.Contains(
+                search,
+                StringComparison.OrdinalIgnoreCase)
+            ||
+            x.Category.Contains(
+                search,
+                StringComparison.OrdinalIgnoreCase));
+    }
+
+    if (itemType == "RawMaterial")
+    {
+        filteredItems = filteredItems.Where(x =>
+            !x.IsFinishedProduct);
+    }
+    else if (itemType == "FinishedProduct")
+    {
+        filteredItems = filteredItems.Where(x =>
+            x.IsFinishedProduct);
+    }
+
+    var inventoryItems = filteredItems.ToList();
+    var names = inventoryItems.Select(x => x.Name).ToHashSet();
+    var visibleBatches = Model.Batches.Where(b => names.Contains(b.RawItemName)).ToList();
+
+    var rawMaterialCount =
+        Model.Items.Count(x =>
+            !x.IsFinishedProduct && x.IsActive);
+
+    var finishedProductCount =
+        Model.Items.Count(x =>
+            x.IsFinishedProduct && x.IsActive);
 }
 
 <div class="container-fluid py-4">
@@ -96,13 +139,159 @@
             Please investigate before using these items.
         </div>
     }
+    <!-- Inventory Type Summary -->
 
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-6">
+
+            <div class="card shadow-sm h-100">
+
+                <div class="card-body">
+
+                    <small class="text-muted">
+                        Active Raw Materials
+                    </small>
+
+                    <h3 class="text-primary mt-2">
+                        @rawMaterialCount
+                    </h3>
+
+                    <a asp-action="Index"
+                       asp-route-itemType="RawMaterial"
+                       class="btn btn-sm btn-outline-primary">
+
+                        View Raw Materials
+
+                    </a>
+
+                </div>
+            </div>
+
+        </div>
+
+        <div class="col-md-6">
+
+            <div class="card shadow-sm h-100">
+
+                <div class="card-body">
+
+                    <small class="text-muted">
+                        Active Finished Products
+                    </small>
+
+                    <h3 class="text-success mt-2">
+                        @finishedProductCount
+                    </h3>
+
+                    <a asp-action="Index"
+                       asp-route-itemType="FinishedProduct"
+                       class="btn btn-sm btn-outline-success">
+
+                        View Finished Products
+
+                    </a>
+
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Search and Filter -->
+
+    <div class="card shadow-sm mb-4">
+
+        <div class="card-body">
+
+            <form asp-action="Index"
+                  method="get"
+                  class="row g-3 align-items-end">
+
+                <div class="col-md-6">
+
+                    <label class="form-label">
+                        Search Inventory
+                    </label>
+
+                    <input type="text"
+                           name="search"
+                           value="@search"
+                           class="form-control"
+                           placeholder="Search item or category..." />
+
+                </div>
+
+                <div class="col-md-3">
+
+                    <label class="form-label">
+                        Item Type
+                    </label>
+
+                    <select name="itemType"
+                            class="form-select">
+
+                        <option value="">
+                            All Items
+                        </option>
+
+                        <option value="RawMaterial"
+                                selected="@(itemType == "RawMaterial")">
+
+                            Raw Materials
+
+                        </option>
+
+                        <option value="FinishedProduct"
+                                selected="@(itemType == "FinishedProduct")">
+
+                            Finished Products
+
+                        </option>
+
+                    </select>
+
+                </div>
+
+                <div class="col-md-3 d-flex gap-2">
+
+                    <button type="submit"
+                            class="btn btn-dark flex-grow-1">
+
+                        Search
+
+                    </button>
+
+                    <a asp-action="Index"
+                       class="btn btn-outline-secondary">
+
+                        Clear
+
+                    </a>
+
+                </div>
+
+            </form>
+
+            <small class="text-muted d-block mt-3">
+
+                Showing @inventoryItems.Count of @Model.Items.Count items
+
+            </small>
+
+        </div>
+    </div>
     <!-- STOCK OVERVIEW -->
 
     <div class="card shadow-sm mb-4">
 
         <div class="card-header bg-dark text-white">
-            <h5 class="mb-0">Stock Overview</h5>
+
+            <h5 class="mb-0">
+                Stock Overview
+            </h5>
+
         </div>
 
         <div class="card-body">
@@ -112,10 +301,14 @@
                 <table class="table table-hover align-middle">
 
                     <thead class="table-light">
+
                         <tr>
-                            <th>Raw Item</th>
+                            <th>Item Name</th>
+                            <th>Item Type</th>
                             <th>Category</th>
                             <th>Unit</th>
+                            <th>Supplier</th>
+                            <th>Production</th>
                             <th>Physical</th>
                             <th>Expired</th>
                             <th>Reserved</th>
@@ -123,11 +316,12 @@
                             <th>Reorder Level</th>
                             <th>Status</th>
                         </tr>
+
                     </thead>
 
                     <tbody>
 
-                        @foreach (var item in Model.Items)
+                        @foreach (var item in inventoryItems)
                         {
                             string badgeClass = item.StockStatus switch
                             {
@@ -144,49 +338,110 @@
                             };
 
                             <tr>
+
                                 <td>
-                                    <strong>@item.Name</strong>
+
+                                    <strong>
+                                        @item.Name
+                                    </strong>
+
                                 </td>
 
-                                <td>@item.Category</td>
+                                <td>
 
-                                <td>@item.BaseUnit</td>
+                                    @if (item.IsFinishedProduct)
+                                    {
+                                        <span class="badge bg-success">
+
+                                            Finished Product
+
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-primary">
+
+                                            Raw Material
+
+                                        </span>
+                                    }
+
+                                </td>
 
                                 <td>
+                                    @item.Category
+                                </td>
+
+                                <td>
+                                    @item.BaseUnit
+                                </td>
+
+                                <td class="text-primary fw-semibold">
+
+                                    @item.SupplierStock.ToString("0.###")
+
+                                </td>
+
+                                <td class="text-success fw-semibold">
+
+                                    @item.ProductionStock.ToString("0.###")
+
+                                </td>
+
+                                <td class="fw-bold">
+
                                     @item.PhysicalStock.ToString("0.###")
+
                                 </td>
 
                                 <td class="text-danger">
+
                                     @item.ExpiredStock.ToString("0.###")
+
                                 </td>
 
                                 <td class="text-warning">
+
                                     @item.ReservedStock.ToString("0.###")
+
                                 </td>
 
                                 <td class="fw-bold text-success">
+
                                     @item.AvailableStock.ToString("0.###")
+
                                 </td>
 
                                 <td>
+
                                     @item.ReorderLevel.ToString("0.###")
+
                                 </td>
 
                                 <td>
+
                                     <span class="badge @badgeClass">
+
                                         @item.StockStatus
+
                                     </span>
+
                                 </td>
+
                             </tr>
                         }
 
-                        @if (!Model.Items.Any())
+                        @if (!inventoryItems.Any())
                         {
                             <tr>
-                                <td colspan="9"
-                                    class="text-center text-muted">
-                                    No raw items found.
+
+                                <td colspan="12"
+                                    class="text-center text-muted py-5">
+
+                                    No matching inventory items found.
+
                                 </td>
+
                             </tr>
                         }
 
@@ -195,9 +450,7 @@
                 </table>
 
             </div>
-
         </div>
-
     </div>
 
     <!-- BATCH EXPIRY MONITORING -->
@@ -217,9 +470,10 @@
                     <thead class="table-light">
 
                         <tr>
-                            <th>Raw Item</th>
+                            <th>Item Name</th>
+                            <th>Stock Source</th>
                             <th>Batch Number</th>
-                            <th>Received</th>
+                            <th>Received / Produced</th>
                             <th>Remaining</th>
                             <th>Expiry Date</th>
                             <th>Days Remaining</th>
@@ -230,7 +484,7 @@
 
                     <tbody>
 
-                        @foreach (var batch in Model.Batches)
+                        @foreach (var batch in visibleBatches)
                         {
                             string expiryClass =
                                 batch.ExpiryStatus switch
@@ -249,10 +503,33 @@
 
                             <tr>
 
-                                <td>@batch.RawItemName</td>
 
-                                <td>@batch.BatchNumber</td>
+                                <td>
+                                    <strong>@batch.RawItemName</strong>
+                                </td>
 
+                                <td>
+
+                                    @if (batch.FinishedProductBatchId.HasValue)
+                                    {
+                                        <span class="badge bg-success">
+                                            Production
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-primary">
+                                            Supplier
+                                        </span>
+                                    }
+
+                                </td>
+
+                                <td>
+                                    <small class="text-break">
+                                        @batch.BatchNumber
+                                    </small>
+                                </td>
                                 <td>
                                     @batch.QuantityReceived.ToString("0.###")
                                     @batch.BaseUnit
@@ -306,10 +583,10 @@
                             </tr>
                         }
 
-                        @if (!Model.Batches.Any())
+                        @if (!visibleBatches.Any())
                         {
                             <tr>
-                                <td colspan="7"
+                                <td colspan="8"
                                     class="text-center text-muted">
                                     No remaining stock batches.
                                 </td>

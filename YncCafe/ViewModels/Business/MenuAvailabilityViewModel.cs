@@ -1,4 +1,3 @@
-﻿
 namespace CoffeeShopTestDb.ViewModels.Business
 {
     public class MenuAvailabilityViewModel
@@ -11,8 +10,9 @@ namespace CoffeeShopTestDb.ViewModels.Business
 
         public bool HasSelection { get; set; }
 
-        public bool CanOrder =>
-            HasSelection && Errors.Count == 0;
+        public bool IsStockPreview { get; set; }
+        public bool StockSufficient => HasSelection && Errors.Count == 0;
+        public bool CanOrder => !IsStockPreview && StockSufficient;
     }
 
     public class MenuAvailabilityRowViewModel
@@ -23,6 +23,11 @@ namespace CoffeeShopTestDb.ViewModels.Business
 
         public decimal SellingPrice { get; set; }
 
+        // Staff preview capacity and publication are separate.
+        public string MenuType { get; set; } = "";
+        public bool IsPublished { get; set; }
+        public string StockDetail { get; set; } = "";
+        public bool HasPlan { get; set; }
         public int AvailableCups { get; set; }
 
         public string Status { get; set; } = string.Empty;

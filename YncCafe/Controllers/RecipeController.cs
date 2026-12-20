@@ -1,5 +1,4 @@
-﻿
-using System.Data;
+﻿using System.Data;
 
 using CoffeeShopTestDb.Data.Business;
 using CoffeeShopTestDb.Models.Business;
@@ -22,7 +21,7 @@ namespace CoffeeShopTestDb.Controllers
 
         private readonly ILogger<RecipeController> _logger;
 
-        private const int MaxIngredients = 10;
+        private const int MaxIngredients = 50;
 
         public RecipeController(
             CoffeeShopBusinessDbContext context,
@@ -322,11 +321,12 @@ namespace CoffeeShopTestDb.Controllers
             }
 
             TempData["SuccessMessage"] =
-                "Recipe saved successfully.";
+                "Recipe saved successfully. Review your selling price.";
 
             return RedirectToAction(
-                nameof(Edit),
-                new { menuId });
+                "Review",
+                "Menu",
+                new { id = menuId });
         }
 
         // =====================================
@@ -337,6 +337,10 @@ namespace CoffeeShopTestDb.Controllers
             RecipeFormViewModel model,
             Menu menu)
         {
+            ViewBag.RawItemTypes = await _context.RawItemTypes
+                .AsNoTracking()
+                .OrderBy(t => t.Name)
+                .ToListAsync();
             ViewData["MenuName"] = menu.Name;
 
             ViewData["SellingPrice"] = menu.SellingPrice;
@@ -374,9 +378,12 @@ namespace CoffeeShopTestDb.Controllers
                         c.FromUnit + " → " + c.ToUnit
                 })
                 .ToList();
+            ViewBag.ConversionItems = conversions;
 
             // Prepare empty ingredient rows
-            while (model.Ingredients.Count < MaxIngredients)
+            ViewBag.MaxIngredients = MaxIngredients;
+
+            if (model.Ingredients.Count == 0)
             {
                 model.Ingredients.Add(
                     new RecipeIngredientInputViewModel());

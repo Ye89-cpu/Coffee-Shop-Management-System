@@ -1,4 +1,4 @@
-﻿using System.Data;
+using System.Data;
 using CoffeeShopTestDb.Models.Business;
 using CoffeeShopTestDb.Data.Business;
 using CoffeeShopTestDb.ViewModels.Business;
@@ -18,6 +18,7 @@ namespace CoffeeShopTestDb.Services.Business
 
         public async Task<InventoryDashboardViewModel>
             GetDashboardAsync()
+
         {
             var now = DateTime.Now;
             var today = DateOnly.FromDateTime(now);
@@ -36,7 +37,29 @@ namespace CoffeeShopTestDb.Services.Business
                 .AsSingleQuery()
                 .OrderBy(r => r.Name)
                 .ToListAsync();
+            // ==========================================
+            // Load finished product stock batches
+            // ==========================================
 
+            var finishedBatches =
+                await _context.FinishedProductBatches
+                    .AsNoTracking()
+
+                    .Include(b => b.ProductionBatch)
+
+                    .Include(b => b.OrderIngredientReservations
+                        .Where(r =>
+                            r.Status == "Reserved" &&
+                            (
+                                r.ExpiresAt == null ||
+                                r.ExpiresAt > now
+                            )))
+
+                    .AsSingleQuery()
+                    .ToListAsync();
+
+            var finishedBatchLookup =
+                finishedBatches.ToLookup(b => b.RawItemId);
             var dashboard = new InventoryDashboardViewModel();
 
             foreach (var rawItem in rawItems)
@@ -48,6 +71,9 @@ namespace CoffeeShopTestDb.Services.Business
                 decimal reservedStock = 0m;
                 decimal availableStock = 0m;
                 decimal batchTotal = 0m;
+                decimal supplierStock = 0m;
+
+                decimal productionStock = 0m;
 
                 bool hasMismatch = physicalStock < 0m;
 
@@ -55,7 +81,10 @@ namespace CoffeeShopTestDb.Services.Business
                 foreach (var batch in rawItem.SupplierDeliveryItems)
                 {
                     decimal remaining = batch.QuantityRemaining;
+
                     batchTotal += remaining;
+
+                    supplierStock += remaining;
 
                     bool isExpired =
                         batch.ExpiryDate.HasValue &&
@@ -137,7 +166,147 @@ namespace CoffeeShopTestDb.Services.Business
                         );
                     }
                 }
+                // ==========================================
+                // Calculate finished product batch balances
+                // ==========================================
 
+                foreach (var batch in
+                    finishedBatchLookup[rawItem.RawItemId])
+                {
+                    decimal remaining = batch.QuantityRemaining;
+
+                    decimal batchReserved =
+                        batch.OrderIngredientReservations
+                            .Sum(r => r.QuantityReserved);
+
+                    // Validate production status
+
+                    if (batch.ProductionBatch.Status != "Completed")
+                    {
+                        if (remaining != 0m || batchReserved != 0m)
+                        {
+                            hasMismatch = true;
+                        }
+
+                        continue;
+                    }
+
+                    // Validate finished product mapping
+
+                    if ((!rawItem.IsFinishedProduct && remaining > 0m) ||
+                        batch.ProductionBatch.OutputRawItemId !=
+                            rawItem.RawItemId)
+                    {
+                        hasMismatch = true;
+                    }
+
+                    // Validate production balances
+
+                    if (remaining < 0m ||
+                        remaining > batch.QuantityProduced ||
+                        batchReserved < 0m ||
+                        batchReserved > remaining ||
+                        batch.UnitCost < 0m ||
+                        batch.OrderIngredientReservations.Any(r =>
+                            r.QuantityReserved <= 0m ||
+                            r.RawItemId != rawItem.RawItemId))
+                    {
+                        hasMismatch = true;
+                    }
+
+                    if (string.Equals(
+                            rawItem.BaseUnit,
+                            "pcs",
+                            StringComparison.OrdinalIgnoreCase)
+                        &&
+                        (
+                            remaining % 1m != 0 ||
+                            batchReserved % 1m != 0
+                        ))
+                    {
+                        hasMismatch = true;
+                    }
+
+                    // Add finished product stock
+
+                    batchTotal += remaining;
+
+                    productionStock += remaining;
+
+                    // Expiry validation
+
+                    bool isExpired = batch.ExpiryDate < today;
+
+                    if (isExpired)
+                    {
+                        expiredStock += remaining;
+                    }
+                    else
+                    {
+                        reservedStock += batchReserved;
+
+                        availableStock += Math.Max(
+                            0m,
+                            remaining - batchReserved);
+                    }
+
+                    // Calculate expiry status
+
+                    int daysRemaining =
+                        batch.ExpiryDate.DayNumber -
+                        today.DayNumber;
+
+                    string expiryStatus;
+
+                    if (daysRemaining < 0)
+                    {
+                        expiryStatus = "Expired";
+                    }
+                    else if (daysRemaining == 0)
+                    {
+                        expiryStatus = "Expires Today";
+                    }
+                    else if (daysRemaining <= 7)
+                    {
+                        expiryStatus = "Expiring Soon";
+                    }
+                    else
+                    {
+                        expiryStatus = "Valid";
+                    }
+
+                    // Add production batch to inventory dashboard
+
+                    if (remaining > 0m)
+                    {
+                        dashboard.Batches.Add(
+                            new InventoryBatchViewModel
+                            {
+                                SupplierDeliveryItemId = null,
+
+                                FinishedProductBatchId =
+                                    batch.FinishedProductBatchId,
+
+                                RawItemName = rawItem.Name,
+
+                                BatchNumber =
+                                    batch.ProductionBatch.BatchNumber,
+
+                                BaseUnit = rawItem.BaseUnit,
+
+                                QuantityReceived =
+                                    batch.QuantityProduced,
+
+                                QuantityRemaining = remaining,
+
+                                ExpiryDate = batch.ExpiryDate,
+
+                                DaysRemaining = daysRemaining,
+
+                                ExpiryStatus = expiryStatus
+                            });
+                    }
+                }
                 // Compare aggregate stock with batch balances
                 if (physicalStock != batchTotal)
                 {
@@ -154,6 +323,11 @@ namespace CoffeeShopTestDb.Services.Business
                     new InventoryRowViewModel
                     {
                         RawItemId = rawItem.RawItemId,
+                        IsFinishedProduct = rawItem.IsFinishedProduct,
+
+                        SupplierStock = supplierStock,
+
+                        ProductionStock = productionStock,
                         Name = rawItem.Name,
                         Category =
                             rawItem.RawItemType?.Name ?? "Uncategorized",
@@ -200,130 +374,81 @@ namespace CoffeeShopTestDb.Services.Business
                     x.DaysRemaining.Value <= 7);
 
             // Earliest expiry first; undated batches last
+            // Unified FEFO sorting
+
             dashboard.Batches = dashboard.Batches
-                .OrderBy(x =>
-                    x.ExpiryDate ?? DateOnly.MaxValue)
-                .ThenBy(x => x.SupplierDeliveryItemId)
+
+                .OrderBy(x => !x.ExpiryDate.HasValue)
+
+                .ThenBy(x => x.ExpiryDate)
+
+                .ThenBy(x => x.FinishedProductBatchId.HasValue)
+
+                .ThenBy(x =>
+                    x.SupplierDeliveryItemId ??
+                    x.FinishedProductBatchId)
+
                 .ToList();
 
             return dashboard;
         }
 
-        public async Task DisposeExpiredBatchAsync(
-            int batchId,
-            int userId,
-            string reason)
+        public async Task DisposeExpiredBatchAsync(int? batchId, int? finishedBatchId,
+            decimal expectedRemaining, int userId, string reason)
         {
-            if (userId <= 0)
-                throw new InvalidOperationException(
-                    "Invalid user account.");
+            if (batchId.HasValue == finishedBatchId.HasValue || (batchId ?? finishedBatchId) <= 0 ||
+                userId <= 0 || expectedRemaining <= 0 || string.IsNullOrWhiteSpace(reason) ||
+                reason.Trim().Length > 300)
+                throw new InvalidOperationException("Select one batch and provide a disposal reason.");
 
-            if (string.IsNullOrWhiteSpace(reason)
-                || reason.Trim().Length > 300)
-            {
-                throw new InvalidOperationException(
-                    "Please enter a valid disposal reason.");
-            }
+            await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+            var supplier = batchId.HasValue ? await _context.SupplierDeliveryItems.AsTracking()
+                .SingleOrDefaultAsync(b => b.SupplierDeliveryItemId == batchId.Value) : null;
+            var product = finishedBatchId.HasValue ? await _context.FinishedProductBatches.AsTracking()
+                .Include(b => b.ProductionBatch)
+                .SingleOrDefaultAsync(b => b.FinishedProductBatchId == finishedBatchId.Value) : null;
+            if (supplier == null && product == null)
+                throw new InvalidOperationException("Batch not found.");
 
+            int rawId = supplier?.RawItemId ?? product!.RawItemId;
             var now = DateTime.Now;
-            var today = DateOnly.FromDateTime(now);
+            var expiry = supplier?.ExpiryDate ?? product?.ExpiryDate;
+            if (!expiry.HasValue || expiry.Value >= DateOnly.FromDateTime(now))
+                throw new InvalidOperationException("Only expired stock can be recorded here.");
+            decimal amount = supplier?.QuantityRemaining ?? product!.QuantityRemaining;
+            if (amount <= 0m || amount != expectedRemaining)
+                throw new InvalidOperationException("The batch balance changed. Reload and verify the physical quantity.");
 
-            // Start atomic transaction
-            await using var transaction =
-                await _context.Database.BeginTransactionAsync(
-                    IsolationLevel.Serializable);
+            // Reuse dashboard checks for production status, mapping, active reservations and stock consistency.
+            var snapshot = await GetDashboardAsync();
+            var row = snapshot.Items.SingleOrDefault(i => i.RawItemId == rawId);
+            if (row == null || row.HasStockMismatch || row.ExpiredStock < amount)
+                throw new InvalidOperationException("Check inventory and expiry balances first.");
+            var held = await _context.OrderIngredientReservations.AnyAsync(r =>
+                r.SupplierDeliveryItemId == batchId && r.FinishedProductBatchId == finishedBatchId &&
+                r.Status == "Reserved" && (r.ExpiresAt == null || r.ExpiresAt > now));
+            if (held) throw new InvalidOperationException("Resolve active reservations first.");
 
-            // Find batch
-            var batch = await _context.SupplierDeliveryItems
-                .FirstOrDefaultAsync(b =>
-                    b.SupplierDeliveryItemId == batchId);
+            var inventory = await _context.Inventories.AsTracking().SingleOrDefaultAsync(i => i.RawItemId == rawId);
+            if (inventory == null || inventory.QuantityOnHand != row.SupplierStock + row.ProductionStock ||
+                inventory.QuantityOnHand < amount)
+                throw new InvalidOperationException("Combined inventory does not match the batch balances.");
 
-            if (batch == null)
-                throw new InvalidOperationException(
-                    "Batch not found.");
-
-            // Only expired batches can be disposed here
-            if (!batch.ExpiryDate.HasValue ||
-                batch.ExpiryDate.Value >= today)
-            {
-                throw new InvalidOperationException(
-                    "This batch has not expired.");
-            }
-
-            // Prevent duplicate disposal
-            if (batch.QuantityRemaining <= 0m)
-                throw new InvalidOperationException(
-                    "This batch has already been depleted or disposed.");
-
-            // Protect active order reservations
-            bool hasReservation =
-                await _context.OrderIngredientReservations
-                    .AnyAsync(r =>
-                        r.SupplierDeliveryItemId == batchId &&
-                        r.Status == "Reserved" &&
-                        (!r.ExpiresAt.HasValue ||
-                         r.ExpiresAt.Value > now));
-
-            if (hasReservation)
-                throw new InvalidOperationException(
-                    "Resolve existing stock reservations before disposal.");
-
-            // Find inventory
-            var inventory = await _context.Inventories
-                .FirstOrDefaultAsync(i =>
-                    i.RawItemId == batch.RawItemId);
-
-            if (inventory == null)
-                throw new InvalidOperationException(
-                    "Inventory record not found.");
-
-            // Verify stock and batch balances
-            decimal batchTotal =
-                await _context.SupplierDeliveryItems
-                    .Where(b => b.RawItemId == batch.RawItemId)
-                    .SumAsync(b => (decimal?)b.QuantityRemaining) ?? 0m;
-
-            if (inventory.QuantityOnHand < 0m ||
-                inventory.QuantityOnHand != batchTotal)
-                throw new InvalidOperationException(
-                    "Stock mismatch detected. Check inventory first.");
-
-            decimal expiredQuantity = batch.QuantityRemaining;
-            decimal totalBefore = inventory.QuantityOnHand;
-
-            if (totalBefore < expiredQuantity)
-                throw new InvalidOperationException(
-                    "Inventory balance is insufficient.");
-
-            decimal totalAfter = totalBefore - expiredQuantity;
-
-            // Deduct aggregate stock
-            inventory.QuantityOnHand = totalAfter;
+            var before = inventory.QuantityOnHand;
+            inventory.QuantityOnHand -= amount;
             inventory.UpdatedAt = now;
-
-            // Clear disposed batch balance
-            batch.QuantityRemaining = 0m;
-
-            // Record inventory audit history
-            var history = new InventoryTransaction
+            if (supplier != null) supplier.QuantityRemaining = 0;
+            else product!.QuantityRemaining = 0;
+            _context.InventoryTransactions.Add(new InventoryTransaction
             {
-                RawItemId = batch.RawItemId,
-                SupplierDeliveryItemId =
-                    batch.SupplierDeliveryItemId,
-                UserId = userId,
-                TransactionType = "Expired",
-                QuantityChange = -expiredQuantity,
-                TotalQuantityBefore = totalBefore,
-                TotalQuantityAfter = totalAfter,
-                BatchQuantityBefore = expiredQuantity,
-                BatchQuantityAfter = 0m,
-                UnitCost = batch.UnitCost,
-                Notes = "Expired stock disposal: " + reason.Trim(),
-                CreatedAt = now
-            };
-
-            _context.InventoryTransactions.Add(history);
-
+                RawItemId = rawId, SupplierDeliveryItemId = batchId,
+                FinishedProductBatchId = finishedBatchId, ProductionBatchId = product?.ProductionBatchId,
+                UserId = userId, TransactionType = "Expired", QuantityChange = -amount,
+                TotalQuantityBefore = before, TotalQuantityAfter = inventory.QuantityOnHand,
+                BatchQuantityBefore = amount, BatchQuantityAfter = 0,
+                UnitCost = supplier?.UnitCost ?? product!.UnitCost,
+                Notes = "Expired stock disposal: " + reason.Trim(), CreatedAt = now
+            });
             await _context.SaveChangesAsync();
             await transaction.CommitAsync();
         }

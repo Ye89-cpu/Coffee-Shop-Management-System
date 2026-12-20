@@ -1,0 +1,89 @@
+@model CoffeeShopTestDb.ViewModels.Business.OperationsViewModel
+@{
+    ViewData["Title"] = "Operations";
+    var s = Model.Sales;
+    string Money(decimal? amount) => amount?.ToString("N2") ?? "Unavailable";
+}
+<div class="container-fluid py-4">
+    <div class="d-flex flex-wrap justify-content-between">
+        <h2>Production, profit &amp; stock checks</h2>
+        <div>
+            <a asp-controller="Refund" asp-action="Index" class="btn btn-outline-secondary">Refunds</a>
+            <a asp-controller="Reports" asp-action="Index" class="btn btn-outline-secondary">Analytics</a>
+            <a asp-controller="Admin" asp-action="Index" class="btn btn-secondary">Dashboard</a>
+        </div>
+    </div>
+    <form method="get" asp-action="Index" class="d-flex flex-wrap gap-3 align-items-end my-4">
+        <label>From<input type="date" name="from" value="@s.From.ToString("yyyy-MM-dd")" class="form-control" required /></label>
+        <label>Through<input type="date" name="to" value="@s.To.ToString("yyyy-MM-dd")" class="form-control" required /></label>
+        <label>Order number (any date)<input type="number" min="1" name="orderId" value="@Model.RequestedOrder" class="form-control" /></label>
+        <button class="btn btn-primary">Review</button>
+    </form>
+    @if (Model.Audit is { } a)
+    {
+        <section class="card shadow-sm mb-4">
+            <div class="card-header bg-dark text-white">Order #@a.Id · @a.Status · @Money(a.Total) MMK</div>
+            <div class="card-body table-responsive">
+                <table class="table table-sm"><thead><tr><th>Item</th><th>Batch</th><th>Movement</th><th>Change</th><th>Before → After</th><th>Unit cost</th><th>Cost (MMK)</th></tr></thead>
+                <tbody>
+                @foreach (var m in a.Lines)
+                {
+                    <tr><td>@m.Item</td><td>@m.Source</td><td>@m.Type</td><td>@m.Change @m.Unit</td>
+                        <td>@m.Before → @m.After</td><td>@(m.UnitCost?.ToString("0.######") ?? "—")</td><td>@Money(m.Cost)</td></tr>
+                }
+                </tbody></table>
+                @if (a.RecordedCost is decimal cost)
+                {
+                    <strong>Recorded stock cost @Money(cost) MMK · Order total less stock cost @Money(a.Total - cost) MMK</strong>
+                    <p class="mb-0">This order comparison excludes financial refunds. Only paid orders enter the sales summary.</p>
+                }
+                else
+                {
+                    <p>Cost unavailable. Check for pending orders, missing costs or unmatched consumption records.</p>
+                }
+            </div>
+        </section>
+    }
+    else if (Model.RequestedOrder.HasValue)
+    {
+        <p class="alert alert-warning">Order not found.</p>
+    }
+    <h4>Payments in range · MMK</h4>
+    <div class="row g-2 mb-3">
+        <div class="col-md-3"><div class="card p-3">Paid sales<strong>@Money(s.Gross)</strong></div></div>
+        <div class="col-md-3"><div class="card p-3">Related refunds<strong>@Money(s.CohortRefunds)</strong></div></div>
+        <div class="col-md-3"><div class="card p-3">Net stock cost<strong>@Money(s.CohortCost)</strong></div></div>
+        <div class="col-md-3"><div class="card p-3">Gross profit<strong class="@(s.Margin < 0 ? "text-danger" : "")">@Money(s.Margin)</strong></div></div>
+    </div>
+    <p>Includes related refunds and verified restocks through the end date. Excludes operating expenses. Orders with cost issues · @s.MissingCostOrders</p>
+    <section class="card mb-4">
+        <div class="card-header bg-dark text-white">Completed production · @Model.Batches.Count output batches</div>
+        <div class="card-body table-responsive">
+            <table class="table table-hover"><thead><tr><th>Batch</th><th>Product</th><th>Expected / Actual</th><th>Remaining now</th><th>Expiry</th><th>Estimated</th><th>Actual</th><th>Cost variance</th><th>Unit cost</th></tr></thead>
+            <tbody>
+            @foreach (var b in Model.Batches)
+            {
+                <tr><td>@b.Number<small class="d-block">@b.Produced.ToString("dd MMM yyyy")</small></td><td>@b.Product</td>
+                    <td>@b.Expected / @b.Actual @b.Unit</td><td>@b.Remaining</td><td>@b.Expiry.ToString("dd MMM yyyy")</td>
+                    <td>@Money(b.Estimate)</td><td>@Money(b.Cost)</td><td class="@(b.Cost > b.Estimate ? "text-danger" : "")">@Money(b.Cost - b.Estimate)</td><td>@Money(b.UnitCost)</td></tr>
+            }
+            </tbody></table>
+            @if (!Model.Batches.Any()) { <p>No batches produced in this period.</p> }
+        </div>
+    </section>
+    <section class="card">
+        <div class="card-header bg-dark text-white">Live inventory · @Model.Stock.Count(i => i.NeedsReview) flagged</div>
+        <div class="card-body table-responsive">
+            <p>Difference = physical stock − supplier batches − production batches. This check never changes balances.</p>
+            <table class="table table-hover"><thead><tr><th>Item</th><th>Physical</th><th>Supplier</th><th>Production</th><th>Difference</th><th>Expired</th><th>Reserved</th><th>Available</th><th>Check</th></tr></thead>
+            <tbody>
+            @foreach (var i in Model.Stock)
+            {
+                <tr class="@(i.NeedsReview ? "table-warning" : "")"><td>@i.Item (@i.Unit)</td><td>@i.Physical</td>
+                    <td>@i.Supplier</td><td>@i.Production</td><td>@i.Difference</td><td>@i.Expired</td><td>@i.Reserved</td>
+                    <td>@i.Available</td><td>@(i.NeedsReview ? "Review" : i.Active ? "Matched" : "Inactive")</td></tr>
+            }
+            </tbody></table>
+        </div>
+    </section>
+</div>

@@ -18,6 +18,30 @@
         <div class="col-md-3"><div class="card p-3"><small>Pending / Approved</small><h4>@Model.Held.ToString("N2")</h4></div></div>
         <div class="col-md-3"><div class="card p-3"><small>Available to refund</small><h4>@Model.Available.ToString("N2") MMK</h4></div></div>
     </div>
+    @if (admin)
+    {
+        <a asp-controller="Operations" asp-action="Index" asp-route-orderId="@p.OrderId" class="btn btn-outline-primary mb-3">Check order stock movements</a>
+        <div class="card mb-3">
+            <div class="card-header">Original consumption and verified returns</div>
+            <div class="card-body table-responsive">
+                <table class="table table-sm">
+                    <thead><tr><th>Item</th><th>Source</th><th>Used</th><th>Returned</th><th>Unreturned</th></tr></thead>
+                    <tbody>
+                    @foreach (var source in Model.Consumption)
+                    {
+                        decimal returned = Model.Returns.Where(t => t.OrderItemId == source.OrderItemId &&
+                            t.RawItemId == source.RawItemId && t.SupplierDeliveryItemId == source.SupplierDeliveryItemId &&
+                            t.FinishedProductBatchId == source.FinishedProductBatchId).Sum(t => t.QuantityChange);
+                        <tr><td>@source.RawItem.Name</td>
+                            <td>@(source.FinishedProductBatchId.HasValue ? $"Production #{source.FinishedProductBatchId}" : $"Supplier #{source.SupplierDeliveryItemId}")</td>
+                            <td>@(-source.QuantityChange)</td><td>@returned</td><td>@(-source.QuantityChange - returned) @source.RawItem.BaseUnit</td></tr>
+                    }
+                    </tbody>
+                </table>
+                <small>Unreturned quantity is not permission to restock. Prepared products and customer returns stay out of stock.</small>
+            </div>
+        </div>
+    }
     @if (Model.Available > 0 && p.Order.Status == "Completed" && (p.Status == "Paid" || p.Status == "PartiallyRefunded") && (p.Method == "Cash" || p.Method == "MobileBanking"))
     {
         <div class="card p-3 mb-4">
@@ -75,7 +99,10 @@
                 <div><a asp-action="Receipt" asp-route-id="@r.RefundId" class="btn btn-outline-dark">Refund Receipt</a></div>
                 @if (admin)
                 {
-                    var eligible = Model.Consumption.Where(x => x.RawItem.IsActive && (x.RawItem.Name == "Coffee Beans" || x.RawItem.Name == "Sugar") && x.SupplierDeliveryItemId.HasValue).ToList();
+                    var eligible = Model.Consumption.Where(x => x.RawItem.IsActive && !x.RawItem.IsFinishedProduct && !x.FinishedProductBatchId.HasValue && x.UnitCost.HasValue && (x.RawItem.Name == "Coffee Beans" || x.RawItem.Name == "Sugar") && x.SupplierDeliveryItemId.HasValue &&
+                        !Model.Returns.Any(t => t.RefundId == r.RefundId && t.SourceConsumptionId == x.InventoryTransactionId) &&
+                        Model.Returns.Where(t => t.OrderItemId == x.OrderItemId && t.RawItemId == x.RawItemId &&
+                            t.SupplierDeliveryItemId == x.SupplierDeliveryItemId).Sum(t => t.QuantityChange) < -x.QuantityChange).ToList();
                     if (eligible.Any())
                     {
                         <details class="border rounded p-3 mt-3">

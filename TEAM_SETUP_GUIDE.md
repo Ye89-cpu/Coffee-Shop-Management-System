@@ -1,34 +1,34 @@
-# YncCafe — Team Setup Guide
+# Windows team setup
 
-## Requirements
-Windows, Git, .NET 10 SDK (or compatible newer SDK), SQL Server, SQLCMD, and optionally SSMS. Use Windows authentication with permission to create a local database. The repository name remains Coffee-Shop-Management-System.
+Use Windows PowerShell 5.1 from the solution directory with a .NET 10-compatible SDK, Windows x64, SQL Server using Windows authentication, and NuGet access. Node is optional. To trust your local development certificate on your own PC run dotnet dev-certs https --trust.
 
-## Update an existing clone
-Close Visual Studio. From the repository root run `git status`. Preserve local changes before switching; do not reset or force pull. Run `git fetch origin`, `git switch development`, then `git pull --ff-only origin development`. If the branch is not local, use `git switch --track origin/development`. For a new clone use `git clone https://github.com/Ye89-cpu/Coffee-Shop-Management-System.git` and enter the cloned folder.
+## New database only
 
-## First-time setup
-Run each command separately from the repository root. Stop on errors.
+Choose a unique database name on a development instance. Use a login with database creation rights and dbo as default schema. The setup command creates a fresh database and stops if the name is taken. It runs the authentication migration, applies the baseline SQL in a transaction, then runs all business migrations. BusinessBaseline itself is empty. The supplied baseline SQL includes the cost constraint required by PreserveInventoryUnitCost. No script drops a database. If setup fails, retain the incomplete database for diagnosis.
 
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Check-Environment.ps1
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Setup-Database.ps1 -Server localhost -Database YncCafe_Dev
-dotnet dev-certs https --trust
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Run-Project.ps1 -Server localhost -Database YncCafe_Dev -SeedAdmin
-```
+    .\scripts\New-TeamDatabase.ps1 -Server 'localhost\SQLEXPRESS' -Database YncCafe_Team01
 
-For SQL Express use `-Server '.\SQLEXPRESS'`; for a named instance use its actual name. Use the same server and database in both scripts. Enter a private password of at least 12 characters when prompted. Open https://localhost:7243 and sign in. Seeding does not reset an existing admin password.
+Check database/Verify.sql in SSMS. Launch with your actual LAN IP. SeedAdmin prompts for a name, email and password and creates the initial admin if none exists. Omit the switch on later launches.
 
-The setup creates a new database only, applies the authentication migration, executes the baseline business schema inside a transaction, and applies the business migration. Expected: 22 tables, two migration histories, Admin and Cashier roles. Never rerun the schema on an existing database. If setup fails, retain the failed database for inspection and choose a new test name only after diagnosing the error. No database is automatically deleted.
+    .\scripts\Run-Lan.ps1 -Server 'localhost\SQLEXPRESS' -Database YncCafe_Team01 -LanIP 192.168.100.5 -SeedAdmin
 
-## Daily run
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Run-Project.ps1 -Server localhost -Database YncCafe_Dev
-```
+Open https://localhost:7243 for staff. Create inventory categories, units, receipts, menus, recipes, options and cafe tables. Publish before testing. The example latte IDs in Phase318 refer to the original test database.
 
-For phone QR testing, find the active LAN IPv4 address with `ipconfig` and add `-LanIP 192.168.100.5` (replace with your own IP). Use a trusted private network and allow TCP 5080 in the firewall only if needed. Customer QR routes use HTTP locally; staff authentication uses HTTPS. Stop with Ctrl+C.
+## Direct commands for an existing database
 
-## Team workflow
-Work on your assigned branch, commit changes, and submit a pull request to development. Test before merging into master. Do not commit passwords, user secrets or local connection credentials. Keep BusinessSchema.sql fixed at the business baseline; use subsequent EF migrations for schema changes. ApplicationDbContext is not registered in the current Program.cs and is not part of this setup.
+    dotnet build .\YncCafe\YncCafe.csproj -c Release
+    dotnet run --project .\Phase318\Phase318.csproj -c Release
+    dotnet publish .\YncCafe\YncCafe.csproj -c Release -o .\artifacts\publish
 
-## Limitations
-The manual fresh setup was verified on the team leader's PC; these automation scripts still need a Windows smoke test. The table count is specific to the current baseline. Sample business data is not included. Custom database objects outside the EF model have not been compared with the original database.
+Stop on any failure. For a trusted test LAN replace the server and IP below. If Development secrets supply the correct connection, skip the first line.
+
+    $env:ConnectionStrings__DefaultConnection='Server=localhost\SQLEXPRESS;Database=CoffeeShopDb;Integrated Security=True;TrustServerCertificate=True'
+    $env:ASPNETCORE_ENVIRONMENT='Development'
+    $env:ASPNETCORE_HTTPS_PORT='7243'
+    $env:QrOrdering__BaseUrl='http://192.168.100.5:5080'
+    $env:QrOrdering__AllowLocalHttp='true'
+    dotnet run --project .\YncCafe\YncCafe.csproj --no-launch-profile --urls "http://192.168.100.5:5080;https://localhost:7243"
+
+## Handoff
+
+Keep credentials, SQL backups and QR tokens out of Git. Run checks after merging team changes. For deployment configure ConnectionStrings__DefaultConnection securely, use a reachable HTTPS QrOrdering__BaseUrl, disable local HTTP, and review dependency licenses and native assets.

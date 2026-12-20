@@ -1,79 +1,43 @@
-﻿@model List<CoffeeShopTestDb.ViewModels.Business.MenuAvailabilityRowViewModel>
-
-@{
-    ViewData["Title"] = "Our Menu";
+@model List<CoffeeShopTestDb.ViewModels.Business.CustomerMenuItemViewModel>
+@{ ViewData["Title"] = "Our Menu"; }
+@section Styles {
+    <link rel="stylesheet" href="~/css/catalog.css" asp-append-version="true" />
 }
-
-<section class="container" style="padding-top:130px">
-
-    <h1 class="text-center mb-4">
-        Our Menu
-    </h1>
-
-    <form asp-controller="Home"
-          asp-action="PublicMenu"
-          method="get"
-          class="d-flex gap-2 mb-4">
-
-        <input type="search"
-               name="search"
-               value="@ViewData["Search"]"
-               class="form-control"
-               placeholder="Search your favourite drink..." />
-
-        <button class="btn btn-dark"
-                type="submit">
-            Search
-        </button>
-
-    </form>
-
-    <p class="text-center">
-        Scan your table QR code to place an order.
-    </p>
-
-    @if (!Model.Any())
-    {
-        <p class="text-center">
-            No matching drinks found.
-        </p>
-    }
-
-</section>
-
-<div id="menu-box" class="box">
-
-    <div class="new">
-
+<section class="yc-public">
+    <h1>Our menu</h1>
+    <p>Scan the QR code at your table to order.</p>
+    <partial name="_CatalogFilters" model="Model" />
+    <div class="yc-grid">
         @foreach (var item in Model)
         {
-            <div class="menu">
-
-                <img src="~/YncCafe/Photo/hero.png"
-                     alt="@item.Name" />
-
-                <h3>@item.Name</h3>
-
-                <p class="price">
-                    @item.SellingPrice.ToString("N2") MMK
-                </p>
-
-                @if (item.AvailableCups > 0)
+            <article data-menu-card data-category="@item.CategoryId" data-name="@item.Name @item.Category @item.Description">
+                <partial name="_CatalogPhoto" model="item" />
+                <div class="yc-meta">
+                    <small class="yc-category">@item.Category</small>
+                    <strong class="@(item.AvailableCups > 0 ? "yc-stock" : "yc-sold")">
+                        @(item.AvailableCups > 0 ? "Available" : "Sold out")
+                    </strong>
+                </div>
+                <h2>@item.Name</h2>
+                <p class="yc-copy">@item.Description</p>
+                @if (item.Choices.Count > 0)
                 {
-                    <span class="badge bg-success">
-                        Available
-                    </span>
+                    <details class="mb-2">
+                        <summary>Sizes &amp; extras</summary>
+                        @foreach (var choice in item.Choices)
+                        {
+                            <div>@choice.Name · @(choice.IsSize ? "" : "+")@choice.Price.ToString("N2") MMK</div>
+                        }
+                    </details>
+                    <small>Standard price and stock shown</small>
                 }
-                else
-                {
-                    <span class="badge bg-danger">
-                        Sold Out
-                    </span>
-                }
-
-            </div>
+                <strong class="yc-price">@item.SellingPrice.ToString("N2") MMK</strong>
+            </article>
         }
-
     </div>
-
-</div>
+    <p id="noSearchResults" hidden>No matching items. Try clearing the filters.</p>
+    @if (Model.Count == 0) { <p>Our menu is currently empty.</p> }
+</section>
+@section Scripts {
+    <script src="~/js/catalog.js" asp-append-version="true"></script>
+}

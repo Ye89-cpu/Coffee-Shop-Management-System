@@ -1,4 +1,4 @@
-﻿@model CoffeeShopTestDb.ViewModels.Business.InventoryHistoryViewModel
+@model CoffeeShopTestDb.ViewModels.Business.InventoryHistoryViewModel
 
 @{
     ViewData["Title"] = "Inventory Transaction History";
@@ -132,8 +132,18 @@
                                 <td>@item.RawItem.Name</td>
 
                                 <td>
-                                    @(item.SupplierDeliveryItem?
-                                        .BatchNumber ?? "-")
+                                    @if (item.SupplierDeliveryItemId.HasValue)
+                                    {
+                                        <div>Supplier #@item.SupplierDeliveryItemId · @item.SupplierDeliveryItem?.BatchNumber</div>
+                                    }
+                                    @if (item.ProductionBatchId.HasValue || item.FinishedProductBatchId.HasValue)
+                                    {
+                                        <div>Production · @(item.ProductionBatch?.BatchNumber ?? item.FinishedProductBatch?.ProductionBatch.BatchNumber ?? "—")</div>
+                                    }
+                                    @if (item.OrderId.HasValue)
+                                    {
+                                        <small>Order #@item.OrderId</small>
+                                    }
                                 </td>
 
                                 <td>@item.TransactionType</td>

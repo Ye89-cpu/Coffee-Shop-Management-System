@@ -1,76 +1,32 @@
-# YncCafe — Team Setup
+# YncCafe • Final source package
 
-For everyone who already cloned the old project. Use PowerShell in your existing repository. No need to clone again.
+Windows x64, .NET 10, SQL Server, ASP.NET Core MVC. Extract the whole folder into a short path such as D:\YncFinal. Open YncCafe.slnx. Keep the earlier project and a database backup until you finish testing.
 
-### 1. Update to the new master
+## Existing database at AddMenuChoices
 
-Stop the app and close Visual Studio. Run `git status` first. Back up any local changes or unpublished commits before updating. If Git reports a conflict or an error, stop.
+1. Stop the old app, including its background reservation worker. Run database/Verify.sql in SSMS on the existing database. Expect ten business migrations ending in 20261221030000_AddMenuChoices, inventory UnitCost precision 23 and scale 6, and zero invalid reservation sources. Do not run BusinessSchema.sql or New-TeamDatabase.ps1 here.
+2. From the folder containing YncCafe.slnx run the following in Windows PowerShell 5.1. It builds Release, runs 20 console checks, optionally runs Node checks, and publishes to artifacts/publish. It does not start the site or update SQL. Restore requires NuGet access.
 
-```powershell
-git fetch origin; if ($LASTEXITCODE -eq 0) { git switch master; if ($LASTEXITCODE -eq 0) { git pull --ff-only origin master } }
-```
+    .\scripts\Check-Release.ps1
 
-### 2. Database setup (first time only)
+3. Check your Wi-Fi IPv4 address with ipconfig. Replace the example IP. Existing Development user secrets are reused on the same Windows account.
 
-Keep your old database and back it up using SSMS (Tasks > Back Up > Full). The new project needs a new compatible schema.
+    .\scripts\Run-Lan.ps1 -LanIP 192.168.100.5
 
-Make sure .NET 10-compatible SDK, SQL Server and sqlcmd are installed.
+If DefaultConnection is missing use the following with your actual server name and Windows authentication.
 
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Check-Environment.ps1
-```
+    .\scripts\Run-Lan.ps1 -LanIP 192.168.100.5 -Server 'localhost\SQLEXPRESS' -Database 'CoffeeShopDb'
 
-Check your SQL Server name and current IPv4 address:
+4. Open https://localhost:7243 on the PC. Regenerate table QR codes if the IP changed. Scan on the same trusted private Wi-Fi. Never expose the Development server publicly. The default launch profile uses localhost.
+5. Follow Phase318/README.md for test orders on an isolated database. Starting the app enables the normal reservation expiry worker. No historical test prices have been changed.
 
-```powershell
-Get-Service -Name 'MSSQL*' | Select-Object Name,Status; ipconfig
-```
+If scripts cannot run under local policy, see TEAM_SETUP_GUIDE.md for direct commands.
 
-Change the server and IP below to match your PC. Server examples: `localhost`, `.\SQLEXPRESS`, `.\MYSERVER`.
+## Changes and verification
 
-```powershell
-$server = 'localhost'; $db = 'YncCafe_Dev'; $ip = '192.168.1.10'
-```
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Setup-Database.ps1 -Server $server -Database $db
-```
-
-Wait for `Database setup completed.` This creates 22 tables and applies both required EF migrations. If the name already exists, do not overwrite it; choose a new `YncCafe_` name for fresh setup. The old database and its records stay separate; automatic old-data migration is not included in master.
-
-If you already have a verified compatible `CoffeeShopDb`, skip the setup command and set `$db = 'CoffeeShopDb'` instead. Do not reuse an unverified old schema.
-
-### 3. Save connection and run (PC + mobile together)
-
-```powershell
-dotnet user-secrets set 'ConnectionStrings:DefaultConnection' "Server=$server;Database=$db;Trusted_Connection=True;TrustServerCertificate=True;" --project .\YncCafe\YncCafe.csproj
-```
-
-```powershell
-dotnet dev-certs https --trust
-```
-
-First run with a new database:
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Run-Project.ps1 -Server $server -Database $db -LanIP $ip -SeedAdmin
-```
-
-Enter your admin name, email and password (at least 12 characters). Both URLs run at the same time:
-
-- PC (Admin/Cashier): https://localhost:7243
-- Phone (Customer Ordering): scan the table QR code using `http://YOUR_IP:5080` as its base.
-
-Connect PC and phone to the same private Wi-Fi/network. If blocked, allow inbound TCP 5080 on the private network in Windows Firewall. Use your actual IPv4 address and regenerate QR codes if it changes.
-
-### 4. Daily run
-
-Set `$server`, `$db` and `$ip` again in a new PowerShell window (use the same database and current IP), then run:
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Run-Project.ps1 -Server $server -Database $db -LanIP $ip
-```
-
-No need to create the database or seed the admin again. Stop with Ctrl+C. Open `YncCafe.slnx` for coding and switch to your assigned branch before making changes.
-
-**Note:** Based on master `26057c6`. Fresh setup supports `YncCafe_` names only. Existing compatible `CoffeeShopDb` is supported by the run script. Keep old data backed up; ask the team before transferring records. Do not commit passwords or database backups.
+- QR HTTP exceptions in Development now include catalog CSS, JS and numeric photo display URLs. Draft photo access requires admin HTTPS. An empty cart no longer posts duplicate stock checks at startup. Checkout still validates on the server.
+- Append &timing=1 after the existing QR token for diagnostics. Keep the URL private. First byte includes network and server time. Menu data measures table lookup and menu queries. Page load includes initial resources. Times overlap. Compare first and second loads. Check that photos, filters and stock checks work on a phone.
+- SkiaSharp 3.119.4 replaces ImageSharp. Existing JPEG rows stay intact. New JPEG and PNG files are decoded, oriented, resized to at most 1200 pixels, flattened on white and encoded as JPEG. Try a rotated phone photo, a transparent PNG and replace/remove. Use dotnet publish so native runtime assets are included.
+- Keep Phase318 for Release checks. The 16 existing price tests are supplemented with four image checks. Phase318 is optional for the running website.
+- The upload supplied the web app, assets and migrations. Phase318 was restored from the earlier test package. Database records, menu photo rows and accounts remain on SQL Server. No backup, private keys, Git history or compiled binaries are included.
+- Node simulations check cart initialization, prices and filters. The preparation environment lacked .NET, PowerShell and SQL Server. Verify the Release build, DB scripts and real phone performance locally before deployment.

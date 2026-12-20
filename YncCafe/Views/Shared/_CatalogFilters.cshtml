@@ -1,0 +1,15 @@
+@model List<CoffeeShopTestDb.ViewModels.Business.CustomerMenuItemViewModel>
+<div class="yc-filter">
+    <input id="menuSearch" type="search" value="@(ViewData["Search"])" aria-label="Search menu"
+           placeholder="Search food, drinks or descriptions" autocomplete="off" />
+    <div class="yc-chips" role="group" aria-label="Menu categories">
+        <button type="button" data-group="" aria-pressed="true">All</button>
+        @foreach (var group in Model.GroupBy(m => m.CategoryId).OrderBy(g => g.First().Category))
+        {
+            <button type="button" data-group="@group.Key" aria-pressed="false">@group.First().Category</button>
+        }
+    </div>
+    <div class="yc-meta"><span id="matchCount" role="status"></span>
+        <button type="button" id="clearFilters">Clear filters</button>
+    </div>
+</div>

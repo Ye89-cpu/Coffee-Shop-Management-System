@@ -1,0 +1,437 @@
+﻿@model CoffeeShopTestDb.Models.Business.ProductionBatch
+
+@{
+    ViewData["Title"] = "Production Details";
+
+    var finishedBatch = Model.FinishedProductBatch;
+
+    var difference =
+        Model.ActualQuantity - Model.ExpectedQuantity;
+
+    var productionLoss =
+        Math.Max(0m, Model.ExpectedQuantity - Model.ActualQuantity);
+
+    var lossPercentage =
+        Model.ExpectedQuantity > 0
+            ? productionLoss / Model.ExpectedQuantity * 100m
+            : 0m;
+}
+
+<div class="container-fluid py-4">
+
+    <div class="d-flex justify-content-between
+        align-items-center mb-4">
+
+        <div>
+
+            <h3>Production Details</h3>
+
+            <p class="text-muted text-break">
+                @Model.BatchNumber
+            </p>
+
+        </div>
+
+        <a asp-action="Index"
+           class="btn btn-outline-secondary">
+            Back to History
+        </a>
+
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success">
+            @TempData["SuccessMessage"]
+        </div>
+    }
+
+    <!-- Production Information -->
+
+    <div class="card shadow-sm mb-4">
+
+        <div class="card-header bg-dark text-white">
+            Production Information
+        </div>
+
+        <div class="card-body">
+
+            <div class="row g-4">
+
+                <div class="col-md-4">
+
+                    <small class="text-muted">
+                        Production Recipe
+                    </small>
+
+                    <h5>@Model.ProductionRecipe.Name</h5>
+
+                </div>
+
+                <div class="col-md-4">
+
+                    <small class="text-muted">
+                        Finished Product
+                    </small>
+
+                    <h5>@Model.OutputRawItem.Name</h5>
+
+                </div>
+
+                <div class="col-md-4">
+
+                    <small class="text-muted">
+                        Production Status
+                    </small>
+
+                    <div>
+                        <span class="badge @(Model.Status == "Completed"
+                              ? "bg-success" : "bg-secondary")">
+
+                            @Model.Status
+
+                        </span>
+                    </div>
+
+                </div>
+
+                <div class="col-md-4">
+
+                    <small class="text-muted">
+                        Production Date
+                    </small>
+
+                    <h6>
+                        @Model.ProducedAt.ToString("dd MMM yyyy HH:mm")
+                    </h6>
+
+                </div>
+
+                <div class="col-md-4">
+
+                    <small class="text-muted">
+                        Expiry Date
+                    </small>
+
+                    <h6>
+                        @(finishedBatch?.ExpiryDate.ToString("dd MMM yyyy")
+                            ?? "—")
+                    </h6>
+
+                </div>
+
+                <div class="col-md-4">
+
+                    <small class="text-muted">
+                        Produced By User ID
+                    </small>
+
+                    <h6>@Model.ProducedByUserId</h6>
+
+                </div>
+
+                <div class="col-md-4">
+
+                    <small class="text-muted">
+                        Number of Batches
+                    </small>
+
+                    <h5>@Model.BatchCount</h5>
+
+                </div>
+
+                <div class="col-md-4">
+
+                    <small class="text-muted">
+                        Yield Per Batch
+                    </small>
+
+                    <h5>
+                        @Model.YieldPerBatch.ToString("0.###")
+                        @Model.OutputRawItem.BaseUnit
+                    </h5>
+
+                </div>
+
+                <div class="col-md-4">
+
+                    <small class="text-muted">
+                        Current Remaining Stock
+                    </small>
+
+                    <h5 class="text-success">
+
+                        @(finishedBatch?.QuantityRemaining
+                            .ToString("0.###") ?? "—")
+
+                        @Model.OutputRawItem.BaseUnit
+
+                    </h5>
+
+                </div>
+
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(Model.Notes))
+            {
+                <hr />
+
+                <small class="text-muted">
+                    Production Notes
+                </small>
+
+                <p class="mb-0">@Model.Notes</p>
+            }
+
+        </div>
+    </div>
+
+    <!-- Output Summary -->
+
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-3">
+
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+
+                    <small class="text-muted">
+                        Expected Output
+                    </small>
+
+                    <h4 class="text-primary mt-2">
+                        @Model.ExpectedQuantity.ToString("0.###")
+                        @Model.OutputRawItem.BaseUnit
+                    </h4>
+
+                </div>
+            </div>
+
+        </div>
+
+        <div class="col-md-3">
+
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+
+                    <small class="text-muted">
+                        Actual Output
+                    </small>
+
+                    <h4 class="text-success mt-2">
+                        @Model.ActualQuantity.ToString("0.###")
+                        @Model.OutputRawItem.BaseUnit
+                    </h4>
+
+                </div>
+            </div>
+
+        </div>
+
+        <div class="col-md-3">
+
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+
+                    <small class="text-muted">
+                        Output Difference
+                    </small>
+
+                    <h4 class="mt-2">
+                        @difference.ToString("+0.###;-0.###;0")
+                        @Model.OutputRawItem.BaseUnit
+                    </h4>
+
+                </div>
+            </div>
+
+        </div>
+
+        <div class="col-md-3">
+
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+
+                    <small class="text-muted">
+                        Production Loss
+                    </small>
+
+                    <h4 class="text-danger mt-2">
+                        @lossPercentage.ToString("N2")%
+                    </h4>
+
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Ingredients -->
+
+    <div class="card shadow-sm mb-4">
+
+        <div class="card-header bg-dark text-white">
+            Actual Ingredients Consumed
+        </div>
+
+        <div class="card-body">
+
+            <div class="table-responsive">
+
+                <table class="table table-hover align-middle">
+
+                    <thead class="table-light">
+
+                        <tr>
+                            <th>Raw Item</th>
+                            <th>Supplier Batch</th>
+                            <th>Expiry Date</th>
+                            <th>Quantity Used</th>
+                            <th>Unit Cost</th>
+                            <th>Total Cost</th>
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        @foreach (var item in Model.ProductionBatchItems
+                            .OrderBy(x => x.RawItem.Name))
+                        {
+                            <tr>
+
+                                <td>
+                                    <strong>
+                                        @item.RawItem.Name
+                                    </strong>
+                                </td>
+
+                                <td>
+                                    @(item.SupplierDeliveryItem.BatchNumber
+                                        ?? "—")
+                                </td>
+
+                                <td>
+                                    @(item.SupplierDeliveryItem.ExpiryDate
+                                        ?.ToString("dd MMM yyyy")
+                                        ?? "No expiry")
+                                </td>
+
+                                <td>
+
+                                    @item.QuantityUsed.ToString("0.###")
+                                    @item.RawItem.BaseUnit
+
+                                </td>
+
+                                <td>
+                                    @item.UnitCost.ToString("N2") MMK
+                                </td>
+
+                                <td class="fw-semibold">
+                                    @item.TotalCost.ToString("N2") MMK
+                                </td>
+
+                            </tr>
+                        }
+
+                    </tbody>
+
+                    <tfoot class="table-light">
+
+                        <tr>
+
+                            <th colspan="5" class="text-end">
+                                Total Ingredient Cost
+                            </th>
+
+                            <th class="text-success">
+                                @Model.ActualTotalCost.ToString("N2")
+                                MMK
+                            </th>
+
+                        </tr>
+
+                    </tfoot>
+
+                </table>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Cost Summary -->
+
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-4">
+
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+
+                    <small class="text-muted">
+                        Estimated Production Cost
+                    </small>
+
+                    <h4 class="mt-2">
+                        @Model.EstimatedTotalCost.ToString("N2")
+                        MMK
+                    </h4>
+
+                </div>
+            </div>
+
+        </div>
+
+        <div class="col-md-4">
+
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+
+                    <small class="text-muted">
+                        Actual Production Cost
+                    </small>
+
+                    <h4 class="mt-2 text-primary">
+                        @Model.ActualTotalCost.ToString("N2")
+                        MMK
+                    </h4>
+
+                </div>
+            </div>
+
+        </div>
+
+        <div class="col-md-4">
+
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+
+                    <small class="text-muted">
+                        Actual Cost Per Unit
+                    </small>
+
+                    <h4 class="mt-2 text-success">
+                        @Model.UnitCost.ToString("N2")
+                        MMK
+                    </h4>
+
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <a asp-action="Create"
+       class="btn btn-primary">
+        + New Production
+    </a>
+
+    <a asp-action="Index"
+       class="btn btn-outline-secondary">
+        Production History
+    </a>
+
+</div>

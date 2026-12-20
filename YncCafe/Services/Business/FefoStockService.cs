@@ -1,5 +1,4 @@
-﻿
-using CoffeeShopTestDb.Data.Business;
+﻿using CoffeeShopTestDb.Data.Business;
 using CoffeeShopTestDb.ViewModels.Business;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,11 +8,18 @@ namespace CoffeeShopTestDb.Services.Business
     {
         private readonly CoffeeShopBusinessDbContext _context;
 
+        private const decimal MaxQuantity =
+            999999999999999.999m;
+
         public FefoStockService(
             CoffeeShopBusinessDbContext context)
         {
             _context = context;
         }
+
+        // ==========================================
+        // Unified FEFO stock allocation
+        // ==========================================
 
         public async Task<FefoAllocationViewModel>
             AllocateAsync(
@@ -26,13 +32,25 @@ namespace CoffeeShopTestDb.Services.Business
                 RequiredQuantity = requiredQuantity
             };
 
-            // Validate requested quantity
+            // ==========================================
+            // 1. Validate requested quantity
+            // ==========================================
+
+            if (rawItemId <= 0)
+            {
+                result.Message = "Invalid raw item.";
+
+                return result;
+            }
+
             if (requiredQuantity <= 0 ||
-                requiredQuantity > 999999999999999.999m ||
-                decimal.Round(requiredQuantity, 3) != requiredQuantity)
+                requiredQuantity > MaxQuantity ||
+                decimal.Round(requiredQuantity, 3)
+                    != requiredQuantity)
             {
                 result.Message =
-                    "Enter a positive quantity with up to 3 decimal places.";
+                    "Enter a positive quantity with " +
+                    "up to 3 decimal places.";
 
                 return result;
             }
@@ -41,167 +59,386 @@ namespace CoffeeShopTestDb.Services.Business
 
             var today = DateOnly.FromDateTime(now);
 
-            // Load raw item, inventory, batches
-            // and active reservations
+            // ==========================================
+            // 2. Load raw item and physical inventory
+            // ==========================================
+
             var rawItem = await _context.RawItems
                 .AsNoTracking()
-                .Include(r => r.Inventory)
-                .Include(r => r.SupplierDeliveryItems)
-                .ThenInclude(b => b.OrderIngredientReservations
-                    .Where(r =>
-                        r.Status == "Reserved" &&
-                        (!r.ExpiresAt.HasValue ||
-                         r.ExpiresAt.Value > now)))
-                .AsSingleQuery()
-                .FirstOrDefaultAsync(r =>
-                    r.RawItemId == rawItemId);
+                .Where(r => r.RawItemId == rawItemId)
+                .Select(r => new
+                {
+                    r.RawItemId,
+                    r.Name,
+                    r.BaseUnit,
+                    r.IsActive,
+                    r.IsFinishedProduct,
+
+                    PhysicalStock = r.Inventory == null
+                        ? 0m
+                        : r.Inventory.QuantityOnHand
+                })
+                .SingleOrDefaultAsync();
 
             if (rawItem == null)
             {
                 result.Message = "Raw item not found.";
+
                 return result;
             }
 
             result.RawItemName = rawItem.Name;
+
             result.BaseUnit = rawItem.BaseUnit;
+
+            result.PhysicalQuantity =
+                rawItem.PhysicalStock;
 
             if (!rawItem.IsActive)
             {
                 result.Message = "Raw item is inactive.";
+
                 return result;
             }
 
-            // Verify inventory and batch balances
-            decimal physicalStock =
-                rawItem.Inventory?.QuantityOnHand ?? 0m;
-
-            decimal batchTotal =
-                rawItem.SupplierDeliveryItems
-                    .Sum(b => b.QuantityRemaining);
-
-            if (physicalStock != batchTotal ||
-                physicalStock < 0 ||
-                rawItem.SupplierDeliveryItems
-                    .Any(b => b.QuantityRemaining < 0))
+            if (string.Equals(
+                    rawItem.BaseUnit,
+                    "pcs",
+                    StringComparison.OrdinalIgnoreCase)
+                && requiredQuantity % 1m != 0)
             {
                 result.Message =
-                    "Stock mismatch detected. Check inventory.";
+                    "Pieces must be whole numbers.";
 
                 return result;
             }
 
-            // Validate reservation balances
-            foreach (var batch in rawItem.SupplierDeliveryItems)
-            {
-                decimal reserved =
-                    batch.OrderIngredientReservations
-                        .Sum(r => r.QuantityReserved);
+            // ==========================================
+            // 3. Load supplier stock batches
+            // ==========================================
 
-                if (reserved > batch.QuantityRemaining ||
-                    batch.OrderIngredientReservations.Any(r =>
-                        r.QuantityReserved <= 0 ||
-                        r.RawItemId != rawItemId))
+            var supplierBatches =
+                await _context.SupplierDeliveryItems
+                    .AsNoTracking()
+                    .Where(b => b.RawItemId == rawItemId)
+                    .Select(b =>
+                        new FefoBatchAllocationViewModel
+                        {
+                            SupplierDeliveryItemId =
+                                b.SupplierDeliveryItemId,
+
+                            FinishedProductBatchId = null,
+
+                            BatchNumber =
+                                b.BatchNumber ?? "-",
+
+                            ExpiryDate = b.ExpiryDate,
+
+                            QuantityBefore =
+                                b.QuantityRemaining,
+
+                            UnitCost = b.UnitCost,
+
+                            ReservedQuantity =
+                                b.OrderIngredientReservations
+                                    .Where(r =>
+                                        r.Status == "Reserved" &&
+                                        (
+                                            r.ExpiresAt == null ||
+                                            r.ExpiresAt > now
+                                        ))
+                                    .Sum(r =>
+                                        (decimal?)r.QuantityReserved)
+                                    ?? 0m
+                        })
+                    .ToListAsync();
+
+            // ==========================================
+            // 4. Load finished product stock batches
+            // ==========================================
+
+            var productionRows =
+                await _context.FinishedProductBatches
+                    .AsNoTracking()
+                    .Where(b => b.RawItemId == rawItemId)
+                    .Select(b => new
+                    {
+                        b.FinishedProductBatchId,
+                        b.RawItemId,
+                        b.QuantityProduced,
+                        b.QuantityRemaining,
+                        b.UnitCost,
+                        b.ExpiryDate,
+
+                        b.ProductionBatch.BatchNumber,
+
+                        b.ProductionBatch.Status,
+
+                        b.ProductionBatch.OutputRawItemId,
+
+                        ReservedQuantity =
+                            b.OrderIngredientReservations
+                                .Where(r =>
+                                    r.Status == "Reserved" &&
+                                    (
+                                        r.ExpiresAt == null ||
+                                        r.ExpiresAt > now
+                                    ))
+                                .Sum(r =>
+                                    (decimal?)r.QuantityReserved)
+                                ?? 0m
+                    })
+                    .ToListAsync();
+
+            // ==========================================
+            // 5. Validate production batch consistency
+            // ==========================================
+
+            if (productionRows.Any(b =>
+                    b.OutputRawItemId != rawItemId ||
+                    b.QuantityRemaining < 0 ||
+                    b.QuantityRemaining > b.QuantityProduced))
+            {
+                result.Message =
+                    "Invalid finished product batch data.";
+
+                return result;
+            }
+
+            if (productionRows.Any(b =>
+                    b.Status != "Completed" &&
+                    (
+                        b.QuantityRemaining != 0 ||
+                        b.ReservedQuantity != 0
+                    )))
+            {
+                result.Message =
+                    "An inactive production batch still " +
+                    "contains stock or reservations.";
+
+                return result;
+            }
+
+            if (!rawItem.IsFinishedProduct &&
+                productionRows.Any(b =>
+                    b.QuantityRemaining > 0))
+            {
+                result.Message =
+                    "A raw material contains finished " +
+                    "product stock. Check item configuration.";
+
+                return result;
+            }
+
+            var productionBatches = productionRows
+                .Where(b => b.Status == "Completed")
+                .Select(b =>
+                    new FefoBatchAllocationViewModel
+                    {
+                        SupplierDeliveryItemId = null,
+
+                        FinishedProductBatchId =
+                            b.FinishedProductBatchId,
+
+                        BatchNumber = b.BatchNumber,
+
+                        ExpiryDate = b.ExpiryDate,
+
+                        QuantityBefore =
+                            b.QuantityRemaining,
+
+                        UnitCost = b.UnitCost,
+
+                        ReservedQuantity =
+                            b.ReservedQuantity
+                    })
+                .ToList();
+
+            // ==========================================
+            // 6. Combine both stock sources
+            // ==========================================
+
+            var allBatches = supplierBatches
+                .Concat(productionBatches)
+                .ToList();
+
+            result.SupplierStock =
+                supplierBatches.Sum(b =>
+                    b.QuantityBefore);
+
+            result.ProductionStock =
+                productionBatches.Sum(b =>
+                    b.QuantityBefore);
+
+            decimal batchTotal =
+                result.SupplierStock +
+                result.ProductionStock;
+
+            // ==========================================
+            // 7. Verify inventory balance
+            // ==========================================
+
+            if (rawItem.PhysicalStock < 0 ||
+                rawItem.PhysicalStock != batchTotal)
+            {
+                result.Message =
+                    $"Stock mismatch. Inventory: " +
+                    $"{rawItem.PhysicalStock:0.###}, " +
+                    $"Batch total: {batchTotal:0.###}.";
+
+                return result;
+            }
+
+            // ==========================================
+            // 8. Validate batch quantities
+            // ==========================================
+
+            foreach (var batch in allBatches)
+            {
+                if (batch.QuantityBefore < 0 ||
+                    batch.UnitCost < 0)
                 {
                     result.Message =
-                        "Invalid batch reservation balance.";
+                        "Invalid stock quantity or unit cost.";
+
+                    return result;
+                }
+
+                if (batch.ReservedQuantity < 0 ||
+                    batch.ReservedQuantity >
+                        batch.QuantityBefore)
+                {
+                    result.Message =
+                        $"Invalid reservation balance for " +
+                        $"batch {batch.BatchNumber}.";
+
+                    return result;
+                }
+
+                if (string.Equals(
+                        rawItem.BaseUnit,
+                        "pcs",
+                        StringComparison.OrdinalIgnoreCase)
+                    &&
+                    (
+                        batch.QuantityBefore % 1m != 0 ||
+                        batch.ReservedQuantity % 1m != 0
+                    ))
+                {
+                    result.Message =
+                        "Fractional stock found for a piece-based item.";
 
                     return result;
                 }
             }
 
-            // Select eligible batches using FEFO
-            var eligibleBatches =
-                rawItem.SupplierDeliveryItems
+            // ==========================================
+            // 9. Calculate expired stock
+            // ==========================================
+
+            result.ExpiredQuantity =
+                allBatches
+                    .Where(b =>
+                        b.ExpiryDate.HasValue &&
+                        b.ExpiryDate.Value < today)
+                    .Sum(b => b.QuantityBefore);
+
+            // ==========================================
+            // 10. Select eligible stock using FEFO
+            // ==========================================
+
+            var eligibleBatches = allBatches
 
                 .Where(b =>
-                    b.QuantityRemaining > 0 &&
-                    (!b.ExpiryDate.HasValue ||
-                     b.ExpiryDate.Value >= today))
+                    b.QuantityBefore > 0 &&
+                    (
+                        !b.ExpiryDate.HasValue ||
+                        b.ExpiryDate.Value >= today
+                    ))
 
-                .OrderBy(b =>
-                    b.ExpiryDate ?? DateOnly.MaxValue)
+                .OrderBy(b => !b.ExpiryDate.HasValue)
 
-                .ThenBy(b => b.SupplierDeliveryItemId)
+                .ThenBy(b => b.ExpiryDate)
+
+                .ThenBy(b => b.FinishedProductBatchId.HasValue)
+
+                .ThenBy(b =>
+                    b.SupplierDeliveryItemId ??
+                    b.FinishedProductBatchId)
 
                 .ToList();
 
-            // Calculate available stock
+            // ==========================================
+            // 11. Calculate available stock
+            // ==========================================
+
+            result.ReservedQuantity =
+                eligibleBatches.Sum(b =>
+                    b.ReservedQuantity);
+
             result.AvailableQuantity =
                 eligibleBatches.Sum(b =>
-                    b.QuantityRemaining -
-                    b.OrderIngredientReservations
-                        .Sum(r => r.QuantityReserved));
+                    b.AvailableQuantity);
 
-            // Reject insufficient stock
-            if (result.AvailableQuantity < requiredQuantity)
+            // ==========================================
+            // 12. Insufficient stock
+            // ==========================================
+
+            if (result.AvailableQuantity <
+                requiredQuantity)
             {
                 result.Message =
                     $"Insufficient stock. Available: " +
                     $"{result.AvailableQuantity:0.###} " +
-                    rawItem.BaseUnit;
+                    $"{rawItem.BaseUnit}.";
 
                 return result;
             }
 
+            // ==========================================
+            // 13. Allocate stock from earliest expiry
+            // ==========================================
+
             decimal quantityNeeded = requiredQuantity;
 
-            // Allocate from earliest expiry first
             foreach (var batch in eligibleBatches)
             {
                 if (quantityNeeded <= 0)
+                {
                     break;
+                }
 
-                decimal reserved =
-                    batch.OrderIngredientReservations
-                        .Sum(r => r.QuantityReserved);
-
-                decimal batchAvailable =
-                    batch.QuantityRemaining - reserved;
-
-                if (batchAvailable <= 0)
+                if (batch.AvailableQuantity <= 0)
+                {
                     continue;
+                }
 
-                decimal allocateQuantity =
-                    Math.Min(
-                        quantityNeeded,
-                        batchAvailable
-                    );
+                decimal allocateQuantity = Math.Min(
+                    quantityNeeded,
+                    batch.AvailableQuantity);
 
-                result.Allocations.Add(
-                    new FefoBatchAllocationViewModel
-                    {
-                        SupplierDeliveryItemId =
-                            batch.SupplierDeliveryItemId,
+                batch.AllocatedQuantity =
+                    allocateQuantity;
 
-                        BatchNumber =
-                            batch.BatchNumber ?? "-",
-
-                        ExpiryDate =
-                            batch.ExpiryDate,
-
-                        QuantityBefore =
-                            batch.QuantityRemaining,
-
-                        ReservedQuantity =
-                            reserved,
-
-                        AllocatedQuantity =
-                            allocateQuantity,
-
-                        UnitCost =
-                            batch.UnitCost
-                    }
-                );
+                result.Allocations.Add(batch);
 
                 quantityNeeded -= allocateQuantity;
             }
 
-            result.IsSufficient = quantityNeeded == 0;
+            // ==========================================
+            // 14. Final verification
+            // ==========================================
+
+            result.IsSufficient =
+                quantityNeeded == 0;
 
             if (!result.IsSufficient)
             {
                 result.Allocations.Clear();
-                result.Message = "Unable to allocate stock.";
+
+                result.Message =
+                    "Unable to allocate stock.";
+
                 return result;
             }
 

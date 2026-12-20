@@ -1,4 +1,4 @@
-﻿@model CoffeeShopTestDb.ViewModels.Business.MenuFormViewModel
+@model CoffeeShopTestDb.ViewModels.Business.MenuFormViewModel
 
 @{
     bool isEdit = Model.MenuId > 0;
@@ -27,7 +27,7 @@
             <form asp-controller="Menu"
                   asp-action="@actionName"
                   asp-route-id="@(isEdit ? Model.MenuId : (int?)null)"
-                  method="post">
+                  method="post" enctype="multipart/form-data">
 
                 @if (isEdit)
                 {
@@ -36,6 +36,23 @@
 
                 <div asp-validation-summary="All"
                      class="text-danger mb-3">
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="MenuType" class="form-label">
+                        Menu Type
+                    </label>
+
+                    <select asp-for="MenuType"
+                            asp-items="Model.MenuTypeOptions"
+                            class="form-select">
+                    </select>
+
+                    <span asp-validation-for="MenuType"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="alert alert-info" id="menuTypeInfo">
                 </div>
 
                 <div class="mb-3">
@@ -53,6 +70,122 @@
                     </span>
 
                 </div>
+
+                <div class="mb-3">
+
+                    <label asp-for="MenuCategoryId"
+                           class="form-label">
+                    </label>
+
+                    <select asp-for="MenuCategoryId"
+                            asp-items="ViewBag.MenuCategories"
+                            class="form-select">
+
+                        <option value="">
+                            -- Select Category --
+                        </option>
+
+                    </select>
+
+                    <span asp-validation-for="MenuCategoryId"
+                          class="text-danger">
+                    </span>
+
+                </div>
+
+                <div class="mb-3">
+
+                    <label asp-for="Description"
+                           class="form-label">
+                    </label>
+
+                    <textarea asp-for="Description"
+                              class="form-control"
+                              rows="3"></textarea>
+
+                    <span asp-validation-for="Description"
+                          class="text-danger">
+                    </span>
+
+                </div>
+
+                <div class="mb-4">
+                    <label asp-for="Photo" class="form-label">Menu photo</label>
+                    <input asp-for="Photo" type="file" accept="image/jpeg,image/png" class="form-control" />
+                    <small>JPEG or PNG · 5 MiB max · 16 MP · up to 6000 px per side. Choose again after any form error.</small>
+                    <span asp-validation-for="Photo" class="text-danger d-block"></span>
+                    <img id="photoPreview" alt="Menu preview" width="210" height="150"
+                         class="my-2 rounded" style="object-fit:cover" hidden="@(!Model.HasPhoto)"
+                         src="@(Model.HasPhoto ? Url.Action("Show","MenuPhoto",new { id = Model.MenuId }) : null)" />
+                    <button id="clearPhoto" type="button" class="btn btn-sm btn-outline-secondary" hidden>Cancel selection</button>
+                    @if (Model.HasPhoto)
+                    {
+                        <label class="d-block"><input asp-for="RemovePhoto" /> Remove saved photo on save</label>
+                    }
+                </div>
+
+                <fieldset id="stockConfiguration" hidden disabled>
+
+                    <div class="card mb-3">
+
+                        <div class="card-header bg-dark text-white">
+                            Stock Configuration
+                        </div>
+
+                        <div class="card-body">
+
+                            <div class="mb-3">
+
+                                <label asp-for="LinkedRawItemId"
+                                       class="form-label"
+                                       id="linkedItemLabel">
+                                    Linked Product
+                                </label>
+
+                                <select asp-for="LinkedRawItemId"
+                                        asp-items="Model.LinkedItemOptions"
+                                        class="form-select">
+
+                                    <option value="">
+                                        -- Select Product --
+                                    </option>
+
+                                </select>
+
+                                <span asp-validation-for="LinkedRawItemId"
+                                      class="text-danger"></span>
+
+                            </div>
+
+                            <div class="mb-3">
+
+                                <label asp-for="QuantityPerSale"
+                                       class="form-label">
+                                    Quantity Per Sale
+                                </label>
+
+                                <input asp-for="QuantityPerSale"
+                                       type="number"
+                                       min="0.001"
+                                       step="0.001"
+                                       placeholder="1"
+                                       class="form-control" />
+
+                                <span asp-validation-for="QuantityPerSale"
+                                      class="text-danger"></span>
+
+                                <div class="form-text">
+                                    Stock quantity required for one menu sale.
+                                    Use whole numbers for pieces.
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </fieldset>
 
                 <div class="mb-3">
 
@@ -86,10 +219,14 @@
                 </div>
 
                 <div class="d-flex gap-2">
-
                     <button type="submit"
+                            id="saveMenuButton"
                             class="btn btn-success">
-                        @(isEdit ? "Update Menu" : "Save Menu")
+
+                        @(Model.MenuId > 0
+                            ? "Save Changes"
+                            : "Save & Configure Recipe")
+
                     </button>
 
                     <a asp-action="Index"
@@ -108,5 +245,101 @@
 </div>
 
 @section Scripts {
+    <script src="~/js/menu-photo.js" asp-append-version="true"></script>
     <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const menuType =
+                document.getElementById("MenuType");
+
+            const stockConfiguration =
+                document.getElementById("stockConfiguration");
+
+            const linkedItem =
+                document.getElementById("LinkedRawItemId");
+
+            const quantity =
+                document.getElementById("QuantityPerSale");
+
+            const information =
+                document.getElementById("menuTypeInfo");
+
+            const linkedLabel =
+                document.getElementById("linkedItemLabel");
+
+            const saveButton =
+                document.getElementById("saveMenuButton");
+
+            const isEdit =
+                @(Model.MenuId > 0 ? "true" : "false");
+
+            function updateMenuType() {
+
+                const type = menuType.value;
+
+                const requiresStock =
+                    type === "FinishedProduct" ||
+                    type === "PurchasedProduct";
+
+                stockConfiguration.hidden = !requiresStock;
+                stockConfiguration.disabled = !requiresStock;
+
+                linkedItem.required = requiresStock;
+                quantity.required = requiresStock;
+
+                if (type === "MadeToOrder") {
+
+                    information.textContent =
+                        "Prepared when an order is received. " +
+                        "Configure recipe ingredients after saving.";
+
+                }
+                else if (type === "FinishedProduct") {
+
+                    linkedLabel.textContent =
+                        "Finished Product";
+
+                    information.textContent =
+                        "Produced in batches. " +
+                        "Select a finished product from inventory.";
+
+                }
+                else if (type === "PurchasedProduct") {
+
+                    linkedLabel.textContent =
+                        "Purchased Product";
+
+                    information.textContent =
+                        "Purchased ready-to-sell products. " +
+                        "A separate menu recipe is not required.";
+                }
+
+                if (isEdit) {
+
+                    saveButton.textContent = "Save Changes";
+
+                } else {
+
+                    saveButton.textContent = requiresStock
+                        ? "Save Draft"
+                        : "Save & Configure Recipe";
+                }
+            }
+
+            menuType.addEventListener("change", function () {
+
+                updateMenuType();
+
+                if (!stockConfiguration.disabled &&
+                    quantity.value === "") {
+
+                    quantity.value = "1";
+                }
+            });
+
+            updateMenuType();
+        });
+    </script>
 }

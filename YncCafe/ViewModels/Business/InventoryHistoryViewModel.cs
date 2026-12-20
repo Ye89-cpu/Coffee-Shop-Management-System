@@ -1,4 +1,4 @@
-﻿
+
 using CoffeeShopTestDb.Models.Business;
 
 namespace CoffeeShopTestDb.ViewModels.Business
@@ -18,6 +18,8 @@ namespace CoffeeShopTestDb.ViewModels.Business
         public string[] TransactionTypes { get; set; } =
         {
             "StockReceived",
+            "ProductionIn",
+            "ProductionOut",
             "OrderConsumption",
             "ManualAdjustment",
             "Waste",

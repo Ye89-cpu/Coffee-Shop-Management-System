@@ -17,6 +17,7 @@ public partial class RawItem
 
     public decimal ReorderLevel { get; set; }
 
+    public bool IsFinishedProduct { get; set; }
     public bool IsActive { get; set; }
 
     public virtual Inventory? Inventory { get; set; }
@@ -34,4 +35,8 @@ public partial class RawItem
     public virtual ICollection<SupplierDeliveryItem> SupplierDeliveryItems { get; set; } = new List<SupplierDeliveryItem>();
 
     public virtual ICollection<UnitConversion> UnitConversions { get; set; } = new List<UnitConversion>();
+    // Menus linked directly to this inventory item
+
+    public virtual ICollection<Menu> LinkedMenus
+    { get; set; } = new List<Menu>();
 }

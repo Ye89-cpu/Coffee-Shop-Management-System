@@ -1,4 +1,4 @@
-﻿@model IEnumerable<CoffeeShopTestDb.ViewModels.Business.InventoryBatchViewModel>
+@model IEnumerable<CoffeeShopTestDb.ViewModels.Business.InventoryBatchViewModel>
 
 @{
     ViewData["Title"] = "Expiry Management";
@@ -109,7 +109,8 @@
 
                                 <td>@batch.RawItemName</td>
 
-                                <td>@batch.BatchNumber</td>
+                                <td><span class="badge bg-secondary">@(batch.FinishedProductBatchId.HasValue ? "Production" : "Supplier")</span>
+                                    @batch.BatchNumber</td>
 
                                 <td>
                                     @batch.QuantityRemaining
@@ -137,7 +138,7 @@
                                 {
                                     <td>
 
-                                        @if (batch.ExpiryStatus == "Expired")
+                                        @if (batch.ExpiryStatus == "Expired" && batch.QuantityRemaining > 0 && (batch.SupplierDeliveryItemId.HasValue != batch.FinishedProductBatchId.HasValue))
                                         {
                                             <form asp-action="DisposeExpired"
                                                   method="post"
@@ -147,6 +148,8 @@
                                                        name="batchId"
                                                        value="@batch.SupplierDeliveryItemId" />
 
+                                                <input type="hidden" name="finishedBatchId" value="@batch.FinishedProductBatchId" />
+                                                <input type="hidden" name="expectedRemaining" value="@batch.QuantityRemaining" />
                                                 <input type="text"
                                                        name="reason"
                                                        maxlength="300"

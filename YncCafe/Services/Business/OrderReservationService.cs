@@ -1,4 +1,3 @@
-
 using System.Data;
 
 using CoffeeShopTestDb.Data.Business;
@@ -34,7 +33,14 @@ namespace CoffeeShopTestDb.Services.Business
         }
 
         public async Task<CustomerOrderReceipt> PlaceOrderAsync(
-            CustomerCartRequest request)
+            CustomerCartRequest request) => await PlanAsync(request,false);
+
+        public async Task CheckChoicesAsync(CustomerCartRequest request)
+        {
+            await PlanAsync(request,true);
+        }
+
+        private async Task<CustomerOrderReceipt> PlanAsync(CustomerCartRequest request, bool preview)
         {
             // =====================================
             // 1. VALIDATE CUSTOMER REQUEST
@@ -48,8 +54,8 @@ namespace CoffeeShopTestDb.Services.Business
                     "Invalid ordering request.");
             }
 
-            if (request.Lines.Any(l =>
-                    l.MenuId <= 0 ||
+            if (request.Lines == null || request.Lines.Any(l => l == null ||
+                    l.MenuId <= 0 || l.ExtraIds == null || l.ExtraIds.Count > 12 ||
                     l.Quantity < 0 ||
                     l.Quantity > 1000))
             {
@@ -68,11 +74,11 @@ namespace CoffeeShopTestDb.Services.Business
                     "Select a valid number of menu items.");
             }
 
-            if (lines.GroupBy(l => l.MenuId)
-                .Any(g => g.Count() > 1))
+            if (lines.GroupBy(l => new { l.MenuId, l.SizeId, Extras = string.Join(",",l.ExtraIds.Order()) })
+                .Any(g => g.Count() > 1) || lines.GroupBy(l=>l.MenuId).Any(g=>g.Sum(x=>x.Quantity)>1000))
             {
                 throw new OrderReservationException(
-                    "Duplicate menu items.");
+                    "Combine identical selections and limit each menu to 1000.");
             }
 
             // =====================================
@@ -119,7 +125,7 @@ namespace CoffeeShopTestDb.Services.Business
                 .FirstOrDefaultAsync(o =>
                     o.ClientRequestId == request.RequestId);
 
-            if (existingOrder != null)
+            if (!preview && existingOrder != null)
             {
                 if (existingOrder.CafeTableId !=
                     table.CafeTableId)
@@ -160,12 +166,17 @@ namespace CoffeeShopTestDb.Services.Business
             var menus = await _context.Menus
                 .AsNoTracking()
                 .Where(m => menuIds.Contains(m.MenuId))
+                .Include(m => m.LinkedRawItem)
                 .Include(m => m.Recipe)
                 .ThenInclude(r => r!.RecipeItems)
                 .ToDictionaryAsync(m => m.MenuId);
 
-            var requirements =
-                new Dictionary<int, Dictionary<int, decimal>>();
+            var selections = lines.SelectMany(l => l.ExtraIds.Append(l.SizeId)).Where(x=>x!=0).Distinct().ToList();
+            var options = selections.Count == 0 ? new Dictionary<int,MenuOption>() : await _context.MenuOptions.AsNoTracking()
+                .Include(o=>o.Parts).ThenInclude(p=>p.RawItem)
+                .Where(o=>o.Enabled && selections.Contains(o.MenuOptionId) && menuIds.Contains(o.MenuId))
+                .ToDictionaryAsync(o=>o.MenuOptionId);
+            var plans = new Dictionary<CustomerCartLine,ChoicePlan>();
 
             decimal totalAmount = 0m;
 
@@ -186,76 +197,90 @@ namespace CoffeeShopTestDb.Services.Business
                         "A selected menu is unavailable.");
                 }
 
-                if (menu.SellingPrice < 0 ||
-                    menu.SellingPrice !=
-                        line.DisplayedUnitPrice)
+                if (menu.SellingPrice <= 0)
                 {
                     throw new OrderReservationException(
                         "A menu price has changed. " +
                         "Please review your cart.");
                 }
 
-                var recipe = menu.Recipe;
-
-                if (recipe == null ||
-                    recipe.YieldQuantity != 1m ||
-                    recipe.RecipeItems.Count == 0)
+                var ingredients = new Dictionary<int, decimal>();
+                if (menu.MenuType == MenuTypes.FinishedProduct ||
+                    menu.MenuType == MenuTypes.PurchasedProduct)
                 {
-                    throw new OrderReservationException(
-                        $"{menu.Name} cannot be ordered.");
+                    if (menu.Recipe != null || menu.LinkedRawItemId is not int linkedId ||
+                        menu.LinkedRawItem is not { IsActive: true, IsFinishedProduct: true } ||
+                        menu.QuantityPerSale is not decimal perSale || perSale <= 0 ||
+                        decimal.Round(perSale, 3) != perSale ||
+                        perSale > UnitConversionService.MaxQuantity / line.Quantity ||
+                        (string.Equals(menu.LinkedRawItem.BaseUnit, "pcs", StringComparison.OrdinalIgnoreCase)
+                         && perSale % 1m != 0))
+                        throw new OrderReservationException("A selected product is unavailable.");
+                    ingredients.Add(linkedId, perSale * line.Quantity);
                 }
-
-                var ingredients =
-                    new Dictionary<int, decimal>();
-
-                foreach (var item in recipe.RecipeItems)
+                else if (menu.MenuType == MenuTypes.MadeToOrder)
                 {
-                    decimal baseQuantity;
+                    var recipe = menu.Recipe;
 
-                    try
-                    {
-                        baseQuantity =
-                            await _unitService.ConvertToBaseAsync(
-                                item.RawItemId,
-                                item.UnitConversionId,
-                                item.Quantity);
-                    }
-                    catch (InvalidOperationException)
+                    if (recipe == null ||
+                        recipe.YieldQuantity != 1m ||
+                        recipe.RecipeItems.Count == 0)
                     {
                         throw new OrderReservationException(
-                            $"{menu.Name} is temporarily unavailable.");
-                    }
-                    catch (OverflowException)
-                    {
-                        throw new OrderReservationException(
-                            "Invalid ingredient quantity.");
+                            $"{menu.Name} cannot be ordered.");
                     }
 
-                    decimal required =
-                        baseQuantity * line.Quantity;
 
-                    if (required <= 0 ||
-                        required >
-                        UnitConversionService.MaxQuantity)
+
+                    foreach (var item in recipe.RecipeItems)
                     {
-                        throw new OrderReservationException(
-                            "Ingredient quantity exceeds the limit.");
+                        decimal baseQuantity;
+
+                        try
+                        {
+                            baseQuantity =
+                                await _unitService.ConvertToBaseAsync(
+                                    item.RawItemId,
+                                    item.UnitConversionId,
+                                    item.Quantity);
+                        }
+                        catch (InvalidOperationException)
+                        {
+                            throw new OrderReservationException(
+                                $"{menu.Name} is temporarily unavailable.");
+                        }
+                        catch (OverflowException)
+                        {
+                            throw new OrderReservationException(
+                                "Invalid ingredient quantity.");
+                        }
+
+                        decimal required =
+                            baseQuantity * line.Quantity;
+
+                        if (required <= 0 ||
+                            required >
+                            UnitConversionService.MaxQuantity)
+                        {
+                            throw new OrderReservationException(
+                                "Ingredient quantity exceeds the limit.");
+                        }
+
+                        if (!ingredients.TryAdd(
+                                item.RawItemId, required))
+                        {
+                            throw new OrderReservationException(
+                                "Invalid recipe configuration.");
+                        }
                     }
 
-                    if (!ingredients.TryAdd(
-                            item.RawItemId, required))
-                    {
-                        throw new OrderReservationException(
-                            "Invalid recipe configuration.");
-                    }
                 }
+                else
+                    throw new OrderReservationException("Unknown menu type.");
 
-                requirements.Add(
-                    line.MenuId,
-                    ingredients);
-
-                totalAmount +=
-                    menu.SellingPrice * line.Quantity;
+                var plan = ChoicePlanner.Apply(menu,line,ingredients,options);
+                plans.Add(line,plan);
+                totalAmount += plan.Price * line.Quantity;
 
                 if (totalAmount > maxAmount)
                 {
@@ -268,8 +293,8 @@ namespace CoffeeShopTestDb.Services.Business
             // 7. LOAD PHYSICAL STOCK AND BATCHES
             // =====================================
 
-            var rawItemIds = requirements.Values
-                .SelectMany(x => x.Keys)
+            var rawItemIds = plans.Values
+                .SelectMany(x => x.Required.Keys)
                 .Distinct()
                 .OrderBy(x => x)
                 .ToList();
@@ -280,99 +305,24 @@ namespace CoffeeShopTestDb.Services.Business
                     rawItemIds.Contains(i.RawItemId))
                 .ToDictionaryAsync(i => i.RawItemId);
 
-            var batches =
-                await _context.SupplierDeliveryItems
-                    .AsNoTracking()
-                    .Where(b =>
-                        rawItemIds.Contains(b.RawItemId))
-                    .Include(b => b.SupplierDelivery)
-                    .Include(b =>
-                        b.OrderIngredientReservations)
-                    .ToListAsync();
-
-            DateTime now = DateTime.Now;
-
-            DateOnly today = DateOnly.FromDateTime(now);
-
-            DateTime expiresAt =
-                now.AddMinutes(reservationMinutes);
-
-            var availableByBatch =
-                new Dictionary<int, decimal>();
-
-            // =====================================
-            // 8. VERIFY INVENTORY CONSISTENCY
-            // =====================================
-
-            foreach (int rawItemId in rawItemIds)
+            var now = DateTime.Now;
+            var expiresAt = now.AddMinutes(reservationMinutes);
+            List<OrderStockBatch> batches;
+            try
             {
-                decimal physicalStock =
-                    inventories.TryGetValue(
-                        rawItemId, out var inventory)
-                    ? inventory.QuantityOnHand
-                    : 0m;
-
-                var rawBatches = batches
-                    .Where(b =>
-                        b.RawItemId == rawItemId)
-                    .ToList();
-
-                decimal batchTotal = rawBatches
-                    .Sum(b => b.QuantityRemaining);
-
-                if (physicalStock < 0 ||
-                    batchTotal != physicalStock)
-                {
-                    throw new OrderReservationException(
-                        "Stock verification failed. " +
-                        "Please contact the cashier.");
-                }
-
-                foreach (var batch in rawBatches)
-                {
-                    var activeReservations =
-                        batch.OrderIngredientReservations
-                        .Where(r =>
-                            r.Status == "Reserved" &&
-                            (r.ExpiresAt == null ||
-                             r.ExpiresAt > now))
-                        .ToList();
-
-                    if (activeReservations.Any(r =>
-                        r.RawItemId != rawItemId ||
-                        r.QuantityReserved <= 0))
-                    {
-                        throw new OrderReservationException(
-                            "Stock reservation verification failed.");
-                    }
-
-                    decimal reserved =
-                        activeReservations.Sum(
-                            r => r.QuantityReserved);
-
-                    if (batch.QuantityRemaining < 0 ||
-                        reserved > batch.QuantityRemaining)
-                    {
-                        throw new OrderReservationException(
-                            "Stock verification failed.");
-                    }
-
-                    // Exclude expired batches
-                    bool isExpired =
-                        batch.ExpiryDate.HasValue &&
-                        batch.ExpiryDate.Value < today;
-
-                    availableByBatch[
-                        batch.SupplierDeliveryItemId] =
-                        isExpired
-                        ? 0m
-                        : batch.QuantityRemaining - reserved;
-                }
+                batches = await OrderStockBatch.LoadAsync(_context, rawItemIds, now);
             }
-
-            // =====================================
-            // 9. CREATE PENDING ORDER
-            // =====================================
+            catch (InvalidOperationException)
+            {
+                throw new OrderReservationException("Stock verification failed. Please contact the cashier.");
+            }
+            var pool = batches.ToLookup(b => b.RawItemId);
+            foreach (var id in rawItemIds)
+            {
+                if (!inventories.TryGetValue(id, out var inventory) ||
+                    inventory.QuantityOnHand != pool[id].Sum(b => b.Remaining))
+                    throw new OrderReservationException("Stock verification failed. Please contact the cashier.");
+            }
 
             var order = new Order
             {
@@ -405,7 +355,8 @@ namespace CoffeeShopTestDb.Services.Business
                 {
                     MenuId = line.MenuId,
                     Quantity = line.Quantity,
-                    UnitPrice = menu.SellingPrice
+                    UnitPrice = plans[line].Price,
+                    OptionSummary = plans[line].Summary
                 };
 
                 order.OrderItems.Add(orderItem);
@@ -415,77 +366,32 @@ namespace CoffeeShopTestDb.Services.Business
                 // =================================
 
                 foreach (var requirement in
-                    requirements[line.MenuId]
+                    plans[line].Required
                         .OrderBy(x => x.Key))
                 {
                     decimal remainingRequired =
                         requirement.Value;
 
-                    var eligibleBatches = batches
-                        .Where(b =>
-                            b.RawItemId == requirement.Key &&
-                            availableByBatch[
-                                b.SupplierDeliveryItemId] > 0)
-
-                        // Earliest expiry first
-                        // No-expiry batches last
-
-                        .OrderBy(b => b.ExpiryDate == null)
-                        .ThenBy(b => b.ExpiryDate)
-                        .ThenBy(b =>
-                            b.SupplierDelivery.DeliveredAt)
-                        .ThenBy(b =>
-                            b.SupplierDeliveryItemId)
-                        .ToList();
-
-                    foreach (var batch in eligibleBatches)
+                    // All order lines share one mutable FEFO pool. Only Free changes here.
+                    foreach (var batch in pool[requirement.Key])
                     {
-                        int batchId =
-                            batch.SupplierDeliveryItemId;
-
-                        decimal available =
-                            availableByBatch[batchId];
-
-                        decimal reserveQuantity =
-                            Math.Min(
-                                remainingRequired,
-                                available);
-
-                        if (reserveQuantity <= 0)
-                            continue;
-
-                        orderItem
-                            .OrderIngredientReservations
-                            .Add(
-                                new OrderIngredientReservation
-                                {
-                                    RawItemId =
-                                        requirement.Key,
-
-                                    SupplierDeliveryItemId =
-                                        batchId,
-
-                                    QuantityReserved =
-                                        reserveQuantity,
-
-                                    Status = "Reserved",
-
-                                    ReservedAt = now,
-
-                                    ExpiresAt = expiresAt
-                                });
-
-                        // Reduce temporary available stock.
-                        // Do not deduct physical stock.
-
-                        availableByBatch[batchId] -=
-                            reserveQuantity;
-
-                        remainingRequired -=
-                            reserveQuantity;
-
-                        if (remainingRequired == 0)
-                            break;
+                        var amount = Math.Min(remainingRequired, batch.Free);
+                        if (amount <= 0) continue;
+                        if (batch.WholePieces && amount % 1m != 0)
+                            throw new OrderReservationException("A product requires whole pieces.");
+                        orderItem.OrderIngredientReservations.Add(new OrderIngredientReservation
+                        {
+                            RawItemId = requirement.Key,
+                            SupplierDeliveryItemId = batch.Key.SupplierId,
+                            FinishedProductBatchId = batch.Key.FinishedId,
+                            QuantityReserved = amount,
+                            Status = "Reserved",
+                            ReservedAt = now,
+                            ExpiresAt = expiresAt
+                        });
+                        batch.Free -= amount;
+                        remainingRequired -= amount;
+                        if (remainingRequired == 0) break;
                     }
 
                     if (remainingRequired > 0)
@@ -501,6 +407,14 @@ namespace CoffeeShopTestDb.Services.Business
             // 12. SAVE ALL RECORDS TOGETHER
             // =====================================
 
+            var saveTime = DateTime.Now;
+            if (saveTime >= expiresAt || saveTime.Date != now.Date)
+                throw new OrderReservationException("Stock check timed out. Please try again.");
+            if (preview)
+            {
+                await transaction.CommitAsync();
+                return new CustomerOrderReceipt { TotalAmount=totalAmount };
+            }
             _context.Orders.Add(order);
 
             await _context.SaveChangesAsync();

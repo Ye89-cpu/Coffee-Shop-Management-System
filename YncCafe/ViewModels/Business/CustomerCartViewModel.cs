@@ -17,6 +17,8 @@ namespace CoffeeShopTestDb.ViewModels.Business
 
         public int Quantity { get; set; }
 
+        public int SizeId { get; set; }
+        public List<int> ExtraIds { get; set; } = new();
         public decimal DisplayedUnitPrice { get; set; }
     }
 

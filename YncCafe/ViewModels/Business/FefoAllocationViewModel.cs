@@ -1,5 +1,4 @@
-﻿
-using Microsoft.AspNetCore.Mvc.Rendering;
+﻿using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace CoffeeShopTestDb.ViewModels.Business
 {
@@ -7,27 +6,51 @@ namespace CoffeeShopTestDb.ViewModels.Business
     {
         public int RawItemId { get; set; }
 
-        public string RawItemName { get; set; } = string.Empty;
+        public string RawItemName { get; set; }
+            = string.Empty;
 
-        public string BaseUnit { get; set; } = string.Empty;
+        public string BaseUnit { get; set; }
+            = string.Empty;
 
         public decimal RequiredQuantity { get; set; }
 
         public decimal AvailableQuantity { get; set; }
 
+        public decimal PhysicalQuantity { get; set; }
+
+        public decimal ReservedQuantity { get; set; }
+
+        public decimal ExpiredQuantity { get; set; }
+
+        public decimal SupplierStock { get; set; }
+
+        public decimal ProductionStock { get; set; }
+
         public bool IsSufficient { get; set; }
 
-        public string Message { get; set; } = string.Empty;
+        public string Message { get; set; }
+            = string.Empty;
 
-        public List<FefoBatchAllocationViewModel> Allocations
+        public List<FefoBatchAllocationViewModel>
+            Allocations
         { get; set; } = new();
     }
 
     public class FefoBatchAllocationViewModel
     {
-        public int SupplierDeliveryItemId { get; set; }
+        // Supplier stock source
+        public int? SupplierDeliveryItemId { get; set; }
 
-        public string BatchNumber { get; set; } = string.Empty;
+        // Production stock source
+        public int? FinishedProductBatchId { get; set; }
+
+        public string StockSource =>
+            FinishedProductBatchId.HasValue
+                ? "Production"
+                : "Supplier";
+
+        public string BatchNumber { get; set; }
+            = string.Empty;
 
         public DateOnly? ExpiryDate { get; set; }
 
@@ -38,6 +61,9 @@ namespace CoffeeShopTestDb.ViewModels.Business
         public decimal AllocatedQuantity { get; set; }
 
         public decimal UnitCost { get; set; }
+
+        public decimal AvailableQuantity =>
+            QuantityBefore - ReservedQuantity;
 
         public decimal QuantityAfter =>
             QuantityBefore - AllocatedQuantity;
@@ -55,6 +81,7 @@ namespace CoffeeShopTestDb.ViewModels.Business
         public List<SelectListItem> RawItemOptions
         { get; set; } = new();
 
-        public FefoAllocationViewModel? Result { get; set; }
+        public FefoAllocationViewModel? Result
+        { get; set; }
     }
 }

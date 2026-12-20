@@ -28,6 +28,8 @@ namespace CoffeeShopTestDb.ViewModels.Business
         [Range(typeof(decimal), "0", "9999999999999999.99")]
         [Display(Name = "Initial Unit Cost")]
         public decimal UnitCost { get; set; }
+        [Display(Name = "Finished Product")]
+        public bool IsFinishedProduct { get; set; }
     }
 
     public class RawItemEditViewModel : RawItemFormViewModel

@@ -1,4 +1,4 @@
-﻿
+using CoffeeShopTestDb.Models.Business;
 using System.Data;
 
 using CoffeeShopTestDb.Data.Business;
@@ -22,9 +22,15 @@ namespace CoffeeShopTestDb.Services.Business
             _inventoryService = inventoryService;
         }
 
-        public async Task<MenuAvailabilityViewModel>
-            EvaluateAsync(
-                IReadOnlyList<MenuOrderLineInput> lines)
+        // Existing customer callers must never opt into draft stock checks.
+        public Task<MenuAvailabilityViewModel> EvaluateAsync(IReadOnlyList<MenuOrderLineInput> lines)
+            => CalculateAsync(lines, false);
+
+        public Task<MenuAvailabilityViewModel> PreviewAsync(IReadOnlyList<MenuOrderLineInput> lines)
+            => CalculateAsync(lines, true);
+
+        private async Task<MenuAvailabilityViewModel> CalculateAsync(
+            IReadOnlyList<MenuOrderLineInput> lines, bool preview)
         {
             // =====================================
             // 1. READ CONSISTENT STOCK SNAPSHOT
@@ -57,10 +63,10 @@ namespace CoffeeShopTestDb.Services.Business
             var stock = inventory.Items
                 .ToDictionary(i => i.RawItemId);
 
-            var result = new MenuAvailabilityViewModel();
+            var result = new MenuAvailabilityViewModel { IsStockPreview = preview };
 
-            // MenuId -> RawItemId -> Quantity per cup
-            var recipePlans =
+            // MenuId -> RawItemId -> Quantity per sale
+            var stockPlans =
                 new Dictionary<int, Dictionary<int, decimal>>();
 
             // =====================================
@@ -74,140 +80,182 @@ namespace CoffeeShopTestDb.Services.Business
                     MenuId = menu.MenuId,
                     Name = menu.Name,
                     SellingPrice = menu.SellingPrice,
+                    MenuType = menu.MenuType,
+                    IsPublished = menu.IsAvailable,
                     AvailableCups = 0
                 };
 
                 result.Menus.Add(row);
 
-                // Admin disabled this menu
-                if (!menu.IsAvailable)
+                bool made = menu.MenuType == MenuTypes.MadeToOrder;
+                if (!preview && (!menu.IsAvailable || menu.SellingPrice <= 0))
                 {
                     row.Status = "Disabled";
                     continue;
                 }
 
-                var recipe = menu.Recipe;
-
-                if (recipe == null ||
-                    recipe.RecipeItems.Count == 0)
+                var requirements = new Dictionary<int, decimal>();
+                if (menu.MenuType == MenuTypes.FinishedProduct ||
+                    menu.MenuType == MenuTypes.PurchasedProduct)
                 {
-                    row.Status = "No Recipe";
-                    continue;
+                    if (menu.Recipe != null || menu.LinkedRawItemId is not int linkedId ||
+                        !stock.TryGetValue(linkedId, out var product) ||
+                        !product.IsFinishedProduct || !product.IsActive)
+                    {
+                        row.Status = "Check linked product";
+                        continue;
+                    }
+                    if (product.HasStockMismatch || product.AvailableStock < 0)
+                    {
+                        row.Status = "Check stock";
+                        continue;
+                    }
+                    if (menu.QuantityPerSale is not decimal perSale || perSale <= 0 ||
+                        perSale > UnitConversionService.MaxQuantity ||
+                        decimal.Round(perSale, 3) != perSale ||
+                        (string.Equals(product.BaseUnit, "pcs", StringComparison.OrdinalIgnoreCase)
+                            && perSale % 1m != 0))
+                    {
+                        row.Status = "Check quantity per sale";
+                        continue;
+                    }
+
+                    // AvailableStock already excludes expired batches and active reservations.
+                    // One item may have both supplier and completed production batches.
+                    requirements.Add(linkedId, perSale);
+                    row.StockDetail = $"{product.AvailableStock:0.###} {product.BaseUnit} available · " +
+                        $"{perSale:0.###} {product.BaseUnit} per sale";
                 }
-
-                // Current system uses one serving recipes
-                if (recipe.YieldQuantity != 1m)
+                else if (made)
                 {
-                    row.Status = "Invalid Recipe Yield";
-                    continue;
-                }
+                    var recipe = menu.Recipe;
 
-                var requirements =
-                    new Dictionary<int, decimal>();
-
-                string? error = null;
-
-                // =====================================
-                // 3. CONVERT RECIPE INGREDIENTS
-                // =====================================
-
-                foreach (var ingredient in recipe.RecipeItems)
-                {
-                    int rawItemId = ingredient.RawItemId;
-
-                    if (!stock.TryGetValue(
-                            rawItemId, out var rawStock) ||
-                        !rawStock.IsActive)
+                    if (recipe == null ||
+                        recipe.RecipeItems.Count == 0)
                     {
-                        error = "Inactive or missing ingredient";
-                        break;
+                        row.Status = "No Recipe";
+                        continue;
                     }
 
-                    if (rawStock.HasStockMismatch)
+                    // Current system uses one serving recipes
+                    if (recipe.YieldQuantity != 1m)
                     {
-                        error = "Check Stock";
-                        break;
+                        row.Status = "Invalid Recipe Yield";
+                        continue;
                     }
 
-                    decimal quantity = ingredient.Quantity;
 
-                    if (quantity <= 0 ||
-                        quantity > UnitConversionService.MaxQuantity ||
-                        decimal.Round(quantity, 3) != quantity)
+                    string? error = null;
+
+                    // =====================================
+                    // 3. CONVERT RECIPE INGREDIENTS
+                    // =====================================
+
+                    foreach (var ingredient in recipe.RecipeItems)
                     {
-                        error = "Invalid Ingredient Quantity";
-                        break;
-                    }
+                        int rawItemId = ingredient.RawItemId;
 
-                    decimal factor = 1m;
-
-                    if (ingredient.UnitConversionId.HasValue)
-                    {
-                        var conversion =
-                            ingredient.UnitConversion;
-
-                        if (conversion == null ||
-                            conversion.RawItemId != rawItemId ||
-                            conversion.ToUnit != rawStock.BaseUnit)
+                        if (!stock.TryGetValue(
+                                rawItemId, out var rawStock) ||
+                            !rawStock.IsActive)
                         {
-                            error = "Invalid Unit Conversion";
+                            error = "Inactive or missing ingredient";
                             break;
                         }
 
-                        string? conversionError =
-                            UnitConversionService.ValidateConversion(
-                                conversion.FromUnit,
-                                conversion.ToUnit,
-                                conversion.Factor);
-
-                        if (conversionError != null)
+                        if (rawStock.HasStockMismatch)
                         {
-                            error = "Invalid Unit Conversion";
+                            error = "Check Stock";
                             break;
                         }
 
-                        factor = conversion.Factor;
+                        decimal quantity = ingredient.Quantity;
+
+                        if (quantity <= 0 ||
+                            quantity > UnitConversionService.MaxQuantity ||
+                            decimal.Round(quantity, 3) != quantity)
+                        {
+                            error = "Invalid Ingredient Quantity";
+                            break;
+                        }
+
+                        decimal factor = 1m;
+
+                        if (ingredient.UnitConversionId.HasValue)
+                        {
+                            var conversion =
+                                ingredient.UnitConversion;
+
+                            if (conversion == null ||
+                                conversion.RawItemId != rawItemId ||
+                                conversion.ToUnit != rawStock.BaseUnit)
+                            {
+                                error = "Invalid Unit Conversion";
+                                break;
+                            }
+
+                            string? conversionError =
+                                UnitConversionService.ValidateConversion(
+                                    conversion.FromUnit,
+                                    conversion.ToUnit,
+                                    conversion.Factor);
+
+                            if (conversionError != null)
+                            {
+                                error = "Invalid Unit Conversion";
+                                break;
+                            }
+
+                            factor = conversion.Factor;
+                        }
+
+                        decimal baseQuantity;
+
+                        try
+                        {
+                            baseQuantity = quantity * factor;
+                        }
+                        catch (OverflowException)
+                        {
+                            error = "Invalid Converted Quantity";
+                            break;
+                        }
+
+                        if (baseQuantity <= 0 ||
+                            baseQuantity >
+                                UnitConversionService.MaxQuantity ||
+                            decimal.Round(baseQuantity, 3)
+                                != baseQuantity)
+                        {
+                            error = "Invalid Converted Quantity";
+                            break;
+                        }
+
+                        // Duplicate ingredients are not allowed
+                        if (!requirements.TryAdd(
+                                rawItemId, baseQuantity))
+                        {
+                            error = "Duplicate Recipe Ingredient";
+                            break;
+                        }
                     }
 
-                    decimal baseQuantity;
-
-                    try
+                    if (error != null)
                     {
-                        baseQuantity = quantity * factor;
-                    }
-                    catch (OverflowException)
-                    {
-                        error = "Invalid Converted Quantity";
-                        break;
+                        row.Status = error;
+                        continue;
                     }
 
-                    if (baseQuantity <= 0 ||
-                        baseQuantity >
-                            UnitConversionService.MaxQuantity ||
-                        decimal.Round(baseQuantity, 3)
-                            != baseQuantity)
-                    {
-                        error = "Invalid Converted Quantity";
-                        break;
-                    }
-
-                    // Duplicate ingredients are not allowed
-                    if (!requirements.TryAdd(
-                            rawItemId, baseQuantity))
-                    {
-                        error = "Duplicate Recipe Ingredient";
-                        break;
-                    }
                 }
-
-                if (error != null)
+                else
                 {
-                    row.Status = error;
+                    row.Status = "Unknown menu type";
                     continue;
                 }
 
+                row.HasPlan = true;
                 // =====================================
-                // 4. FIND MAXIMUM AVAILABLE CUPS
+                // 4. FIND MAXIMUM AVAILABLE SALES
                 // =====================================
 
                 int maxCups = int.MaxValue;
@@ -250,6 +298,8 @@ namespace CoffeeShopTestDb.Services.Business
                 }
 
                 row.AvailableCups = maxCups;
+                if (preview && made)
+                    row.StockDetail = $"{requirements.Count} ingredient(s) per serving";
 
                 row.LimitingIngredient =
                     string.Join(", ", limitingIngredients);
@@ -258,13 +308,13 @@ namespace CoffeeShopTestDb.Services.Business
                     ? "Available"
                     : "Out of Stock";
 
-                recipePlans.Add(
+                stockPlans.Add(
                     menu.MenuId,
                     requirements);
             }
 
             // =====================================
-            // 5. VALIDATE CUSTOMER ORDER QUANTITIES
+            // 5. VALIDATE REQUESTED QUANTITIES
             // =====================================
 
             result.HasSelection =
@@ -327,7 +377,7 @@ namespace CoffeeShopTestDb.Services.Business
                     continue;
                 }
 
-                if (!recipePlans.TryGetValue(
+                if (!stockPlans.TryGetValue(
                         line.MenuId, out var plan))
                 {
                     result.Errors.Add(

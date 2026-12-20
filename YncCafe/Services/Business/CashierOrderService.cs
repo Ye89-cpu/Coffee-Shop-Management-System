@@ -1,4 +1,3 @@
-﻿
 using System.Data;
 using CoffeeShopTestDb.Data.Business;
 using CoffeeShopTestDb.Models.Business;
@@ -80,155 +79,28 @@ namespace CoffeeShopTestDb.Services.Business
                     rawItemIds.Contains(i.RawItemId))
                 .ToDictionaryAsync(i => i.RawItemId);
 
-            var batches = await _context
-                .SupplierDeliveryItems
-                .Where(b =>
-                    rawItemIds.Contains(b.RawItemId))
-                .Include(b =>
-                    b.OrderIngredientReservations)
-                .Include(b => b.SupplierDelivery)
-                .ToListAsync();
-
-            var batchLookup = batches.ToDictionary(
-                b => b.SupplierDeliveryItemId);
-
-            DateTime now = DateTime.Now;
-
-            DateOnly today =
-                DateOnly.FromDateTime(now);
-
-            // =====================================
-            // 3. CHECK RESERVATION EXPIRATION
-            // =====================================
-
-            if (reservations.Any(r =>
-                r.ExpiresAt.HasValue &&
-                r.ExpiresAt.Value <= now))
+            var now = DateTime.Now;
+            var batches = await OrderStockBatch.LoadAsync(_context, rawItemIds, now);
+            var lookup = batches.ToDictionary(b => b.Key);
+            var today = DateOnly.FromDateTime(now);
+            foreach (var id in rawItemIds)
             {
-                throw new InvalidOperationException(
-                    "Order reservation has expired.");
+                if (!inventories.TryGetValue(id, out var inv) ||
+                    inv.QuantityOnHand != batches.Where(b => b.RawItemId == id).Sum(b => b.Remaining))
+                    throw new InvalidOperationException("Inventory and batch stock mismatch.");
             }
-
-            // =====================================
-            // 4. VERIFY INVENTORY CONSISTENCY
-            // =====================================
-
-            foreach (int rawItemId in rawItemIds)
+            foreach (var r in reservations)
             {
-                if (!inventories.TryGetValue(
-                    rawItemId, out var inventory))
-                {
-                    throw new InvalidOperationException(
-                        "Inventory record not found.");
-                }
-
-                var rawBatches = batches
-                    .Where(b =>
-                        b.RawItemId == rawItemId)
-                    .ToList();
-
-                decimal batchTotal = rawBatches
-                    .Sum(b => b.QuantityRemaining);
-
-                if (inventory.QuantityOnHand < 0 ||
-                    inventory.QuantityOnHand != batchTotal)
-                {
-                    throw new InvalidOperationException(
-                        "Inventory and batch stock mismatch.");
-                }
-
-                foreach (var batch in rawBatches)
-                {
-                    var activeReservations =
-                        batch.OrderIngredientReservations
-                        .Where(r =>
-                            r.Status == "Reserved" &&
-                            (r.ExpiresAt == null ||
-                             r.ExpiresAt > now))
-                        .ToList();
-
-                    if (activeReservations.Any(r =>
-                        r.QuantityReserved <= 0 ||
-                        r.RawItemId != batch.RawItemId))
-                    {
-                        throw new InvalidOperationException(
-                            "Invalid batch reservation.");
-                    }
-
-                    decimal totalReserved =
-                        activeReservations.Sum(
-                            r => r.QuantityReserved);
-
-                    if (batch.QuantityRemaining < 0 ||
-                        totalReserved >
-                            batch.QuantityRemaining)
-                    {
-                        throw new InvalidOperationException(
-                            "Batch stock verification failed.");
-                    }
-                }
+                if (r.ExpiresAt <= now)
+                    throw new InvalidOperationException("Order reservation has expired.");
+                if (!lookup.TryGetValue(new(r.SupplierDeliveryItemId, r.FinishedProductBatchId), out var b) ||
+                    b.RawItemId != r.RawItemId || b.ExpiryDate < today)
+                    throw new InvalidOperationException("Reserved batch is invalid or expired. Reject and reorder.");
             }
-
-            // =====================================
-            // 5. VALIDATE RESERVED BATCHES
-            // =====================================
-
-            foreach (var reservation in reservations)
+            // Consume the exact batches held by this order, even if newer stock has arrived.
+            foreach (var reservation in reservations.OrderBy(r => r.RawItemId).ThenBy(r => r.ReservationId))
             {
-                if (!batchLookup.TryGetValue(
-                    reservation.SupplierDeliveryItemId,
-                    out var batch))
-                {
-                    throw new InvalidOperationException(
-                        "Reserved batch not found.");
-                }
-
-                if (batch.RawItemId !=
-                    reservation.RawItemId)
-                {
-                    throw new InvalidOperationException(
-                        "Reserved ingredient mismatch.");
-                }
-
-                if (batch.ExpiryDate.HasValue &&
-                    batch.ExpiryDate.Value < today)
-                {
-                    throw new InvalidOperationException(
-                        "A reserved ingredient batch has expired. " +
-                        "Reject the order and request a new order.");
-                }
-            }
-
-            // =====================================
-            // 6. DEDUCT RESERVED INGREDIENTS
-            // =====================================
-
-            var orderedReservations = reservations
-
-                .OrderBy(r => r.RawItemId)
-
-                .ThenBy(r =>
-                    batchLookup[r.SupplierDeliveryItemId]
-                        .ExpiryDate == null)
-
-                .ThenBy(r =>
-                    batchLookup[r.SupplierDeliveryItemId]
-                        .ExpiryDate)
-
-                .ThenBy(r =>
-                    batchLookup[r.SupplierDeliveryItemId]
-                        .SupplierDelivery.DeliveredAt)
-
-                .ThenBy(r => r.SupplierDeliveryItemId)
-
-                .ThenBy(r => r.ReservationId)
-
-                .ToList();
-
-            foreach (var reservation in orderedReservations)
-            {
-                var batch = batchLookup[
-                    reservation.SupplierDeliveryItemId];
+                var batch = lookup[new(reservation.SupplierDeliveryItemId, reservation.FinishedProductBatchId)];
 
                 var inventory = inventories[
                     reservation.RawItemId];
@@ -236,7 +108,7 @@ namespace CoffeeShopTestDb.Services.Business
                 decimal quantity =
                     reservation.QuantityReserved;
 
-                if (batch.QuantityRemaining < quantity ||
+                if (batch.Remaining < quantity ||
                     inventory.QuantityOnHand < quantity)
                 {
                     throw new InvalidOperationException(
@@ -244,14 +116,14 @@ namespace CoffeeShopTestDb.Services.Business
                 }
 
                 decimal batchBefore =
-                    batch.QuantityRemaining;
+                    batch.Remaining;
 
                 decimal totalBefore =
                     inventory.QuantityOnHand;
 
                 // Deduct actual batch stock
 
-                batch.QuantityRemaining -= quantity;
+                batch.Deduct(quantity);
 
                 // Deduct actual inventory stock
 
@@ -276,7 +148,8 @@ namespace CoffeeShopTestDb.Services.Business
                             reservation.RawItemId,
 
                         SupplierDeliveryItemId =
-                            batch.SupplierDeliveryItemId,
+                            batch.Key.SupplierId,
+                        FinishedProductBatchId = batch.Key.FinishedId,
 
                         OrderId = order.OrderId,
 
@@ -300,7 +173,7 @@ namespace CoffeeShopTestDb.Services.Business
                             batchBefore,
 
                         BatchQuantityAfter =
-                            batch.QuantityRemaining,
+                            batch.Remaining,
 
                         UnitCost = batch.UnitCost,
 
@@ -328,6 +201,8 @@ namespace CoffeeShopTestDb.Services.Business
                     "Order reservation has expired.");
             }
 
+            if (DateTime.Now.Date != now.Date)
+                throw new InvalidOperationException("Business date changed. Refresh and check again.");
             order.Status = Confirmed;
 
             await _context.SaveChangesAsync();
