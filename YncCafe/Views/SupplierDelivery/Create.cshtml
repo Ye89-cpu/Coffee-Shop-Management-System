@@ -128,18 +128,37 @@
                 justify-content-between align-items-center">
 
                 <h5 class="mb-0">Received Raw Items</h5>
-
-                <button type="button"
-                        class="btn btn-primary btn-sm"
-                        id="addItemBtn">
-
-                    + Add Item
-
-                </button>
+                <div class="d-flex gap-2">
+                    <a asp-controller="SupplierDelivery"
+                       asp-action="DownloadExcelTemplate"
+                       class="btn btn-outline-secondary btn-sm">
+                        Download Excel Template
+                    </a>
+                    <button type="button"
+                            class="btn btn-outline-secondary btn-sm"
+                            id="AddExcelBtn"
+                            data-import-url="@Url.Action("ImportExcel", "SupplierDelivery")">
+                        + Add from Excel
+                    </button>
+                    <button type="button"
+                            class="btn btn-primary btn-sm"
+                            id="addItemBtn">
+                        + Add Item
+                    </button>
+                </div>
 
             </div>
 
             <div class="card-body">
+
+                <input type="file"
+                       id="supplierDeliveryExcelInput"
+                       accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                       class="d-none" />
+                <div id="excelImportMessage"
+                     class="alert alert-danger d-none"
+                     style="white-space: pre-line;"
+                     role="alert"></div>
 
                 <div id="itemsContainer">
 
