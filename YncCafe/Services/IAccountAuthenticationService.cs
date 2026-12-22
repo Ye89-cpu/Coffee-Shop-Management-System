@@ -7,7 +7,11 @@ namespace CoffeeShopTestDb.Services
     {
         Task<User?> AuthenticateAsync(
             string email,
-            string password
-        );
+            string password);
+
+        Task<User> RegisterCustomerAsync(
+            string fullName,
+            string email,
+            string password);
     }
 }

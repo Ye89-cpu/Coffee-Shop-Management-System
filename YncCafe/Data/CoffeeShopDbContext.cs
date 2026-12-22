@@ -16,6 +16,12 @@ namespace CoffeeShopTestDb.Data
 
         public DbSet<User> Users { get; set; } = null!;
 
+        public DbSet<CustomerLoyalty> CustomerLoyalties
+        { get; set; }
+
+        public DbSet<PointTransaction> PointTransactions
+        { get; set; }
+
         protected override void OnModelCreating(
             ModelBuilder modelBuilder)
         {

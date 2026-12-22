@@ -90,6 +90,7 @@ builder.Services.AddScoped<PaymentService>();
 builder.Services.AddScoped<RefundService>();
 builder.Services.AddScoped<MenuCostService>();
 builder.Services.AddScoped<MenuPublishValidationService>();
+builder.Services.AddScoped<LoyaltyService>();
 // Phase 12 - Business Analytics
 builder.Services.AddScoped<ReportsService>();
 
@@ -97,7 +98,6 @@ builder.Services.AddHostedService<ReservationExpiryWorker>();
 
 builder.Services.AddScoped<InventoryService>();
 builder.Services.AddScoped<ProductionService>();
-
 
 // =====================================
 // 6. BUILD APPLICATION

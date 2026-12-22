@@ -75,9 +75,11 @@ namespace CoffeeShopTestDb.Controllers
                 return View(model);
             }
 
-            // Only Admin and Cashier allowed
+            // Allow Admin, Cashier and Customer
             if (user.Role.RoleName != "Admin" &&
-                user.Role.RoleName != "Cashier")
+                user.Role.RoleName != "Cashier" &&
+                user.Role.RoleName != "Customer"
+                )
             {
                 ModelState.AddModelError(
                     string.Empty,
@@ -148,6 +150,70 @@ namespace CoffeeShopTestDb.Controllers
             // Redirect based on role
             return RedirectByRole(user.Role.RoleName);
         }
+        // =================================
+        // REGISTER CUSTOMER GET
+        // =================================
+        [HttpGet]
+        [AllowAnonymous]
+        public IActionResult RegisterCustomer()
+        {
+            if (User.Identity?.IsAuthenticated == true)
+            {
+                return RedirectByRole(
+                    User.FindFirst(ClaimTypes.Role)?.Value
+                );
+            }
+
+            return View(new RegisterCustomerRequest());
+        }
+
+        // =================================
+        // REGISTER CUSTOMER POST
+        // =================================
+        [HttpPost]
+        [AllowAnonymous]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> RegisterCustomer(
+            RegisterCustomerRequest request)
+        {
+            if (!ModelState.IsValid)
+            {
+                return View(request);
+            }
+
+            try
+            {
+                await _authService.RegisterCustomerAsync(
+                    request.FullName,
+                    request.Email,
+                    request.Password
+                );
+
+                TempData["SuccessMessage"] =
+                    "Registration successful. Please log in.";
+
+                return RedirectToAction("Login", "Account");
+            }
+            catch (InvalidOperationException ex)
+            {
+                ModelState.AddModelError(
+                    string.Empty,
+                    ex.Message
+                );
+
+                return View(request);
+            }
+            catch (ArgumentException ex)
+            {
+                ModelState.AddModelError(
+                    string.Empty,
+                    ex.Message
+                );
+
+                return View(request);
+            }
+        }
+
 
         // =================================
         // LOGOUT
@@ -195,6 +261,14 @@ namespace CoffeeShopTestDb.Controllers
                 return RedirectToAction(
                     "Index",
                     "Cashier"
+                );
+            }
+
+            if (role == "Customer")
+            {
+                return RedirectToAction(
+                    "Index",
+                    "Customer"
                 );
             }
 

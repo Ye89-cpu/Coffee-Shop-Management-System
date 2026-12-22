@@ -1,0 +1,30 @@
+﻿@{
+    ViewData["Title"] = "Customer Dashboard";
+}
+
+<div class="container mt-4">
+
+    <h2>Welcome to Your Coffee Rewards!</h2>
+
+    <p>
+        Your loyalty account is ready.
+    </p>
+
+    <div class="card mt-3">
+        <div class="card-body">
+            <h5>Coffee Loyalty Program</h5>
+
+            <p>
+                Buy 10 cups of coffee and get
+                1 free cup!
+            </p>
+
+            <a asp-controller="CustomerMenu"
+               asp-action="Index"
+               class="btn btn-primary">
+                Order Coffee
+            </a>
+        </div>
+    </div>
+
+</div>
