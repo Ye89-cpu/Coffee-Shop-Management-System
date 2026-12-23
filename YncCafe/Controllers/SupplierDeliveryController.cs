@@ -33,7 +33,6 @@ namespace CoffeeShopTestDb.Controllers
 
         // GET: SupplierDelivery/Create
         [HttpGet]
-        [Authorize(Roles = "Cashier")]
         public async Task<IActionResult> Create()
         {
             var model = new SupplierDeliveryCreateViewModel();
@@ -45,7 +44,6 @@ namespace CoffeeShopTestDb.Controllers
 
         // POST: SupplierDelivery/Create
         [HttpPost]
-        [Authorize(Roles = "Cashier")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(
             SupplierDeliveryCreateViewModel model)

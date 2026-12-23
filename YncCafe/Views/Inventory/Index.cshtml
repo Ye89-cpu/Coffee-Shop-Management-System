@@ -612,7 +612,7 @@
             Refresh Inventory
         </a>
 
-        @if (User.IsInRole("Cashier"))
+        @if (User.IsInRole("Admin") || User.IsInRole("Cashier"))
         {
             <a asp-controller="SupplierDelivery"
                asp-action="Create"

@@ -15,7 +15,7 @@
             </p>
         </div>
 
-        @if (User.IsInRole("Cashier"))
+        @if (User.IsInRole("Admin") || User.IsInRole("Cashier"))
         {
             <a asp-action="Create"
                class="btn btn-success">
