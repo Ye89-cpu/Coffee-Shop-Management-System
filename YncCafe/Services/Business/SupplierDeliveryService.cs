@@ -1,10 +1,14 @@
-﻿
+﻿using NPOI.SS.UserModel;
+using NPOI.XSSF.UserModel;
+
+using System.Globalization;
 using System.Data;
 
 using CoffeeShopTestDb.Data.Business;
 using CoffeeShopTestDb.Models.Business;
 using CoffeeShopTestDb.ViewModels;
 
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 
 namespace CoffeeShopTestDb.Services.Business
@@ -24,6 +28,295 @@ namespace CoffeeShopTestDb.Services.Business
             _priceChangeService = priceChangeService;
         }
 
+        public async Task<List<SupplierDeliveryItemInputViewModel>>
+            ImportItemsFromExcelAsync(
+                IFormFile file,
+                CancellationToken cancellationToken = default)
+        {
+            if (file == null || file.Length == 0)
+                throw new InvalidOperationException(
+                    "Please select a non-empty Excel file.");
+
+            if (!string.Equals(
+                    Path.GetExtension(file.FileName),
+                    ".xlsx",
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException(
+                    "Upload an Excel workbook in .xlsx format.");
+            }
+
+            if (file.Length > 5 * 1024 * 1024)
+                throw new InvalidOperationException(
+                    "The Excel file must be 5 MB or smaller.");
+
+            await using var stream = file.OpenReadStream();
+            using var workbook = OpenWorkbook(stream);
+
+            var sheet = workbook.NumberOfSheets > 0
+                ? workbook.GetSheetAt(0)
+                : null;
+
+            if (sheet == null || sheet.GetRow(0) == null)
+                throw new InvalidOperationException(
+                    "The Excel file must contain a header row.");
+
+            var headerRow = sheet.GetRow(0);
+            var headers = new Dictionary<string, int>(
+                StringComparer.OrdinalIgnoreCase);
+
+            for (int column = 0; column < headerRow.LastCellNum; column++)
+            {
+                string header = headerRow.GetCell(column)
+                    ?.ToString()?.Trim() ?? string.Empty;
+
+                if (!string.IsNullOrEmpty(header))
+                {
+                    if (headers.ContainsKey(header))
+                        throw new InvalidOperationException(
+                            $"Excel format is invalid. The '{header}' column appears more than once.");
+
+                    headers[header] = column;
+                }
+            }
+
+            string[] requiredHeaders =
+            {
+                "Raw Item",
+                "Batch Number",
+                "Quantity",
+                "Unit Cost",
+                "Expiry Date"
+            };
+
+            var missingHeaders = requiredHeaders
+                .Where(header => !headers.ContainsKey(header))
+                .ToList();
+
+            if (missingHeaders.Count > 0)
+            {
+                throw new InvalidOperationException(
+                    "Excel format is invalid. Required columns: "
+                    + string.Join(", ", requiredHeaders) + ".");
+            }
+
+            var rawItems = await _context.RawItems
+                .Where(item => item.IsActive)
+                .AsNoTracking()
+                .ToListAsync(cancellationToken);
+
+            var importedItems =
+                new List<SupplierDeliveryItemInputViewModel>();
+            var errors = new List<string>();
+            var formatter = new DataFormatter(CultureInfo.InvariantCulture);
+
+            for (int rowIndex = 1; rowIndex <= sheet.LastRowNum; rowIndex++)
+            {
+                var row = sheet.GetRow(rowIndex);
+
+                if (row == null || Enumerable.Range(0, requiredHeaders.Length)
+                    .All(column => string.IsNullOrWhiteSpace(
+                        GetCellText(row, headers[requiredHeaders[column]], formatter))))
+                {
+                    continue;
+                }
+
+                int excelRowNumber = rowIndex + 1;
+                string rawItemName = GetCellText(
+                    row, headers["Raw Item"], formatter);
+                string batchNumber = GetCellText(
+                    row, headers["Batch Number"], formatter);
+                string expiryText = GetCellText(
+                    row, headers["Expiry Date"], formatter);
+
+                var rawItemMatches = rawItems
+                    .Where(item =>
+                        string.Equals(
+                            item.Name.Trim(),
+                            rawItemName,
+                            StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(
+                            $"{item.Name} ({item.BaseUnit})".Trim(),
+                            rawItemName,
+                            StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+
+                if (rawItemMatches.Count != 1)
+                {
+                    errors.Add(rawItemMatches.Count == 0
+                        ? $"Row {excelRowNumber}: raw item '{rawItemName}' was not found or is inactive."
+                        : $"Row {excelRowNumber}: raw item '{rawItemName}' is ambiguous; use its full name and unit.");
+                    continue;
+                }
+
+                if (batchNumber.Length > 100)
+                {
+                    errors.Add(
+                        $"Row {excelRowNumber}: batch number must be 100 characters or fewer.");
+                    continue;
+                }
+
+                if (!TryReadDecimal(
+                        row.GetCell(headers["Quantity"]),
+                        formatter,
+                        out decimal quantity)
+                    || quantity <= 0
+                    || decimal.Round(quantity, 3) != quantity)
+                {
+                    errors.Add(
+                        $"Row {excelRowNumber}: quantity must be greater than zero and have at most 3 decimal places.");
+                    continue;
+                }
+
+                if (!TryReadDecimal(
+                        row.GetCell(headers["Unit Cost"]),
+                        formatter,
+                        out decimal unitCost)
+                    || unitCost < 0
+                    || decimal.Round(unitCost, 2) != unitCost)
+                {
+                    errors.Add(
+                        $"Row {excelRowNumber}: unit cost must be zero or greater and have at most 2 decimal places.");
+                    continue;
+                }
+
+                DateTime? expiryDate = null;
+                if (!string.IsNullOrWhiteSpace(expiryText))
+                {
+                    var expiryCell = row.GetCell(headers["Expiry Date"]);
+                    if (expiryCell != null
+                        && expiryCell.CellType == CellType.Numeric
+                        && DateUtil.IsValidExcelDate(
+                            expiryCell.NumericCellValue))
+                    {
+                        expiryDate = DateUtil.GetJavaDate(
+                            expiryCell.NumericCellValue).Date;
+                    }
+                    else if (DateTime.TryParse(
+                        expiryText,
+                        CultureInfo.InvariantCulture,
+                        DateTimeStyles.None,
+                        out DateTime parsedExpiryDate))
+                    {
+                        expiryDate = parsedExpiryDate.Date;
+                    }
+                    else
+                    {
+                        errors.Add(
+                            $"Row {excelRowNumber}: expiry date must be a valid Excel date or YYYY-MM-DD.");
+                        continue;
+                    }
+                }
+
+                importedItems.Add(new SupplierDeliveryItemInputViewModel
+                {
+                    RawItemId = rawItemMatches[0].RawItemId,
+                    BatchNumber = string.IsNullOrWhiteSpace(batchNumber)
+                        ? null
+                        : batchNumber,
+                    QuantityReceived = quantity,
+                    UnitCost = unitCost,
+                    ExpiryDate = expiryDate
+                });
+            }
+
+            if (errors.Count > 0)
+                throw new InvalidOperationException(
+                    string.Join(Environment.NewLine, errors));
+
+            if (importedItems.Count == 0)
+                throw new InvalidOperationException(
+                    "The Excel file contains no delivery rows.");
+
+            return importedItems;
+        }
+
+        public byte[] CreateExcelTemplate()
+        {
+            using var workbook = new XSSFWorkbook();
+            var sheet = workbook.CreateSheet("Supplier Delivery");
+            var headerRow = sheet.CreateRow(0);
+            string[] headers =
+            {
+                "Raw Item",
+                "Batch Number",
+                "Quantity",
+                "Unit Cost",
+                "Expiry Date"
+            };
+
+            for (int column = 0; column < headers.Length; column++)
+            {
+                headerRow.CreateCell(column).SetCellValue(headers[column]);
+                sheet.SetColumnWidth(column, 20 * 256);
+            }
+
+            sheet.CreateFreezePane(0, 1);
+
+            using var stream = new MemoryStream();
+            workbook.Write(stream);
+            return stream.ToArray();
+        }
+
+        private static string GetCellText(
+            IRow row,
+            int column,
+            DataFormatter formatter)
+        {
+            var cell = row.GetCell(column);
+            return cell == null
+                ? string.Empty
+                : formatter.FormatCellValue(cell).Trim();
+        }
+
+        private static XSSFWorkbook OpenWorkbook(Stream stream)
+        {
+            try
+            {
+                return new XSSFWorkbook(stream);
+            }
+            catch (NPOI.Openxml4Net.Exceptions.NotOfficeXmlFileException)
+            {
+                throw new InvalidOperationException(
+                    "The selected file is not a valid .xlsx workbook.");
+            }
+            catch (NPOI.POIXMLException)
+            {
+                throw new InvalidOperationException(
+                    "The selected file is not a valid .xlsx workbook.");
+            }
+            catch (IOException)
+            {
+                throw new InvalidOperationException(
+                    "The selected file could not be read as an Excel workbook.");
+            }
+        }
+
+        private static bool TryReadDecimal(
+            ICell? cell,
+            DataFormatter formatter,
+            out decimal value)
+        {
+            if (cell?.CellType == CellType.Numeric)
+            {
+                try
+                {
+                    value = Convert.ToDecimal(cell.NumericCellValue);
+                    return true;
+                }
+                catch (OverflowException)
+                {
+                    value = 0;
+                    return false;
+                }
+            }
+
+            return decimal.TryParse(
+                cell == null ? string.Empty : formatter.FormatCellValue(cell),
+                NumberStyles.Number,
+                CultureInfo.InvariantCulture,
+                out value);
+        }
 
         public async Task<int> CreateAsync(
             SupplierDeliveryCreateViewModel model,

@@ -12,6 +12,15 @@ document.addEventListener("DOMContentLoaded", function () {
     const addButton =
         document.getElementById("addItemBtn");
 
+    const excelButton =
+        document.getElementById("AddExcelBtn");
+
+    const excelInput =
+        document.getElementById("supplierDeliveryExcelInput");
+
+    const excelImportMessage =
+        document.getElementById("excelImportMessage");
+
     // Check required HTML elements
     if (!itemsContainer || !template || !addButton) {
         return;
@@ -71,6 +80,104 @@ document.addEventListener("DOMContentLoaded", function () {
         itemsContainer.appendChild(newRow);
 
         updateTotal();
+    }
+
+    function addImportedItem(item) {
+        const rows = getRows();
+
+        if (rows.length === 1) {
+            const row = rows[0];
+            const rawItemSelect = row.querySelector("select");
+            const quantityInput = row.querySelector(".quantity-input");
+            const costInput = row.querySelector(".unit-cost-input");
+            const batchInput = row.querySelector('input[name$=".BatchNumber"]');
+            const expiryInput = row.querySelector('input[name$=".ExpiryDate"]');
+
+            if (
+                (!rawItemSelect || !rawItemSelect.value) &&
+                Number(quantityInput?.value || 0) <= 0 &&
+                Number(costInput?.value || 0) === 0 &&
+                !batchInput?.value &&
+                !expiryInput?.value
+            ) {
+                rows[0].remove();
+            }
+        }
+
+        addItem();
+
+        const row = getRows()[getRows().length - 1];
+        const rawItemSelect = row.querySelector("select");
+        const batchInput = row.querySelector('input[name$=".BatchNumber"]');
+        const quantityInput = row.querySelector(".quantity-input");
+        const costInput = row.querySelector(".unit-cost-input");
+        const expiryInput = row.querySelector('input[name$=".ExpiryDate"]');
+
+        if (rawItemSelect) rawItemSelect.value = String(item.rawItemId);
+        if (batchInput) batchInput.value = item.batchNumber || "";
+        if (quantityInput) quantityInput.value = String(item.quantityReceived);
+        if (costInput) costInput.value = String(item.unitCost);
+        if (expiryInput) {
+            expiryInput.value = item.expiryDate
+                ? String(item.expiryDate).slice(0, 10)
+                : "";
+        }
+    }
+
+    if (excelButton && excelInput && excelImportMessage) {
+        excelButton.addEventListener("click", function () {
+            excelInput.click();
+        });
+
+        excelInput.addEventListener("change", async function () {
+            const file = excelInput.files?.[0];
+            if (!file) return;
+
+            excelImportMessage.classList.add("d-none");
+            excelImportMessage.textContent = "";
+            excelButton.disabled = true;
+
+            try {
+                const form = excelButton.closest("form");
+                const token = form?.querySelector(
+                    'input[name="__RequestVerificationToken"]'
+                )?.value;
+                const formData = new FormData();
+                formData.append("file", file);
+                if (token) {
+                    formData.append("__RequestVerificationToken", token);
+                }
+
+                const response = await fetch(
+                    excelButton.dataset.importUrl,
+                    {
+                        method: "POST",
+                        body: formData
+                    }
+                );
+                const result = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(
+                        Array.isArray(result.errors)
+                            ? result.errors.join("\n")
+                            : "The Excel file could not be imported."
+                    );
+                }
+
+                result.items.forEach(addImportedItem);
+                updateTotal();
+            } catch (error) {
+                excelImportMessage.textContent =
+                    error instanceof Error
+                        ? error.message
+                        : "The Excel file could not be imported.";
+                excelImportMessage.classList.remove("d-none");
+            } finally {
+                excelButton.disabled = false;
+                excelInput.value = "";
+            }
+        });
     }
 
     // Add button

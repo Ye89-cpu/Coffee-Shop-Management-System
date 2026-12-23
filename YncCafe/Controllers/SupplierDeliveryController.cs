@@ -113,6 +113,51 @@ namespace CoffeeShopTestDb.Controllers
             return View(model);
         }
 
+        [HttpPost]
+        [Authorize(Roles = "Cashier")]
+        [ValidateAntiForgeryToken]
+        [RequestSizeLimit(6 * 1024 * 1024)]
+        public async Task<IActionResult> ImportExcel(
+            IFormFile? file,
+            CancellationToken cancellationToken)
+        {
+            if (file == null)
+                return BadRequest(new
+                {
+                    errors = new[] { "Please select an Excel file." }
+                });
+
+            try
+            {
+                var items = await _service.ImportItemsFromExcelAsync(
+                    file,
+                    cancellationToken);
+
+                return Json(new { items });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new
+                {
+                    errors = ex.Message.Split(
+                        Environment.NewLine,
+                        StringSplitOptions.RemoveEmptyEntries)
+                });
+            }
+        }
+
+        [HttpGet]
+        [Authorize(Roles = "Cashier")]
+        public IActionResult DownloadExcelTemplate()
+        {
+            byte[] template = _service.CreateExcelTemplate();
+
+            return File(
+                template,
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                "supplier-delivery-template.xlsx");
+        }
+
         // Load dropdown data
         private async Task LoadDropdownsAsync(
             SupplierDeliveryCreateViewModel model)
