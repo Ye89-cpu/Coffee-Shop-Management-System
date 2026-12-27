@@ -1,0 +1,378 @@
+﻿.yncc-page {
+    --brown: #805338;
+    --dark: #382218;
+    --cream: #f8f5ef;
+    --muted: #817468;
+    min-height: 100vh;
+    background: var(--cream);
+    color: var(--dark);
+    font-family: "DM Sans", "Segoe UI", sans-serif;
+    padding-bottom: 90px;
+}
+
+    .yncc-page * {
+        box-sizing: border-box;
+    }
+
+.yncc-container {
+    width: min(1150px, 90%);
+    margin: auto;
+}
+
+.yncc-page h1,
+.yncc-page h2,
+.yncc-page h3 {
+    font-family: "Playfair Display", Georgia, serif;
+    color: var(--dark);
+}
+
+.yncc-page p {
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 1.85;
+}
+
+/* HERO */
+
+.yncc-hero {
+    margin-top: 85px;
+    min-height: 440px;
+    display: flex;
+    align-items: center;
+    background: linear-gradient( 90deg, rgba(32,18,10,.85), rgba(32,18,10,.3) ), url("../YncCafe/Photo/enjoy-slide7.jpeg");
+    background-size: cover;
+    background-position: center;
+}
+
+    .yncc-hero span {
+        color: #edc78c;
+        letter-spacing: 4px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .yncc-hero h1 {
+        font-size: clamp(45px, 6vw, 75px);
+        margin: 20px 0;
+        color: white;
+        line-height: 1.15;
+    }
+
+        .yncc-hero h1 em {
+            color: #edc78c;
+        }
+
+    .yncc-hero p {
+        max-width: 500px;
+        color: #f0e1d4;
+        font-size: 18px;
+    }
+
+/* MAIN CONTENT */
+
+.yncc-grid {
+    display: grid;
+    grid-template-columns: .85fr 1.3fr;
+    gap: 55px;
+    padding: 85px 0;
+    align-items: start;
+}
+
+.yncc-label {
+    color: #a06b40;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 3px;
+}
+
+.yncc-information h2 {
+    font-size: 42px;
+    line-height: 1.25;
+    margin: 18px 0;
+}
+
+.yncc-info-item {
+    display: flex;
+    gap: 18px;
+    padding: 22px 0;
+    border-bottom: 1px solid #e7dbcd;
+}
+
+.yncc-icon {
+    width: 50px;
+    height: 50px;
+    border-radius: 15px;
+    background: #efdfcb;
+    color: var(--brown);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    font-size: 21px;
+}
+
+.yncc-info-item h3 {
+    font-size: 20px;
+    margin: 0 0 7px;
+}
+
+.yncc-info-item p {
+    margin: 0;
+    font-size: 14px;
+}
+
+.yncc-photo {
+    width: 100%;
+    height: 280px;
+    object-fit: cover;
+    border-radius: 24px;
+    margin-top: 35px;
+}
+
+/* CONTACT FORM */
+
+.yncc-form-card {
+    background: white;
+    border: 1px solid #e9dfd3;
+    border-radius: 30px;
+    padding: 42px;
+    box-shadow: 0 15px 45px rgba(60, 36, 20, .07);
+}
+
+.yncc-form-title {
+    margin-bottom: 30px;
+}
+
+    .yncc-form-title h2 {
+        font-size: 35px;
+        margin: 12px 0;
+    }
+
+.yncc-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+}
+
+.yncc-field {
+    margin-bottom: 23px;
+    min-width: 0;
+}
+
+    .yncc-field label {
+        display: block;
+        font-size: 14px;
+        font-weight: 600;
+        margin-bottom: 10px;
+    }
+
+    .yncc-field input,
+    .yncc-field select,
+    .yncc-field textarea {
+        background: #fdfbf8;
+        border: 1px solid #e3d7ca;
+        color: #43291c;
+        border-radius: 14px;
+        padding: 15px 17px;
+        width: 100%;
+        font-family: inherit;
+        font-size: 15px;
+        transition: .25s;
+    }
+
+    .yncc-field textarea {
+        min-height: 170px;
+        resize: vertical;
+        line-height: 1.7;
+    }
+
+        .yncc-field input:focus,
+        .yncc-field select:focus,
+        .yncc-field textarea:focus {
+            border-color: #a56d43;
+            outline: none;
+            box-shadow: 0 0 0 4px #80533813;
+            background: white;
+        }
+
+    .yncc-field input[readonly] {
+        background: #f2ede7;
+        color: #796957;
+    }
+
+    .yncc-field .text-danger {
+        display: block;
+        font-size: 12px;
+        margin-top: 6px;
+    }
+
+.yncc-counter {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 8px;
+}
+
+    .yncc-counter small {
+        color: #9a8979;
+    }
+
+.yncc-privacy {
+    font-size: 13px !important;
+    margin-bottom: 20px;
+}
+
+    .yncc-privacy i {
+        margin-right: 6px;
+    }
+
+.yncc-send {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 13px;
+    width: 100%;
+    border: none;
+    padding: 18px;
+    border-radius: 15px;
+    background: #805338;
+    color: white;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 16px;
+    transition: .25s;
+}
+
+    .yncc-send:hover {
+        background: #40271a;
+        transform: translateY(-2px);
+    }
+
+    .yncc-send:disabled {
+        opacity: .6;
+        cursor: not-allowed;
+    }
+
+.yncc-success,
+.yncc-member {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    border-radius: 14px;
+    padding: 17px;
+    margin-bottom: 22px;
+    font-size: 14px;
+}
+
+.yncc-success {
+    color: #246143;
+    background: #e1f3e8;
+    border: 1px solid #c4e5d0;
+}
+
+.yncc-member {
+    background: #f7eddd;
+    color: #805338;
+}
+
+/* FAQ */
+
+.yncc-faq {
+    max-width: 850px;
+    margin: 0 auto;
+    text-align: center;
+}
+
+    .yncc-faq h2 {
+        font-size: 40px;
+        margin: 18px 0 35px;
+    }
+
+    .yncc-faq details {
+        background: white;
+        text-align: left;
+        padding: 23px 26px;
+        border-radius: 17px;
+        border: 1px solid #e8dfd5;
+        margin-bottom: 15px;
+    }
+
+    .yncc-faq summary {
+        cursor: pointer;
+        font-size: 16px;
+        font-weight: 600;
+        color: #49301f;
+    }
+
+    .yncc-faq details[open] {
+        border-color: #c69b73;
+    }
+
+    .yncc-faq details p {
+        margin: 18px 0 0;
+    }
+
+/* RESPONSIVE */
+
+@media (max-width: 950px) {
+
+    .yncc-grid {
+        grid-template-columns: 1fr;
+        gap: 35px;
+    }
+
+    .yncc-information {
+        order: 2;
+    }
+
+    .yncc-form-card {
+        order: 1;
+    }
+}
+
+@media (max-width: 600px) {
+
+    .yncc-hero {
+        margin-top: 75px;
+        min-height: 370px;
+    }
+
+        .yncc-hero h1 {
+            font-size: 43px;
+        }
+
+        .yncc-hero p {
+            font-size: 15px;
+        }
+
+    .yncc-grid {
+        padding: 50px 0;
+    }
+
+    .yncc-row {
+        grid-template-columns: 1fr;
+        gap: 0;
+    }
+
+    .yncc-form-card {
+        padding: 25px 20px;
+        border-radius: 22px;
+    }
+
+    .yncc-form-title h2 {
+        font-size: 28px;
+    }
+
+    .yncc-information h2,
+    .yncc-faq h2 {
+        font-size: 31px;
+    }
+
+    .yncc-field input,
+    .yncc-field textarea,
+    .yncc-field select {
+        font-size: 16px;
+    }
+
+    .yncc-faq details {
+        padding: 20px;
+    }
+}

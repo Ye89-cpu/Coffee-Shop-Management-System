@@ -1,0 +1,308 @@
+﻿@using CoffeeShopTestDb.ViewModels.Blog
+
+@model CoffeeShopTestDb.ViewModels.Blog.BlogEditor
+
+
+@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    ViewData["Title"] = Model.BlogPostId == 0
+        ? "Create Article"
+        : "Edit Article";
+}
+
+<div class="container py-4">
+
+    <div class="mb-4">
+
+        <a asp-action="Index"
+           class="text-decoration-none">
+
+            ← Back to Blog Management
+
+        </a>
+
+        <h2 class="mt-3">@ViewData["Title"]</h2>
+
+        <p class="text-muted">
+            Share a story from YNC Cafe.
+        </p>
+
+    </div>
+
+    <form asp-action="Save"
+          method="post"
+          enctype="multipart/form-data">
+
+        <input asp-for="BlogPostId" type="hidden" />
+
+        <div asp-validation-summary="All"
+             class="text-danger mb-3"></div>
+
+        <div class="row g-4">
+
+            <div class="col-lg-8">
+
+                <div class="card border-0 shadow-sm p-4">
+
+                    <label asp-for="Title"
+                           class="form-label fw-bold">
+                        Article Title
+                    </label>
+
+                    <input asp-for="Title"
+                           class="form-control mb-4"
+                           placeholder="The Journey from Bean to Cup"
+                           maxlength="200"
+                           required />
+
+                    <label asp-for="Category"
+                           class="form-label fw-bold">
+                        Category
+                    </label>
+
+                    <select asp-for="Category"
+                            class="form-select mb-4"
+                            required>
+
+                        <option value="">
+                            Select Category
+                        </option>
+
+                        @foreach (var category in BlogEditor.Categories)
+                        {
+                            <option value="@category">
+                                @category
+                            </option>
+                        }
+
+                    </select>
+
+                    <label asp-for="Summary"
+                           class="form-label fw-bold">
+                        Short Description
+                    </label>
+
+                    <textarea asp-for="Summary"
+                              class="form-control"
+                              rows="4"
+                              maxlength="500"
+                              minlength="20"
+                              placeholder="Write a short introduction..."
+                              required></textarea>
+
+                    <small class="text-muted mb-4"
+                           id="summaryCounter"></small>
+
+                    <label asp-for="Content"
+                           class="form-label fw-bold">
+                        Article Content
+                    </label>
+
+                    <textarea asp-for="Content"
+                              class="form-control"
+                              rows="18"
+                              minlength="50"
+                              maxlength="50000"
+                              placeholder="Start writing your story..."
+                              required></textarea>
+
+                    <small class="text-muted mt-2"
+                           id="contentCounter"></small>
+
+                </div>
+
+            </div>
+
+            <div class="col-lg-4">
+
+                <div class="card border-0 shadow-sm p-4 mb-4">
+
+                    <h5>Cover Image</h5>
+
+                    <div class="bg-light rounded-3
+                        text-center p-2 my-3">
+
+                        <img id="coverPreview"
+                             src="@(Model.HasImage
+                                ? Url.Action("Cover",
+                                    "BlogAdmin",
+                                    new { id = Model.BlogPostId })
+                            : null)"
+                             hidden="@(!Model.HasImage)"
+                             alt="Cover preview"
+                             style="width:100%;height:210px;
+                        object-fit:cover;border-radius:12px;" />
+
+                        <p id="imagePlaceholder"
+                           hidden="@Model.HasImage"
+                           class="text-muted py-5 mb-0">
+
+                            Upload a cover image
+
+                        </p>
+
+                    </div>
+
+                    <input asp-for="CoverImage"
+                           type="file"
+                           accept="image/jpeg,image/png"
+                           class="form-control" />
+
+                    <small class="text-muted mt-2">
+                        JPG or PNG · Maximum 5 MB
+                    </small>
+
+                    @if (Model.HasImage)
+                    {
+                        <div class="form-check mt-3">
+
+                            <input asp-for="RemoveImage"
+                                   class="form-check-input" />
+
+                            <label asp-for="RemoveImage"
+                                   class="form-check-label">
+
+                                Remove current image
+
+                            </label>
+
+                        </div>
+                    }
+
+                </div>
+
+                <div class="card border-0 shadow-sm p-4">
+
+                    <h5>Publishing</h5>
+
+                    <p class="text-muted small">
+                        Draft articles are only visible to administrators.
+                    </p>
+
+                    <button type="submit"
+                            name="command"
+                            value="Publish"
+                            class="btn btn-success py-3 mb-3">
+
+                        Publish Article
+
+                    </button>
+
+                    <button type="submit"
+                            name="command"
+                            value="Draft"
+                            class="btn btn-outline-dark py-3 mb-3">
+
+                        Save as Draft
+
+                    </button>
+
+                    <a asp-action="Index"
+                       class="btn btn-light">
+
+                        Cancel
+
+                    </a>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </form>
+
+</div>
+
+@section Scripts {
+
+    <script>
+
+        const blogCover = document.getElementById("CoverImage");
+        const preview = document.getElementById("coverPreview");
+        const placeholder = document.getElementById("imagePlaceholder");
+        const removeImage = document.getElementById("RemoveImage");
+
+        const originalImage = preview.getAttribute("src");
+
+        let previewUrl = null;
+
+        function resetPreview() {
+
+            if (previewUrl) {
+                URL.revokeObjectURL(previewUrl);
+                previewUrl = null;
+            }
+
+            if (originalImage && !removeImage?.checked) {
+
+                preview.src = originalImage;
+                preview.hidden = false;
+                placeholder.hidden = true;
+
+            } else {
+
+                preview.removeAttribute("src");
+                preview.hidden = true;
+                placeholder.hidden = false;
+            }
+        }
+
+        blogCover.addEventListener("change", function () {
+
+            const file = this.files[0];
+
+            if (!file) {
+                resetPreview();
+                return;
+            }
+
+            if (!["image/jpeg", "image/png"].includes(file.type)
+                || file.size > 5 * 1024 * 1024) {
+
+                alert("Choose a JPG or PNG up to 5 MB.");
+                this.value = "";
+                resetPreview();
+                return;
+            }
+
+            if (removeImage) {
+                removeImage.checked = false;
+            }
+
+            resetPreview();
+
+            previewUrl = URL.createObjectURL(file);
+
+            preview.src = previewUrl;
+            preview.hidden = false;
+            placeholder.hidden = true;
+        });
+
+        removeImage?.addEventListener("change", () => {
+
+            blogCover.value = "";
+
+            resetPreview();
+        });
+
+        const summary = document.getElementById("Summary");
+        const content = document.getElementById("Content");
+
+        function updateCounters() {
+
+            document.getElementById("summaryCounter")
+                .textContent = `${summary.value.length} / 500 characters`;
+
+            document.getElementById("contentCounter")
+                .textContent = `${content.value.length} / 50000 characters`;
+        }
+
+        summary.addEventListener("input", updateCounters);
+        content.addEventListener("input", updateCounters);
+
+        updateCounters();
+
+    </script>
+}

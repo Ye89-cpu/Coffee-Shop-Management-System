@@ -1,0 +1,778 @@
+﻿/* =========================================
+   YNC CAFE CUSTOMER AUTHENTICATION
+   ========================================= */
+
+.ca-dialog {
+    --ca-brown: #80543b;
+    --ca-dark: #35241c;
+    --ca-gold: #c69b6d;
+    --ca-cream: #fff9f2;
+    --ca-green: #326b50;
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    width: min(460px, 94vw);
+    max-width: 94vw;
+    max-height: 92dvh;
+    padding: 0;
+    border: none;
+    border-radius: 26px;
+    background: #fffdf9;
+    color: var(--ca-dark);
+    box-shadow: 0 30px 100px rgba(35, 20, 10, 0.3);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    font-family: "Segoe UI", sans-serif;
+}
+
+    .ca-dialog *,
+    .ca-account-area * {
+        box-sizing: border-box;
+        text-transform: none;
+        letter-spacing: normal;
+    }
+
+    .ca-dialog [hidden],
+    .ca-account-area [hidden] {
+        display: none !important;
+    }
+
+    .ca-dialog::backdrop {
+        background: rgba(32, 21, 15, 0.58);
+        backdrop-filter: blur(7px);
+    }
+
+    .ca-dialog[open] {
+        animation: caPopup 0.28s ease;
+    }
+
+@keyframes caPopup {
+    from {
+        opacity: 0;
+        transform: translateY(18px) scale(0.97);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.ca-wrapper {
+    position: relative;
+    padding: 34px;
+}
+
+/* CLOSE BUTTON */
+
+.ca-dialog .ca-close {
+    position: absolute;
+    top: 18px;
+    right: 18px;
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border: none;
+    border-radius: 50%;
+    background: #f4ede5;
+    color: #654632;
+    font-size: 17px;
+    cursor: pointer;
+    transition: 0.25s;
+}
+
+    .ca-dialog .ca-close:hover {
+        background: #e9d8c7;
+        transform: rotate(90deg);
+    }
+
+/* BRAND */
+
+.ca-brand {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 22px;
+}
+
+    .ca-brand .ca-logo {
+        width: 62px;
+        height: 62px;
+        display: grid;
+        place-items: center;
+        border-radius: 20px;
+        background: linear-gradient( 135deg, #945f40, #4b3022 );
+        color: white;
+        font-size: 28px;
+        box-shadow: 0 8px 20px rgba(106, 65, 36, 0.2);
+    }
+
+    .ca-brand span {
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 4px;
+        color: #80543b;
+    }
+
+/* TABS */
+
+.ca-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+    background: #f2ebe3;
+    padding: 5px;
+    border-radius: 14px;
+    margin-bottom: 24px;
+}
+
+.ca-dialog .ca-tab {
+    border: none;
+    background: transparent;
+    min-height: 43px;
+    border-radius: 11px;
+    color: #806d5c;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.25s;
+}
+
+    .ca-dialog .ca-tab.active {
+        background: white;
+        color: #543523;
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.07);
+    }
+
+/* HEADING */
+
+.ca-heading {
+    text-align: center;
+    margin-bottom: 24px;
+}
+
+    .ca-heading h2 {
+        font-family: Georgia, serif;
+        font-size: 29px;
+        font-weight: 700;
+        color: #35241c;
+        margin: 0 0 8px;
+        line-height: 1.2;
+    }
+
+    .ca-heading p {
+        font-size: 14px;
+        line-height: 1.6;
+        color: #86786d;
+        margin: 0;
+    }
+
+/* FORM */
+
+.ca-dialog form {
+    display: block;
+    width: 100%;
+    padding: 0;
+    margin: 0;
+    background: transparent;
+}
+
+.ca-field {
+    width: 100%;
+    min-width: 0;
+    margin-bottom: 17px;
+}
+
+    .ca-field > label {
+        display: block;
+        margin-bottom: 7px;
+        font-size: 14px;
+        font-weight: 600;
+        color: #49372a;
+    }
+
+.ca-input {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 50px;
+    padding: 0 14px;
+    background: white;
+    border: 1px solid #e4d9cd;
+    border-radius: 13px;
+    transition: 0.2s;
+}
+
+    .ca-input:focus-within {
+        border-color: #ae7851;
+        box-shadow: 0 0 0 4px rgba(174, 120, 81, 0.12);
+    }
+
+    .ca-input > i {
+        color: #a48a75;
+        font-size: 15px;
+    }
+
+.ca-dialog .ca-input input,
+.ca-dialog .ca-input select {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    height: 48px;
+    padding: 0;
+    margin: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    box-shadow: none;
+    font-size: 15px;
+    color: #35241c;
+}
+
+.ca-input input::placeholder {
+    color: #ac9e93;
+}
+
+.ca-row {
+    display: grid;
+    grid-template-columns: 0.7fr 1.3fr;
+    gap: 14px;
+}
+
+.ca-dialog .ca-eye {
+    background: transparent;
+    border: none;
+    color: #997d67;
+    cursor: pointer;
+    padding: 5px;
+    font-size: 15px;
+}
+
+/* PROFILE PHOTO */
+
+.ca-photo-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+    margin-bottom: 22px;
+}
+
+.ca-avatar {
+    position: relative;
+    width: 92px;
+    height: 92px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: linear-gradient( 145deg, #f5e5d2, #ead0b4 );
+    color: #936d4d;
+    font-size: 34px;
+    border: 3px solid white;
+    box-shadow: 0 0 0 2px #ddc3a8;
+    cursor: pointer;
+}
+
+    .ca-avatar img {
+        width: 100%;
+        height: 100%;
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        object-fit: cover;
+    }
+
+.ca-camera {
+    position: absolute;
+    bottom: -2px;
+    right: -2px;
+    width: 30px;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    background: #80543b;
+    color: white;
+    font-size: 13px;
+    border-radius: 50%;
+    border: 2px solid white;
+}
+
+.ca-upload-text {
+    font-size: 14px;
+    font-weight: 600;
+    color: #80543b;
+    cursor: pointer;
+}
+
+.ca-photo-section small {
+    color: #928376;
+    font-size: 12px;
+}
+
+/* PASSWORD RULES */
+
+.ca-password-rules {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    padding: 13px;
+    margin-top: -6px;
+    margin-bottom: 18px;
+    border-radius: 12px;
+    background: #f8f3ed;
+    color: #8b7968;
+    font-size: 12px;
+}
+
+    .ca-password-rules .valid {
+        color: #24734d;
+        font-weight: 600;
+    }
+
+#caPasswordMatch {
+    display: block;
+    font-size: 12px;
+    margin-top: 6px;
+}
+
+/* REMEMBER ME */
+
+.ca-remember {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 20px;
+    color: #69594d;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.ca-dialog .ca-remember input {
+    accent-color: #80543b;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+}
+
+/* REWARD CARD */
+
+.ca-reward {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px;
+    margin-bottom: 20px;
+    background: linear-gradient( 135deg, #fff3dd, #f9e8d5 );
+    border: 1px solid #edd7b7;
+    border-radius: 16px;
+    color: #80543b;
+}
+
+    .ca-reward > i {
+        font-size: 24px;
+        color: #ad7639;
+    }
+
+    .ca-reward strong {
+        font-size: 14px;
+    }
+
+    .ca-reward p {
+        font-size: 13px;
+        margin: 4px 0 0;
+        line-height: 1.5;
+    }
+
+/* SUBMIT BUTTON */
+
+.ca-dialog .ca-submit {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 52px;
+    border: none;
+    border-radius: 14px;
+    background: linear-gradient( 120deg, #8b5d40, #5d3925 );
+    color: white;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.25s;
+}
+
+    .ca-dialog .ca-submit:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px rgba(91, 56, 36, 0.24);
+    }
+
+    .ca-dialog .ca-submit:disabled {
+        opacity: 0.6;
+        cursor: wait;
+        transform: none;
+    }
+
+/* BOTTOM SWITCH */
+
+.ca-switch {
+    margin: 20px 0 0;
+    text-align: center;
+    color: #79695e;
+    font-size: 14px;
+}
+
+.ca-dialog .ca-switch button {
+    background: transparent;
+    border: none;
+    color: #80543b;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.ca-switch button:hover {
+    text-decoration: underline;
+}
+
+/* ALERT */
+
+.ca-message {
+    padding: 14px;
+    border-radius: 12px;
+    margin-bottom: 18px;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+    .ca-message.error {
+        background: #fff0ed;
+        color: #a52e25;
+        border: 1px solid #f4c8bf;
+    }
+
+    .ca-message.success {
+        background: #e7f5eb;
+        color: #246640;
+        border: 1px solid #c3e2cd;
+    }
+
+/* NAVIGATION ACCOUNT */
+
+.ca-account-area {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 10px 16px;
+    background: #fffaf4;
+    border-bottom: 1px solid #eee0d3;
+}
+
+    .ca-account-area .ca-signin-btn,
+    .ca-account-area .ca-register-btn,
+    .ca-account-area .ca-logout-btn {
+        padding: 10px 20px;
+        border-radius: 30px;
+        border: none;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: 0.2s;
+    }
+
+    .ca-account-area .ca-signin-btn {
+        background: #80543b;
+        color: white;
+    }
+
+    .ca-account-area .ca-register-btn {
+        background: #f1e4d6;
+        color: #68442e;
+    }
+
+    .ca-account-area .ca-logout-btn {
+        background: #f9e8e4;
+        color: #a33f34;
+    }
+
+.ca-customer-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.ca-mini-avatar {
+    width: 42px;
+    height: 42px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: #80543b;
+    color: white;
+    font-size: 18px;
+    font-weight: 700;
+    overflow: hidden;
+}
+
+    .ca-mini-avatar img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+.ca-customer-name {
+    font-size: 15px;
+    font-weight: 600;
+    color: #523522;
+}
+
+.ca-account-area form {
+    margin: 0;
+}
+
+/* MOBILE RESPONSIVE */
+
+@media (max-width: 576px) {
+
+    .ca-wrapper {
+        padding: 26px 20px;
+    }
+
+    .ca-dialog {
+        width: 94vw;
+        max-height: 93dvh;
+        border-radius: 22px;
+    }
+
+    .ca-heading h2 {
+        font-size: 25px;
+    }
+
+    .ca-dialog .ca-input input,
+    .ca-dialog .ca-input select {
+        font-size: 16px;
+    }
+
+    .ca-password-rules {
+        grid-template-columns: 1fr;
+    }
+
+    .ca-account-area {
+        gap: 8px;
+    }
+
+        .ca-account-area .ca-signin-btn,
+        .ca-account-area .ca-register-btn {
+            padding: 10px 16px;
+        }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .ca-dialog[open] {
+        animation: none;
+    }
+}
+/* =======================================
+   CUSTOMER HEADER NAVIGATION FIX
+   ======================================= */
+
+#header .container .customer-nav-icons {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 15px !important;
+    width: auto !important;
+    min-width: 0 !important;
+    position: relative !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+}
+
+#header .ca-account-area {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: auto !important;
+    height: auto !important;
+}
+
+#header #caGuestArea:not([hidden]) {
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+}
+
+#header #caCustomerArea:not([hidden]) {
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+}
+
+#header .ca-account-area [hidden] {
+    display: none !important;
+}
+
+/* SIGN IN BUTTON */
+
+#header .ca-signin-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    padding: 11px 20px !important;
+    background: transparent !important;
+    border: 1.5px solid #80543b !important;
+    border-radius: 30px !important;
+    color: #80543b !important;
+    font-family: "Segoe UI", sans-serif !important;
+    font-size: 14px !important;
+    font-weight: 600 !important;
+    white-space: nowrap !important;
+    cursor: pointer !important;
+    transition: all 0.25s ease !important;
+}
+
+    #header .ca-signin-btn:hover {
+        background: #f3e6d9 !important;
+        transform: translateY(-2px);
+    }
+
+    #header .ca-signin-btn i {
+        color: inherit !important;
+        font-size: 14px !important;
+        background: transparent !important;
+        padding: 0 !important;
+    }
+
+/* REGISTER BUTTON */
+
+#header .ca-register-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 12px 24px !important;
+    background: linear-gradient( 135deg, #936345, #583522 ) !important;
+    border: none !important;
+    border-radius: 30px !important;
+    color: white !important;
+    font-family: "Segoe UI", sans-serif !important;
+    font-size: 14px !important;
+    font-weight: 600 !important;
+    white-space: nowrap !important;
+    cursor: pointer !important;
+    box-shadow: 0 4px 12px rgba(100, 62, 38, 0.15);
+    transition: all 0.25s ease !important;
+}
+
+    #header .ca-register-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 7px 18px rgba(100, 62, 38, 0.28);
+    }
+
+/* CUSTOMER PROFILE */
+
+#header .ca-mini-avatar {
+    display: grid !important;
+    place-items: center !important;
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    background: #80543b !important;
+    border-radius: 50% !important;
+    border: 2px solid #e5c8a9 !important;
+    color: white !important;
+    font-size: 18px !important;
+    font-weight: 700 !important;
+    overflow: hidden !important;
+}
+
+    #header .ca-mini-avatar img {
+        width: 100% !important;
+        height: 100% !important;
+        object-fit: cover !important;
+        border-radius: 50% !important;
+    }
+
+#header .ca-customer-details {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+    #header .ca-customer-details small {
+        font-size: 11px;
+        color: #99806b;
+    }
+
+#header .ca-customer-name {
+    font-size: 14px;
+    font-weight: 700;
+    color: #4a3021;
+    max-width: 140px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+#header .ca-logout-btn {
+    display: grid !important;
+    place-items: center !important;
+    width: 38px !important;
+    height: 38px !important;
+    border: none !important;
+    border-radius: 50% !important;
+    background: #f9e9e5 !important;
+    color: #a54835 !important;
+    padding: 0 !important;
+    cursor: pointer !important;
+}
+
+    #header .ca-logout-btn i {
+        background: transparent !important;
+        color: inherit !important;
+        padding: 0 !important;
+        font-size: 15px !important;
+    }
+
+/* MOBILE RESPONSIVE */
+
+@media (max-width: 768px) {
+
+    #header .ca-signin-btn,
+    #header .ca-register-btn {
+        padding: 9px 13px !important;
+        font-size: 13px !important;
+    }
+
+    #header #caGuestArea:not([hidden]) {
+        gap: 7px !important;
+    }
+
+    #header .ca-signin-btn i {
+        display: none !important;
+    }
+
+    #header .customer-nav-icons {
+        gap: 10px !important;
+    }
+
+    #header .ca-customer-details {
+        display: none !important;
+    }
+
+    #header .ca-mini-avatar {
+        width: 38px !important;
+        height: 38px !important;
+        min-width: 38px !important;
+    }
+}

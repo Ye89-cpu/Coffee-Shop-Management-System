@@ -1,0 +1,646 @@
+﻿@using CoffeeShopTestDb.ViewModels.Blog
+
+@model CoffeeShopTestDb.ViewModels.Blog.PostList
+
+@{
+    Layout = "~/Views/Shared/_CustomerLayout.cshtml";
+
+    ViewData["Title"] = "Our Blog";
+
+    // =====================================
+    // SAFE MODEL INITIALIZATION
+    // =====================================
+
+    var blog = Model ?? new PostList();
+
+    var posts = blog.Posts ?? new List<PostCard>();
+
+    var currentPage = Math.Max(1, blog.CurrentPage);
+
+    var totalPages = Math.Max(1, blog.TotalPages);
+
+    var selectedCategory = blog.Category ?? "";
+
+    var searchText = blog.Search ?? "";
+
+    // =====================================
+    // FEATURED ARTICLE
+    // =====================================
+
+    PostCard? featured = null;
+
+    if (currentPage == 1 &&
+        string.IsNullOrWhiteSpace(searchText) &&
+        string.IsNullOrWhiteSpace(selectedCategory) &&
+        posts.Count > 0)
+    {
+        featured = posts.FirstOrDefault();
+    }
+
+    // =====================================
+    // REMAINING ARTICLES
+    // =====================================
+
+    var remainingPosts = posts
+        .Where(x =>
+            featured == null ||
+            x.BlogPostId != featured.BlogPostId)
+        .ToList();
+}
+
+@section Styles {
+
+    <link rel="stylesheet"
+          href="~/css/ync-blog.css"
+          asp-append-version="true" />
+
+    <style>
+
+        .yb-page {
+            min-height: 100vh;
+            background: #f8f5ef;
+        }
+
+        .yb-heading {
+            text-align: center;
+        }
+
+        .yb-empty {
+            background: white;
+            padding: 70px 25px;
+            text-align: center;
+            border: 1px solid #e9dfd5;
+            border-radius: 26px;
+            box-shadow: 0 10px 35px #43291b08;
+        }
+
+        .yb-empty-icon {
+            width: 100px;
+            height: 100px;
+            display: grid;
+            place-items: center;
+            margin: 0 auto 25px;
+            border-radius: 50%;
+            background: #f7ecdc;
+            color: #986540;
+        }
+
+            .yb-empty-icon i {
+                font-size: 42px;
+                margin: 0;
+                color: #986540;
+            }
+
+        .yb-empty h2 {
+            font-family: Georgia, serif;
+            color: #3e281b;
+            font-size: 32px;
+            margin-bottom: 15px;
+        }
+
+        .yb-empty p {
+            color: #86776a;
+            max-width: 480px;
+            margin: 0 auto 30px;
+            line-height: 1.8;
+        }
+
+        .yb-search-result {
+            background: #f0e5d5;
+            color: #795036;
+            padding: 15px 22px;
+            border-radius: 15px;
+            margin-bottom: 25px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+            .yb-search-result a {
+                color: #704329;
+                font-weight: 600;
+            }
+
+        .yb-journal-footer {
+            margin-top: 70px;
+            padding: 45px 25px;
+            background: radial-gradient( circle at top right, #95613f, transparent 60% ), linear-gradient( 135deg, #43291d, #241611 );
+            border-radius: 26px;
+            text-align: center;
+            color: white;
+        }
+
+            .yb-journal-footer small {
+                color: #edc58b;
+                letter-spacing: 4px;
+                font-size: 11px;
+            }
+
+            .yb-journal-footer h2 {
+                font-family: Georgia, serif;
+                color: white;
+                font-size: 35px;
+                margin: 18px 0;
+            }
+
+            .yb-journal-footer p {
+                color: #ecd9c5;
+                margin-bottom: 25px;
+            }
+
+            .yb-journal-footer a {
+                display: inline-block;
+                background: #efc78e;
+                color: #41291c;
+                padding: 15px 28px;
+                border-radius: 40px;
+                font-weight: 600;
+                transition: .25s;
+            }
+
+                .yb-journal-footer a:hover {
+                    background: white;
+                    transform: translateY(-3px);
+                }
+
+        @@media (max-width: 600px) {
+
+            .yb-empty {
+                padding: 45px 18px;
+            }
+
+                .yb-empty h2 {
+                    font-size: 27px;
+                }
+
+            .yb-journal-footer h2 {
+                font-size: 28px;
+            }
+        }
+
+    </style>
+}
+
+<main class="yb-page">
+
+    <div class="yb-container">
+
+        <!-- =====================================
+             BLOG HEADER
+             ===================================== -->
+
+        <header class="yb-heading">
+
+            <small>
+                THE YNC CAFE JOURNAL
+            </small>
+
+            <h1>
+                Stories worth
+                <em>sipping.</em>
+            </h1>
+
+            <p>
+                Discover coffee, creativity and the little
+                moments that bring us together.
+            </p>
+
+        </header>
+
+        <!-- =====================================
+             SEARCH BOX
+             ===================================== -->
+
+        <form asp-controller="Blog"
+              asp-action="Index"
+              method="get"
+              class="yb-search">
+
+            <input type="search"
+                   name="search"
+                   value="@searchText"
+                   placeholder="Search coffee stories..."
+                   aria-label="Search blog articles"
+                   maxlength="150" />
+
+            <input type="hidden"
+                   name="category"
+                   value="@selectedCategory" />
+
+            <button type="submit">
+
+                <i class="fa-solid fa-magnifying-glass"></i>
+
+                Search
+
+            </button>
+
+        </form>
+
+        <!-- =====================================
+             CATEGORY FILTER
+             ===================================== -->
+
+        <nav class="yb-categories"
+             aria-label="Blog categories">
+
+            <a asp-controller="Blog"
+               asp-action="Index"
+               class="@(string.IsNullOrWhiteSpace(selectedCategory)
+                   ? "active"
+                   : "")">
+
+                All Stories
+
+            </a>
+
+            @foreach (var category in BlogEditor.Categories)
+            {
+                <a asp-controller="Blog"
+                   asp-action="Index"
+                   asp-route-category="@category"
+                   asp-route-search="@searchText"
+                   class="@(selectedCategory == category
+                       ? "active"
+                       : "")">
+
+                    @category
+
+                </a>
+            }
+
+        </nav>
+
+        <!-- =====================================
+             SEARCH INFORMATION
+             ===================================== -->
+        @if (!string.IsNullOrWhiteSpace(searchText) ||
+                     !string.IsNullOrWhiteSpace(selectedCategory))
+        {
+            <div class="yb-search-result">
+
+                <div>
+
+                    <strong>
+                        @blog.TotalPosts article(s) found
+                    </strong>
+
+                    @if (!string.IsNullOrWhiteSpace(searchText))
+                    {
+                        <span>
+                            for “@searchText”
+                        </span>
+                    }
+
+                    @if (!string.IsNullOrWhiteSpace(selectedCategory))
+                    {
+                        <span>
+                            in @selectedCategory
+                        </span>
+                    }
+
+                </div>
+
+                <a asp-controller="Blog"
+                   asp-action="Index">
+
+                    Clear Filters ×
+
+                </a>
+
+            </div>
+        }
+
+        <!-- =====================================
+             FEATURED ARTICLE
+             ===================================== -->
+        @if (featured != null)
+        {
+            <article class="yb-featured">
+
+                <div class="yb-featured-photo">
+
+                    @if (featured.HasImage)
+                    {
+                        <img src="@Url.Action(
+                                "Cover",
+                                "Blog",
+                                new
+                                {
+                                    id = featured.BlogPostId
+                                })"
+                             alt="@featured.Title" />
+                    }
+                    else
+                    {
+                        <div class="yb-fallback">
+
+                            <i class="fa-solid fa-mug-hot"></i>
+
+                        </div>
+                    }
+
+                </div>
+
+                <div class="yb-featured-content">
+
+                    <small>
+
+                        <i class="fa-solid fa-star"></i>
+
+                        FEATURED STORY
+
+                    </small>
+
+                    <h2>
+                        @featured.Title
+                    </h2>
+
+                    <p>
+                        @featured.Summary
+                    </p>
+
+                    <div class="yb-meta">
+
+                        <i class="fa-regular fa-user"></i>
+
+                        @featured.AuthorName
+
+                        &nbsp; · &nbsp;
+
+                        <i class="fa-regular fa-calendar"></i>
+
+                        @(featured.PublishedAt?.ToString(
+                            "dd MMM yyyy"))
+
+                    </div>
+
+                    <a asp-controller="Blog"
+                       asp-action="Details"
+                       asp-route-slug="@featured.Slug"
+                       class="yb-button">
+
+                        Read the Story
+
+                        <i class="fa-solid fa-arrow-right"></i>
+
+                    </a>
+
+                </div>
+
+            </article>
+        }
+
+        <!-- =====================================
+             BLOG ARTICLES
+             ===================================== -->
+        @if (remainingPosts.Any())
+        {
+            <div class="yb-section-heading">
+
+                <h2>
+                    Latest Stories
+                </h2>
+
+                <span>
+                    @blog.TotalPosts Articles
+                </span>
+
+            </div>
+
+            <div class="yb-grid">
+
+                @foreach (var post in remainingPosts)
+                {
+                    <article class="yb-card">
+
+                        <!-- COVER IMAGE -->
+
+                        <a asp-controller="Blog"
+                           asp-action="Details"
+                           asp-route-slug="@post.Slug"
+                           class="yb-photo">
+
+                            @if (post.HasImage)
+                            {
+                                <img src="@Url.Action(
+                                        "Cover",
+                                        "Blog",
+                                        new
+                                        {
+                                            id = post.BlogPostId
+                                        })"
+                                     alt="@post.Title"
+                                     loading="lazy" />
+                            }
+                            else
+                            {
+                                <div class="yb-fallback">
+
+                                    <i class="fa-solid fa-mug-hot"></i>
+
+                                </div>
+                            }
+
+                        </a>
+
+                        <!-- BLOG INFORMATION -->
+
+                        <div class="yb-card-body">
+
+                            <span class="yb-category">
+
+                                @post.Category
+
+                            </span>
+
+                            <h3>
+                                @post.Title
+                            </h3>
+
+                            <p>
+                                @post.Summary
+                            </p>
+
+                            <div class="yb-meta">
+
+                                <i class="fa-regular fa-calendar"></i>
+
+                                @(post.PublishedAt?.ToString(
+                                    "dd MMM yyyy"))
+
+                                &nbsp; · &nbsp;
+
+                                <i class="fa-regular fa-eye"></i>
+
+                                @post.ViewCount Views
+
+                            </div>
+
+                            <a asp-controller="Blog"
+                               asp-action="Details"
+                               asp-route-slug="@post.Slug"
+                               class="yb-read">
+
+                                Read More
+
+                                <i class="fa-solid fa-arrow-right"></i>
+
+                            </a>
+
+                        </div>
+
+                    </article>
+                }
+
+            </div>
+        }
+
+        <!-- =====================================
+             EMPTY STATE
+             ===================================== -->
+        @if (!posts.Any())
+        {
+            <div class="yb-empty">
+
+                <div class="yb-empty-icon">
+
+                    <i class="fa-solid fa-mug-hot"></i>
+
+                </div>
+
+                @if (!string.IsNullOrWhiteSpace(searchText) ||
+                     !string.IsNullOrWhiteSpace(selectedCategory))
+                {
+                    <h2>
+                        No stories found.
+                    </h2>
+
+                    <p>
+                        We couldn't find any articles matching
+                        your search. Try another keyword
+                        or explore all our stories.
+                    </p>
+
+                    <a asp-controller="Blog"
+                       asp-action="Index"
+                       class="yb-button">
+
+                        View All Stories
+
+                    </a>
+                }
+                else
+                {
+                    <h2>
+                        Our stories are brewing.
+                    </h2>
+
+                    <p>
+                        Fresh coffee stories, cafe moments
+                        and delicious discoveries are coming soon.
+                        Enjoy your favourite drink while you wait.
+                    </p>
+
+                    <a asp-controller="Home"
+                       asp-action="PublicMenu"
+                       class="yb-button">
+
+                        Explore Our Menu
+
+                        <i class="fa-solid fa-mug-hot"></i>
+
+                    </a>
+                }
+
+            </div>
+        }
+
+        <!-- =====================================
+             PAGINATION
+             ===================================== -->
+        @if (totalPages > 1)
+        {
+            <nav class="yb-pagination"
+                 aria-label="Blog pages">
+
+                @if (currentPage > 1)
+                {
+                    <a asp-controller="Blog"
+                       asp-action="Index"
+                       asp-route-page="@(currentPage - 1)"
+                       asp-route-search="@searchText"
+                       asp-route-category="@selectedCategory"
+                       aria-label="Previous page">
+
+                        <i class="fa-solid fa-chevron-left"></i>
+
+                    </a>
+                }
+
+                @for (int i = 1; i <= totalPages; i++)
+                {
+                    <a asp-controller="Blog"
+                       asp-action="Index"
+                       asp-route-page="@i"
+                       asp-route-search="@searchText"
+                       asp-route-category="@selectedCategory"
+                       class="@(i == currentPage ? "active" : "")">
+
+                        @i
+
+                    </a>
+                }
+
+                @if (currentPage < totalPages)
+                {
+                    <a asp-controller="Blog"
+                       asp-action="Index"
+                       asp-route-page="@(currentPage + 1)"
+                       asp-route-search="@searchText"
+                       asp-route-category="@selectedCategory"
+                       aria-label="Next page">
+
+                        <i class="fa-solid fa-chevron-right"></i>
+
+                    </a>
+                }
+
+            </nav>
+        }
+
+        <!-- =====================================
+             EXPLORE MENU BANNER
+             ===================================== -->
+
+        <section class="yb-journal-footer">
+
+            <small>
+                GOOD COFFEE • BETTER MOMENTS
+            </small>
+
+            <h2>
+                Every story deserves a good cup.
+            </h2>
+
+            <p>
+                Find your favourite coffee, freshly baked
+                treats and a little happiness at YNC Cafe.
+            </p>
+
+            <a asp-controller="Home"
+               asp-action="PublicMenu">
+
+                Explore Our Menu
+
+                <i class="fa-solid fa-arrow-right"></i>
+
+            </a>
+
+        </section>
+
+    </div>
+
+</main>

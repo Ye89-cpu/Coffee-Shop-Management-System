@@ -1,0 +1,192 @@
+﻿@using Microsoft.EntityFrameworkCore
+
+@inject CoffeeShopTestDb.Data.Business.CoffeeShopBusinessDbContext ReviewDb
+
+@inject CoffeeShopTestDb.Data.CoffeeShopDbContext ReviewAuth
+
+@{
+    var approvedQuery = ReviewDb.CustomerReviews
+        .AsNoTracking()
+        .Where(x =>
+            x.Status == "Approved" &&
+            ReviewDb.Orders.Any(o =>
+                o.OrderId == x.OrderId &&
+                o.CustomerUserId == x.CustomerUserId &&
+                o.Status == "Completed"));
+
+    int reviewCount = await approvedQuery.CountAsync();
+
+    double averageRating = await approvedQuery
+        .AverageAsync(x => (double?)x.Rating) ?? 0;
+
+    var publicReviews = await approvedQuery
+        .OrderByDescending(x => x.CreatedAt)
+        .ThenByDescending(x => x.ReviewId)
+        .Take(6)
+        .ToListAsync();
+
+    var visibleCustomerIds = publicReviews
+        .Where(x => x.ShowProfile)
+        .Select(x => x.CustomerUserId)
+        .Distinct()
+        .ToList();
+
+    var profiles = await ReviewAuth.CustomerProfiles
+        .AsNoTracking()
+        .Where(x =>
+            visibleCustomerIds.Contains(x.UserId) &&
+            x.User.IsActive &&
+            x.User.Role.IsActive &&
+            x.User.Role.RoleName == "Customer")
+        .Select(x => new
+        {
+            x.UserId,
+            x.User.FullName,
+
+            HasPhoto = x.ProfilePhoto != null
+        })
+        .ToDictionaryAsync(x => x.UserId);
+}
+
+@if (publicReviews.Any())
+{
+    <section class="yhr-section">
+
+        <div class="yhr-container">
+
+            <div class="yhr-heading">
+
+                <small>OUR CUSTOMER STORIES</small>
+
+                <h2>
+                    What our customers
+                    <em>say.</em>
+                </h2>
+
+                <div class="yhr-average">
+
+                    <strong>
+                        @averageRating.ToString("0.0")
+                    </strong>
+
+                    <span>★</span>
+
+                    <small>
+                        Based on @reviewCount approved reviews
+                    </small>
+
+                </div>
+
+            </div>
+
+            <div class="yhr-grid">
+
+                @foreach (var review in publicReviews)
+                {
+                    var profile = review.ShowProfile
+                        ? profiles.GetValueOrDefault(
+                            review.CustomerUserId)
+                        : null;
+
+                    string name = profile?.FullName
+                        ?? "Coffee Club Member";
+
+                    string initial =
+                        string.IsNullOrWhiteSpace(name)
+                        ? "C"
+                        : System.Globalization.StringInfo
+                            .GetNextTextElement(name)
+                            .ToUpperInvariant();
+
+                    <article class="yhr-card">
+
+                        <div class="yhr-card-top">
+
+                            <div class="yhr-stars"
+                                 aria-label="@review.Rating out of 5 stars">
+
+                                @for (int i = 1; i <= 5; i++)
+                                {
+                                    <span class="@(i <= review.Rating
+                                          ? "active"
+                                          : "")">
+
+                                ★
+
+                            </span>
+                        }
+
+                    </div>
+
+                    <i class="fa-solid fa-quote-right"></i>
+
+                </div>
+
+                <p class="yhr-text">@review.ReviewText</p>
+
+                <div class="yhr-customer">
+
+                    <div class="yhr-avatar">
+
+                        @if (profile?.HasPhoto == true)
+                        {
+                            <img src="@Url.Action(
+                                 "Show",
+                                 "ReviewPhoto",
+                                 new { id = review.ReviewId })"
+                                 alt="@name"
+                                 loading="lazy" />
+                        }
+                        else
+                        {
+                            @initial
+                        }
+
+                    </div>
+
+                    <div>
+
+                        <strong>@name</strong>
+
+                        <small>
+
+                            <i class="fa-solid fa-circle-check"></i>
+
+                            Verified Customer
+
+                        </small>
+
+                    </div>
+
+                </div>
+
+                @if (!string.IsNullOrWhiteSpace(
+                    review.AdminReply))
+                {
+                    <details class="yhr-reply">
+
+                        <summary>
+                            YNC Cafe Reply
+                        </summary>
+
+                        <p>@review.AdminReply</p>
+
+                    </details>
+                }
+
+                <div class="yhr-date">
+
+                    @review.CreatedAt.ToString(
+                        "dd MMM yyyy")
+
+                </div>
+
+            </article>
+        }
+
+    </div>
+
+</div>
+
+</section>
+}

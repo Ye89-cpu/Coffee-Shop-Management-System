@@ -1,39 +1,894 @@
 ﻿@{
     ViewData["Title"] = "About Us";
+
+    Layout = "~/Views/Shared/_CustomerLayout.cshtml";
+
+    var history = new[]
+    {
+        new
+        {
+            Year = "2018",
+            Title = "Three friends and a small dream",
+            Text = "Three friends in Yangon began meeting after work to share coffee and imagine a place where people could feel comfortable, connected and inspired."
+        },
+
+        new
+        {
+            Year = "2019",
+            Title = "Learning the craft",
+            Text = "Our weekends became coffee experiments. We explored different beans, brewing methods and homemade recipes, learning from every cup."
+        },
+
+        new
+        {
+            Year = "2020",
+            Title = "The first orders",
+            Text = "Working from a small home kitchen, we prepared coffee and baked treats for friends, neighbours and our first returning customers."
+        },
+
+        new
+        {
+            Year = "2021",
+            Title = "Opening our first cafe",
+            Text = "We opened our first small cafe in Yangon, bringing together warm lighting, wooden tables and the familiar aroma of freshly brewed coffee."
+        },
+
+        new
+        {
+            Year = "2022",
+            Title = "Something sweet",
+            Text = "Our homemade bakery collection grew with chocolate cake, classic brownies and freshly baked cookies."
+        },
+
+        new
+        {
+            Year = "2023",
+            Title = "Building our community",
+            Text = "Students, creative professionals, families and friends began making YNC Cafe part of their everyday routines."
+        },
+
+        new
+        {
+            Year = "2024",
+            Title = "Exploring new flavours",
+            Text = "We expanded our menu with matcha, refreshing fruit drinks, breakfast dishes and more ways to enjoy a cafe visit."
+        },
+
+        new
+        {
+            Year = "2025",
+            Title = "A better digital experience",
+            Text = "We began bringing our menu, customer experience and daily cafe operations together through digital technology."
+        },
+
+        new
+        {
+            Year = "2026",
+            Title = "The next chapter",
+            Text = "QR table ordering, customer accounts and Coffee Club rewards became part of our journey, giving our community more ways to enjoy YNC Cafe."
+        }
+    };
 }
 
-<section id="About-item" class="item">
+@section Styles {
 
-    <div class="img">
+    <link rel="stylesheet"
+          href="~/css/ync-premium.css"
+          asp-append-version="true" />
 
-        <img src="~/YncCafe/Photo/latte-about.jpg"
-             alt="Coffee Latte" />
+    <style>
 
-    </div>
+        .yp-founder-signature {
+            font-family: Georgia, serif;
+            font-size: 23px;
+            font-style: italic;
+            color: #805338;
+            margin-top: 25px;
+        }
 
-    <div class="text-item">
+        .yp-founder-role {
+            display: block;
+            color: #8c7969;
+            font-size: 13px;
+            margin-top: 8px;
+            letter-spacing: 2px;
+        }
 
-        <h1>About Y'''NC CAFE</h1>
+        .yp-about-quote {
+            text-align: center;
+            padding: 85px 25px;
+            background: #382319;
+        }
+
+            .yp-about-quote blockquote {
+                font-family: Georgia, serif;
+                font-style: italic;
+                font-size: clamp(27px, 4vw, 45px);
+                color: #f5e6d0;
+                max-width: 850px;
+                margin: 0 auto 24px;
+                line-height: 1.5;
+            }
+
+            .yp-about-quote small {
+                color: #e6b97b;
+                letter-spacing: 4px;
+            }
+
+        .yp-purpose {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+        }
+
+        .yp-purpose-card {
+            padding: 48px;
+            border-radius: 26px;
+            background: white;
+            border: 1px solid #e8ddd0;
+        }
+
+            .yp-purpose-card i {
+                font-size: 38px;
+                color: #ad774a;
+                margin-bottom: 25px;
+            }
+
+            .yp-purpose-card h2 {
+                font-size: 34px;
+                margin-bottom: 20px;
+            }
+
+            .yp-purpose-card.dark {
+                background: #43291c;
+            }
+
+                .yp-purpose-card.dark h2 {
+                    color: white;
+                }
+
+                .yp-purpose-card.dark p {
+                    color: #ead5bf;
+                }
+
+                .yp-purpose-card.dark i {
+                    color: #efc88e;
+                }
+
+        .yp-team-list {
+            margin-top: 25px;
+        }
+
+        .yp-team-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 18px;
+            padding: 20px 0;
+            border-bottom: 1px solid #e7dbcf;
+        }
+
+            .yp-team-item i {
+                width: 45px;
+                height: 45px;
+                display: grid;
+                place-items: center;
+                background: #f2e5d5;
+                color: #805338;
+                border-radius: 50%;
+                flex-shrink: 0;
+            }
+
+            .yp-team-item h3 {
+                font-size: 20px;
+                margin-bottom: 6px;
+            }
+
+            .yp-team-item p {
+                font-size: 14px;
+                margin: 0;
+            }
+
+        @@media(max-width: 700px) {
+
+            .yp-purpose {
+                grid-template-columns: 1fr;
+            }
+
+            .yp-purpose-card {
+                padding: 30px;
+            }
+        }
+
+    </style>
+}
+
+<div class="yp">
+
+    <!-- =====================================
+         ABOUT HERO
+         ===================================== -->
+
+    <section class="yp-about-hero">
+
+        <div class="yp-container">
+
+            <span class="yp-label">
+                THE STORY OF YNC CAFE
+            </span>
+
+            <h1>
+                It started with
+                <br />
+                <em style="color:#edc58b">
+                    a cup of coffee.
+                </em>
+            </h1>
+
+            <p>
+                Three friends, a shared dream and a belief
+                that the smallest moments can become
+                the most meaningful memories.
+            </p>
+
+            <div class="yp-actions">
+
+                <a href="#our-story"
+                   class="yp-btn yp-btn-gold">
+
+                    Discover Our Journey
+
+                    <i class="fa-solid fa-arrow-down"></i>
+
+                </a>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <!-- =====================================
+         OUR STORY
+         ===================================== -->
+
+    <section id="our-story"
+             class="yp-section yp-reveal">
+
+        <div class="yp-container yp-split">
+
+            <div class="yp-story-photo">
+
+                <img src="~/YncCafe/Photo/enjoy-slide6.jpeg"
+                     alt="Friends sharing a coffee conversation"
+                     loading="lazy" />
+
+            </div>
+
+            <div class="yp-copy">
+
+                <span class="yp-label">
+
+                    OUR BEGINNING · 2018
+
+                </span>
+
+                <h2>
+
+                    Three friends.
+                    <br />
+                    <em>One shared dream.</em>
+
+                </h2>
+
+                <p>
+                    Our story began on a rainy evening
+                    in Yangon in 2018.
+                </p>
+
+                <p>
+                    Three friends sat around a small table
+                    after a long day of work.
+                    Their coffees had grown cold,
+                    but their conversation continued for hours.
+                </p>
+
+                <p>
+                    They talked about their dreams, their
+                    favourite memories and the kind of cafe
+                    they wished existed in their neighbourhood.
+                </p>
+
+                <p>
+                    Somewhere between the laughter and
+                    the last sip of coffee, a simple idea
+                    began to take shape.
+                </p>
+
+                <div class="yp-small-note">
+
+                    “What if we created a place where
+                    everyone could feel at home?”
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <!-- =====================================
+         FOUNDERS STORY
+         ===================================== -->
+
+    <section class="yp-section yp-white yp-reveal">
+
+        <div class="yp-container yp-split">
+
+            <div class="yp-copy">
+
+                <span class="yp-label">
+                    A LETTER FROM OUR FOUNDERS
+                </span>
+
+                <h2>
+                    From our kitchen
+                    <br />
+                    <em>to your table.</em>
+                </h2>
+
+                <p>
+                    When we first started experimenting
+                    with coffee, our equipment was simple
+                    and our kitchen was small.
+                </p>
+
+                <p>
+                    Some cups were too bitter.
+                    Some cakes came out too dry.
+                    We kept trying, taking notes
+                    and asking our friends for honest feedback.
+                </p>
+
+                <p>
+                    Our first returning customer gave us
+                    the confidence to keep going.
+                    Knowing that someone wanted another cup
+                    meant more to us than we could explain.
+                </p>
+
+                <p>
+                    Today, every customer who walks through
+                    our doors becomes part of the story
+                    we began together.
+                </p>
+
+                <p>
+                    Thank you for giving our little dream
+                    a place in your everyday life.
+                </p>
+
+                <div class="yp-founder-signature">
+
+                    With love, the YNC Cafe founders
+
+                </div>
+
+                <span class="yp-founder-role">
+
+                    YANGON · MYANMAR
+
+                </span>
+
+            </div>
+
+            <div class="yp-story-photo">
+
+                <img src="~/YncCafe/Photo/coffee-machine.jpg"
+                     alt="Preparing coffee at an espresso machine"
+                     loading="lazy" />
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <!-- =====================================
+         MISSION AND VISION
+         ===================================== -->
+
+    <section class="yp-section yp-reveal">
+
+        <div class="yp-container">
+
+            <div class="yp-heading">
+
+                <span class="yp-label">
+                    WHAT GUIDES US
+                </span>
+
+                <h2>
+                    Our Mission <em>& Vision</em>
+                </h2>
+
+            </div>
+
+            <div class="yp-purpose">
+
+                <article class="yp-purpose-card">
+
+                    <i class="fa-solid fa-bullseye"></i>
+
+                    <h2>Our Mission</h2>
+
+                    <p>
+                        To prepare delicious coffee and food
+                        with care, welcome every guest with
+                        kindness and create a comfortable place
+                        for meaningful everyday moments.
+                    </p>
+
+                </article>
+
+                <article class="yp-purpose-card dark">
+
+                    <i class="fa-solid fa-eye"></i>
+
+                    <h2>Our Vision</h2>
+
+                    <p>
+                        To become a beloved Myanmar cafe
+                        where people come together through
+                        their love of coffee, creativity
+                        and genuine human connection.
+                    </p>
+
+                </article>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <!-- =====================================
+         HISTORY TIMELINE
+         ===================================== -->
+
+    <section class="yp-section yp-white yp-reveal">
+
+        <div class="yp-container">
+
+            <div class="yp-heading">
+
+                <span class="yp-label">
+                    2018 — 2026
+                </span>
+
+                <h2>
+                    Our journey <em>so far.</em>
+                </h2>
+
+                <p>
+                    A collection of small beginnings,
+                    lessons and meaningful milestones.
+                </p>
+
+            </div>
+
+            <div class="yp-timeline">
+
+                @foreach (var item in history)
+                {
+                    <div class="yp-year">
+
+                        <strong>@item.Year</strong>
+
+                        <div>
+
+                            <h3>@item.Title</h3>
+
+                            <p>@item.Text</p>
+
+                        </div>
+
+                    </div>
+                }
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <!-- =====================================
+         BRAND QUOTE
+         ===================================== -->
+
+    <section class="yp-about-quote">
+
+        <blockquote>
+
+            “Every cup has a story.
+            Every table holds a memory.
+            Every guest belongs here.”
+
+        </blockquote>
+
+        <small>YNC CAFE</small>
+
+    </section>
+
+    <!-- =====================================
+         OUR CORE VALUES
+         ===================================== -->
+
+    <section class="yp-section yp-reveal">
+
+        <div class="yp-container">
+
+            <div class="yp-heading">
+
+                <span class="yp-label">
+                    WHAT WE BELIEVE
+                </span>
+
+                <h2>
+                    The values we <em>live by.</em>
+                </h2>
+
+            </div>
+
+            <div class="yp-grid">
+
+                <article class="yp-value">
+
+                    <i class="fa-solid fa-mug-hot"></i>
+
+                    <h3>Quality</h3>
+
+                    <p>
+                        We pay attention to the ingredients,
+                        preparation and presentation of
+                        every order.
+                    </p>
+
+                </article>
+
+                <article class="yp-value">
+
+                    <i class="fa-solid fa-heart"></i>
+
+                    <h3>Kindness</h3>
+
+                    <p>
+                        We welcome our customers with warmth,
+                        patience and genuine care.
+                    </p>
+
+                </article>
+
+                <article class="yp-value">
+
+                    <i class="fa-solid fa-people-group"></i>
+
+                    <h3>Community</h3>
+
+                    <p>
+                        We create a welcoming space for
+                        friendships, creativity and
+                        shared experiences.
+                    </p>
+
+                </article>
+
+                <article class="yp-value">
+
+                    <i class="fa-solid fa-leaf"></i>
+
+                    <h3>Responsibility</h3>
+
+                    <p>
+                        We aim to use ingredients thoughtfully
+                        and reduce unnecessary food waste.
+                    </p>
+
+                </article>
+
+                <article class="yp-value">
+
+                    <i class="fa-solid fa-lightbulb"></i>
+
+                    <h3>Creativity</h3>
+
+                    <p>
+                        We enjoy discovering new flavours
+                        and finding fresh ways to make
+                        each visit special.
+                    </p>
+
+                </article>
+
+                <article class="yp-value">
+
+                    <i class="fa-solid fa-handshake"></i>
+
+                    <h3>Integrity</h3>
+
+                    <p>
+                        We believe in honest communication,
+                        fair service and treating people
+                        with respect.
+                    </p>
+
+                </article>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <!-- =====================================
+         COFFEE JOURNEY
+         ===================================== -->
+
+    <section class="yp-section yp-sand yp-reveal">
+
+        <div class="yp-container yp-split">
+
+            <div class="yp-story-photo">
+
+                <img src="~/YncCafe/Photo/coffee-test.jpg"
+                     alt="Coffee tasting and preparation"
+                     loading="lazy" />
+
+            </div>
+
+            <div class="yp-copy">
+
+                <span class="yp-label">
+                    FROM BEAN TO CUP
+                </span>
+
+                <h2>
+                    The craft behind
+                    <br />
+                    <em>every cup.</em>
+                </h2>
+
+                <p>
+                    A good cup of coffee begins with
+                    understanding the beans.
+                </p>
+
+                <p>
+                    We explore different flavour profiles,
+                    aromas and roasting styles to create
+                    drinks that suit different tastes.
+                </p>
+
+                <p>
+                    From measuring the coffee to adjusting
+                    the grind and preparing the milk,
+                    each step contributes to the final cup.
+                </p>
+
+                <div class="yp-actions">
+
+                    <a asp-controller="Blog"
+                       asp-action="Index"
+                       asp-route-category="Coffee Knowledge"
+                       class="yp-btn yp-btn-dark">
+
+                        Explore Coffee Stories
+
+                        <i class="fa-solid fa-arrow-right"></i>
+
+                    </a>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <!-- =====================================
+         OUR TEAM
+         ===================================== -->
+
+    <section class="yp-section yp-white yp-reveal">
+
+        <div class="yp-container yp-split">
+
+            <div class="yp-copy">
+
+                <span class="yp-label">
+                    BEHIND THE COUNTER
+                </span>
+
+                <h2>
+                    Meet the people
+                    <br />
+                    <em>behind your coffee.</em>
+                </h2>
+
+                <p>
+                    Every YNC Cafe experience is made possible
+                    by people working together.
+                </p>
+
+                <div class="yp-team-list">
+
+                    <div class="yp-team-item">
+
+                        <i class="fa-solid fa-mug-hot"></i>
+
+                        <div>
+                            <h3>Our Baristas</h3>
+
+                            <p>
+                                Preparing your favourite drinks
+                                with patience and precision.
+                            </p>
+                        </div>
+
+                    </div>
+
+                    <div class="yp-team-item">
+
+                        <i class="fa-solid fa-cookie-bite"></i>
+
+                        <div>
+                            <h3>Our Bakery Team</h3>
+
+                            <p>
+                                Creating cakes, cookies and
+                                comforting homemade treats.
+                            </p>
+                        </div>
+
+                    </div>
+
+                    <div class="yp-team-item">
+
+                        <i class="fa-solid fa-heart"></i>
+
+                        <div>
+                            <h3>Our Service Team</h3>
+
+                            <p>
+                                Welcoming every customer and
+                                making each visit enjoyable.
+                            </p>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div class="yp-story-photo">
+
+                <img src="~/YncCafe/Photo/enjoy-slide.jpg"
+                     alt="A busy cafe gathering"
+                     loading="lazy" />
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <!-- =====================================
+         CAFE GALLERY
+         ===================================== -->
+
+    <section class="yp-section yp-reveal">
+
+        <div class="yp-container">
+
+            <div class="yp-heading">
+
+                <span class="yp-label">
+                    LIFE AT YNC CAFE
+                </span>
+
+                <h2>
+                    Little moments.
+                    <br />
+                    <em>Lasting memories.</em>
+                </h2>
+
+            </div>
+
+            <div class="yp-gallery">
+
+                <img src="~/YncCafe/Photo/latte-about.jpg"
+                     alt="Latte art"
+                     loading="lazy" />
+
+                <img src="~/YncCafe/Photo/enjoy-slide3.jpeg"
+                     alt="A peaceful coffee break"
+                     loading="lazy" />
+
+                <img src="~/YncCafe/Photo/coffee-event.jpg"
+                     alt="Sharing a cafe moment"
+                     loading="lazy" />
+
+                <img src="~/YncCafe/Photo/enjoy-slide7.jpeg"
+                     alt="Friends enjoying coffee"
+                     loading="lazy" />
+
+                <img src="~/YncCafe/Photo/coffee-event-2.jpg"
+                     alt="Coffee in warm evening light"
+                     loading="lazy" />
+
+                <img src="~/YncCafe/Photo/enjoy-slide9.jpeg"
+                     alt="Relaxing together at a cafe"
+                     loading="lazy" />
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <!-- =====================================
+         FINAL CALL TO ACTION
+         ===================================== -->
+
+    <section class="yp-visit">
+
+        <span class="yp-label" style="color:#efc78e">
+
+            BE PART OF OUR STORY
+
+        </span>
+
+        <h2>
+            Your table is waiting.
+        </h2>
 
         <p>
-            At Y'''NC CAFE, we believe that
-            every cup of coffee brings people together.
+            Bring a friend, bring a book or simply
+            bring yourself.
         </p>
 
-        <p>
-            Our mission is to create a warm,
-            welcoming space where everyone can
-            enjoy great coffee and meaningful moments.
-        </p>
+        <div class="yp-actions">
 
-        <a asp-controller="Home"
-           asp-action="PublicMenu"
-           class="home-btn order-btn text-decoration-none">
+            <a asp-controller="Home"
+               asp-action="PublicMenu"
+               class="yp-btn yp-btn-gold">
 
-            Explore Our Menu
+                Explore Our Menu
 
-        </a>
+                <i class="fa-solid fa-mug-hot"></i>
 
-    </div>
+            </a>
 
-</section>
+            <a asp-controller="Home"
+               asp-action="Contact"
+               class="yp-btn yp-btn-outline"
+               style="color:white;border-color:white;">
+
+                Contact Us
+
+            </a>
+
+        </div>
+
+    </section>
+
+</div>
+
+@section Scripts {
+
+    <script src="~/js/ync-premium.js"
+            asp-append-version="true">
+    </script>
+}

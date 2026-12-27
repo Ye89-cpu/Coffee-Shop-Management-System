@@ -1,0 +1,440 @@
+﻿@model CoffeeShopTestDb.ViewModels.Customer.ReviewDashboardViewModel
+
+@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    ViewData["Title"] = "Customer Reviews";
+}
+
+@section Styles {
+
+    <style>
+
+        .ra-stat {
+            background: white;
+            border: 1px solid #e9dfd5;
+            border-radius: 18px;
+            padding: 23px;
+            height: 100%;
+        }
+
+            .ra-stat small {
+                color: #827468;
+            }
+
+            .ra-stat h2 {
+                margin: 12px 0 0;
+                font-size: 31px;
+                font-weight: 700;
+            }
+
+        .ra-card {
+            background: white;
+            border: 1px solid #e9dfd5;
+            border-radius: 22px;
+            padding: 26px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 20px #36201605;
+        }
+
+        .ra-stars {
+            color: #e4a638;
+            font-size: 24px;
+            letter-spacing: 3px;
+        }
+
+        .ra-review {
+            background: #f8f5ef;
+            border-radius: 16px;
+            padding: 22px;
+            margin: 22px 0;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            line-height: 1.8;
+        }
+
+    </style>
+}
+
+<div class="container-fluid py-4">
+
+    <h2>Customer Reviews</h2>
+
+    <p class="text-muted">
+        Manage customer ratings, feedback and public reviews.
+    </p>
+
+    @if (TempData["ReviewAdminSuccess"] != null)
+    {
+        <div class="alert alert-success">
+
+            @TempData["ReviewAdminSuccess"]
+
+        </div>
+    }
+
+    @if (TempData["ReviewAdminError"] != null)
+    {
+        <div class="alert alert-danger">
+
+            @TempData["ReviewAdminError"]
+
+        </div>
+    }
+
+    <!-- DASHBOARD STATISTICS -->
+
+    <div class="row g-3 mb-4">
+
+        <div class="col-lg-2 col-md-4 col-6">
+
+            <div class="ra-stat">
+
+                <small>Total Reviews</small>
+
+                <h2>@Model.TotalReviews</h2>
+
+            </div>
+
+        </div>
+
+        <div class="col-lg-2 col-md-4 col-6">
+
+            <div class="ra-stat">
+
+                <small>Approved Average</small>
+
+                <h2 class="text-warning">
+
+                    ★ @Model.AverageRating.ToString("0.0")
+
+                </h2>
+
+            </div>
+
+        </div>
+
+        <div class="col-lg-2 col-md-4 col-6">
+
+            <div class="ra-stat">
+
+                <small>Pending</small>
+
+                <h2 class="text-warning">
+                    @Model.PendingReviews
+                </h2>
+
+            </div>
+
+        </div>
+
+        <div class="col-lg-2 col-md-4 col-6">
+
+            <div class="ra-stat">
+
+                <small>Approved</small>
+
+                <h2 class="text-success">
+                    @Model.ApprovedReviews
+                </h2>
+
+            </div>
+
+        </div>
+
+        <div class="col-lg-2 col-md-4 col-6">
+
+            <div class="ra-stat">
+
+                <small>Rejected</small>
+
+                <h2 class="text-danger">
+                    @Model.RejectedReviews
+                </h2>
+
+            </div>
+
+        </div>
+
+        <div class="col-lg-2 col-md-4 col-6">
+
+            <div class="ra-stat">
+
+                <small>Hidden</small>
+
+                <h2 class="text-secondary">
+                    @Model.HiddenReviews
+                </h2>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- SEARCH AND FILTER -->
+
+    <form asp-action="Index"
+          method="get"
+          class="row g-3 mb-4">
+
+        <div class="col-md-4">
+
+            <input type="search"
+                   name="search"
+                   value="@Model.Search"
+                   class="form-control"
+                   placeholder="Customer, email or order ID..." />
+
+        </div>
+
+        <div class="col-md-3">
+
+            <select name="status"
+                    class="form-select">
+
+                <option value="">All Status</option>
+
+                @foreach (var status in new[]
+                {
+                    "Pending",
+                    "Approved",
+                    "Rejected",
+                    "Hidden"
+                })
+                {
+                    <option value="@status"
+                            selected="@(Model.Status == status)">
+
+                        @status
+
+                    </option>
+                }
+
+            </select>
+
+        </div>
+
+        <div class="col-md-2">
+
+            <select name="rating"
+                    class="form-select">
+
+                <option value="">All Ratings</option>
+
+                @for (int i = 5; i >= 1; i--)
+                {
+                    <option value="@i"
+                            selected="@(Model.Rating == i)">
+
+                        @i Stars
+
+                    </option>
+                }
+
+            </select>
+
+        </div>
+
+        <div class="col-md-3">
+
+            <button class="btn btn-dark">
+                Search
+            </button>
+
+            <a asp-action="Index"
+               class="btn btn-outline-secondary">
+
+                Reset
+
+            </a>
+
+        </div>
+
+    </form>
+
+    <!-- REVIEWS -->
+    @foreach (var review in Model.Reviews)
+    {
+        var badge = review.Status switch
+        {
+            "Approved" => "bg-success",
+            "Rejected" => "bg-danger",
+            "Pending" => "bg-warning text-dark",
+            _ => "bg-secondary"
+        };
+
+        <article class="ra-card">
+
+            <div class="d-flex justify-content-between
+                align-items-center flex-wrap gap-3">
+
+                <div>
+
+                    <h4>@review.FullName</h4>
+
+                    <small class="text-muted">
+
+                        Order #@review.OrderId
+
+                        ·
+
+                        @review.CreatedAt.ToString(
+                            "dd MMM yyyy hh:mm tt")
+
+                    </small>
+
+                    <div class="ra-stars">
+
+                        @for (int i = 1; i <= 5; i++)
+                        {
+                            @(i <= review.Rating ? "★" : "☆")
+                        }
+
+                    </div>
+
+                </div>
+
+                <div>
+
+                    <span class="badge @badge">
+
+                        @review.Status
+
+                    </span>
+
+                    <div class="small text-muted mt-2">
+
+                        @(review.ShowProfile
+                            ? "Public profile allowed"
+                            : "Public profile hidden")
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div class="ra-review">@review.ReviewText</div>
+
+            <form asp-action="Moderate"
+                  method="post">
+
+                <input type="hidden"
+                       name="ReviewId"
+                       value="@review.ReviewId" />
+
+                <input type="hidden"
+                       name="Version"
+                       value="@Convert.ToBase64String(
+                           review.RowVersion)" />
+
+                <label class="form-label fw-bold">
+
+                    Admin Reply
+
+                </label>
+
+                <textarea name="AdminReply"
+                          rows="3"
+                          maxlength="2000"
+                          class="form-control mb-3"
+                          placeholder="Write a response to the customer...">@review.AdminReply</textarea>
+
+                <small class="text-muted d-block mb-3">
+
+                    Your reply is visible to the customer.
+                    Approved reviews and their replies
+                    may appear publicly.
+
+                </small>
+
+                <div class="d-flex flex-wrap gap-2">
+
+                    <button type="submit"
+                            name="Status"
+                            value="Approved"
+                            class="btn btn-success">
+
+                        Approve
+
+                    </button>
+
+                    <button type="submit"
+                            name="Status"
+                            value="Rejected"
+                            class="btn btn-danger">
+
+                        Reject
+
+                    </button>
+
+                    <button type="submit"
+                            name="Status"
+                            value="Hidden"
+                            class="btn btn-secondary">
+
+                        Hide
+
+                    </button>
+
+                    <button type="submit"
+                            name="Status"
+                            value="Pending"
+                            class="btn btn-outline-warning">
+
+                        Move to Pending
+
+                    </button>
+
+                    <button type="submit"
+                            name="Status"
+                            value="@review.Status"
+                            class="btn btn-dark">
+
+                        Save Reply
+
+                    </button>
+
+                </div>
+
+            </form>
+
+        </article>
+    }
+
+    @if (!Model.Reviews.Any())
+    {
+        <div class="card border-0 shadow-sm p-5 text-center">
+
+            <h4>No reviews found</h4>
+
+            <p class="text-muted">
+                Customer reviews will appear here.
+            </p>
+
+        </div>
+    }
+
+    <div class="d-flex justify-content-center
+        flex-wrap gap-2 mt-4">
+
+        @for (int i = 1; i <= Model.TotalPages; i++)
+        {
+            <a asp-action="Index"
+               asp-route-page="@i"
+               asp-route-search="@Model.Search"
+               asp-route-rating="@Model.Rating"
+               asp-route-status="@Model.Status"
+               class="btn @(i == Model.CurrentPage
+                    ? "btn-dark"
+                    : "btn-outline-secondary")">
+
+        @i
+
+    </a>
+}
+
+</div>
+
+</div>

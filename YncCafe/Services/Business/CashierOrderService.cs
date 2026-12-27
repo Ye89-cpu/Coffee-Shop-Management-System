@@ -203,7 +203,39 @@ namespace CoffeeShopTestDb.Services.Business
 
             if (DateTime.Now.Date != now.Date)
                 throw new InvalidOperationException("Business date changed. Refresh and check again.");
-            order.Status = Confirmed;
+
+            if (order.TotalAmount == 0m)
+            {
+                var isReward = await _context
+                    .CustomerLoyaltyTransactions
+                    .AnyAsync(x =>
+                        x.OrderId == order.OrderId &&
+                        x.UserId == order.CustomerUserId &&
+                        x.TransactionType == "Redeem" &&
+                        x.CupChange == -20);
+
+                var wasRestored = await _context
+                    .CustomerLoyaltyTransactions
+                    .AnyAsync(x =>
+                        x.OrderId == order.OrderId &&
+                        x.TransactionType == "Restore");
+
+                if (!isReward ||
+                    wasRestored ||
+                    order.CustomerUserId == null ||
+                    order.OrderItems.Count != 1 ||
+                    order.OrderItems.Single().Quantity != 1)
+                {
+                    throw new InvalidOperationException(
+                        "Invalid free reward order.");
+                }
+
+                order.Status = "Completed";
+            }
+            else
+            {
+                order.Status = Confirmed;
+            }
 
             await _context.SaveChangesAsync();
 
@@ -265,6 +297,10 @@ namespace CoffeeShopTestDb.Services.Business
 
             order.Status = Cancelled;
 
+            await LoyaltyService.RestoreRewardAsync(
+                _context,
+                order.OrderId);
+
             await _context.SaveChangesAsync();
 
             await transaction.CommitAsync();
@@ -323,6 +359,10 @@ namespace CoffeeShopTestDb.Services.Business
                 }
 
                 order.Status = Cancelled;
+
+                await LoyaltyService.RestoreRewardAsync(
+                    _context,
+                    order.OrderId);
 
                 expiredCount++;
             }

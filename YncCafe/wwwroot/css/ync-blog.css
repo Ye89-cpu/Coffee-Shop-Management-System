@@ -1,0 +1,437 @@
+﻿.yb-page {
+    --coffee: #392419;
+    --brown: #805338;
+    --gold: #b98959;
+    --cream: #f8f5ef;
+    background: var(--cream);
+    min-height: 100vh;
+    padding: 140px 24px 90px;
+    color: var(--coffee);
+    font-family: "Segoe UI", sans-serif;
+}
+
+    .yb-page * {
+        box-sizing: border-box;
+    }
+
+.yb-container {
+    max-width: 1180px;
+    margin: auto;
+}
+
+.yb-page a {
+    text-decoration: none;
+}
+
+.yb-heading {
+    text-align: center;
+    margin-bottom: 35px;
+}
+
+    .yb-heading small,
+    .yb-featured-content small {
+        letter-spacing: 4px;
+        color: var(--gold);
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+    .yb-heading h1 {
+        font-family: Georgia, serif;
+        font-size: clamp(42px, 6vw, 76px);
+        line-height: 1.15;
+        margin: 20px 0;
+        color: var(--coffee);
+    }
+
+    .yb-heading em {
+        color: var(--gold);
+        font-weight: 400;
+    }
+
+    .yb-heading p {
+        font-size: 17px;
+        color: #786c61;
+    }
+
+.yb-search {
+    display: flex;
+    max-width: 540px;
+    margin: 30px auto;
+    padding: 6px;
+    background: white;
+    border: 1px solid #e7dcd0;
+    border-radius: 50px;
+}
+
+    .yb-search input {
+        flex: 1;
+        min-width: 0;
+        border: 0;
+        padding: 13px 20px;
+        background: transparent;
+    }
+
+    .yb-search button,
+    .yb-button {
+        display: inline-block;
+        border: 0;
+        padding: 15px 28px;
+        background: var(--coffee);
+        color: white;
+        border-radius: 50px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: .25s;
+    }
+
+        .yb-button:hover,
+        .yb-search button:hover {
+            background: var(--brown);
+            color: white;
+            transform: translateY(-2px);
+        }
+
+.yb-categories {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin: 35px 0 45px;
+}
+
+    .yb-categories a {
+        padding: 12px 19px;
+        color: #76533b;
+        border: 1px solid #e1d5c7;
+        border-radius: 35px;
+        font-size: 14px;
+        transition: .2s;
+    }
+
+        .yb-categories a.active,
+        .yb-categories a:hover {
+            background: var(--brown);
+            color: white;
+            border-color: var(--brown);
+        }
+
+.yb-featured {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    background: #fff;
+    border-radius: 28px;
+    overflow: hidden;
+    box-shadow: 0 12px 40px #43291b0d;
+}
+
+.yb-featured-photo {
+    min-height: 420px;
+    position: relative;
+}
+
+    .yb-featured-photo img,
+    .yb-featured-photo .yb-fallback {
+        width: 100%;
+        height: 100%;
+        position: absolute;
+        inset: 0;
+        object-fit: cover;
+    }
+
+.yb-featured-content {
+    padding: 55px;
+    align-self: center;
+}
+
+    .yb-featured-content h2 {
+        font-family: Georgia, serif;
+        font-size: 39px;
+        line-height: 1.25;
+        margin: 20px 0;
+        overflow-wrap: anywhere;
+    }
+
+    .yb-featured-content p {
+        line-height: 1.9;
+        color: #76685c;
+        margin-bottom: 20px;
+    }
+
+.yb-meta {
+    color: #897b6d;
+    font-size: 13px;
+    margin: 15px 0 24px;
+}
+
+.yb-section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 65px 0 25px;
+    gap: 15px;
+}
+
+    .yb-section-heading h2 {
+        font-family: Georgia, serif;
+        font-size: 36px;
+        margin: 0;
+    }
+
+    .yb-section-heading span {
+        color: #897a6d;
+    }
+
+.yb-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 28px;
+}
+
+.yb-card {
+    background: white;
+    border-radius: 22px;
+    overflow: hidden;
+    border: 1px solid #eee5dc;
+    box-shadow: 0 8px 24px #43291b06;
+    transition: .3s;
+}
+
+    .yb-card:hover {
+        transform: translateY(-6px);
+        box-shadow: 0 18px 40px #43291b14;
+    }
+
+.yb-photo {
+    display: block;
+    height: 235px;
+    overflow: hidden;
+}
+
+    .yb-photo img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform .5s;
+    }
+
+.yb-card:hover .yb-photo img {
+    transform: scale(1.06);
+}
+
+.yb-fallback {
+    height: 100%;
+    display: grid;
+    place-items: center;
+    background: radial-gradient( circle at top right, #c18b5c, transparent 65% ), linear-gradient(135deg, #68412b, #281910);
+    font-size: 58px;
+    color: #f3d3a4;
+}
+
+.yb-card-body {
+    padding: 25px;
+}
+
+.yb-category {
+    display: inline-block;
+    background: #f6ebdc;
+    color: #885a36;
+    padding: 7px 14px;
+    border-radius: 35px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.yb-card-body h3 {
+    font-family: Georgia, serif;
+    font-size: 25px;
+    line-height: 1.35;
+    margin: 16px 0 12px;
+    overflow-wrap: anywhere;
+}
+
+.yb-card-body p {
+    color: #776b60;
+    line-height: 1.7;
+    font-size: 15px;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.yb-read {
+    display: inline-block;
+    color: var(--brown);
+    font-weight: 700;
+    font-size: 14px;
+}
+
+    .yb-read:hover {
+        color: var(--coffee);
+    }
+
+.yb-pagination {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: 45px;
+    gap: 10px;
+}
+
+    .yb-pagination a {
+        width: 44px;
+        height: 44px;
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        background: white;
+        color: var(--coffee);
+    }
+
+        .yb-pagination a.active {
+            background: var(--brown);
+            color: white;
+        }
+
+.yb-empty {
+    text-align: center;
+    padding: 65px 20px;
+    background: white;
+    border-radius: 24px;
+}
+
+    .yb-empty i {
+        color: #b98959;
+        font-size: 55px;
+        margin-bottom: 20px;
+    }
+
+/* ARTICLE DETAILS */
+
+.yb-article {
+    max-width: 890px;
+    margin: 40px auto;
+}
+
+.yb-article-header {
+    text-align: center;
+    margin-bottom: 40px;
+}
+
+    .yb-article-header h1 {
+        font-family: Georgia, serif;
+        font-size: clamp(34px, 5vw, 58px);
+        line-height: 1.2;
+        margin: 24px 0;
+        overflow-wrap: anywhere;
+    }
+
+    .yb-article-header p {
+        font-size: 19px;
+        color: #76685d;
+        line-height: 1.8;
+        overflow-wrap: anywhere;
+    }
+
+.yb-article-image {
+    width: 100%;
+    max-height: 530px;
+    object-fit: cover;
+    border-radius: 25px;
+    margin-bottom: 35px;
+}
+
+.yb-article-content {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-family: Georgia, serif;
+    font-size: 20px;
+    line-height: 2;
+    color: #44352c;
+    max-width: 750px;
+    margin: 0 auto;
+}
+
+.yb-ending {
+    margin-top: 60px;
+    text-align: center;
+    background: #efe3d3;
+    padding: 45px 25px;
+    border-radius: 25px;
+}
+
+    .yb-ending i {
+        font-size: 40px;
+        color: var(--brown);
+    }
+
+    .yb-ending h2 {
+        font-family: Georgia, serif;
+        margin: 20px 0;
+    }
+
+@media (max-width: 950px) {
+
+    .yb-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .yb-featured {
+        grid-template-columns: 1fr;
+    }
+
+    .yb-featured-photo {
+        min-height: 320px;
+    }
+
+    .yb-featured-content {
+        padding: 35px;
+    }
+}
+
+@media (max-width: 600px) {
+
+    .yb-page {
+        padding: 110px 16px 60px;
+    }
+
+    .yb-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .yb-featured-content {
+        padding: 24px;
+    }
+
+    .yb-featured-photo {
+        min-height: 235px;
+    }
+
+    .yb-featured-content h2 {
+        font-size: 28px;
+    }
+
+    .yb-categories {
+        gap: 8px;
+    }
+
+        .yb-categories a {
+            font-size: 12px;
+            padding: 10px 13px;
+        }
+
+    .yb-section-heading h2 {
+        font-size: 28px;
+    }
+
+    .yb-article-content {
+        font-size: 17px;
+        line-height: 1.9;
+    }
+
+    .yb-search button {
+        padding: 12px 20px;
+    }
+}

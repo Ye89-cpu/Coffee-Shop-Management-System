@@ -248,7 +248,18 @@ namespace CoffeeShopTestDb.Services.Business
             // 10. SAVE ATOMICALLY
             // =====================================
 
+            // Save Payment and Complete Order
+
             await _context.SaveChangesAsync();
+
+            // Automatically earn customer loyalty stamps
+
+            await LoyaltyService.EarnAsync(
+                _context,
+                order.OrderId,
+                payment.PaymentId);
+
+            // Commit payment and stamps together
 
             await transaction.CommitAsync();
 

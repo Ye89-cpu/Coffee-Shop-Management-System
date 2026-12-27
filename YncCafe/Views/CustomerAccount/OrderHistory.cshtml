@@ -1,0 +1,306 @@
+﻿@model List<CoffeeShopTestDb.ViewModels.Customer.CustomerOrderHistoryViewModel>
+
+@{
+    ViewData["Title"] = "My Orders";
+    Layout = "~/Views/Shared/_CustomerLayout.cshtml";
+
+    var completed = Model
+        .Where(x => x.Status == "Completed")
+        .ToList();
+
+    var total = completed.Sum(x => x.TotalAmount);
+}
+
+@section Styles {
+    <style>
+
+        .history-page {
+            background: #f8f5ef;
+            min-height: 100vh;
+            padding: 135px 20px 80px;
+        }
+
+        .history-container {
+            max-width: 1050px;
+            margin: auto;
+        }
+
+        .history-heading {
+            font-family: Georgia, serif;
+            font-size: 42px;
+            color: #392318;
+            margin: 12px 0;
+        }
+
+        .history-back {
+            color: #805338;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .history-summary {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+            margin: 30px 0;
+        }
+
+            .history-summary article {
+                background: white;
+                padding: 24px;
+                border: 1px solid #e9dfd5;
+                border-radius: 20px;
+            }
+
+            .history-summary small {
+                color: #827367;
+            }
+
+            .history-summary h2 {
+                color: #75492e;
+                margin: 12px 0 0;
+            }
+
+        .history-order {
+            background: white;
+            border: 1px solid #e7ded4;
+            border-radius: 20px;
+            margin-bottom: 18px;
+            padding: 24px;
+            box-shadow: 0 5px 20px #43291c06;
+        }
+
+            .history-order summary {
+                cursor: pointer;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                gap: 15px;
+                flex-wrap: wrap;
+            }
+
+            .history-order h3 {
+                color: #42291b;
+                margin: 0 0 8px;
+            }
+
+            .history-order small {
+                color: #827367;
+            }
+
+        .history-badge {
+            padding: 8px 15px;
+            background: #f4eadc;
+            color: #855832;
+            border-radius: 25px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+            .history-badge.Completed {
+                color: #256442;
+                background: #e3f4e9;
+            }
+
+            .history-badge.Cancelled {
+                color: #aa3d3d;
+                background: #fbe5e5;
+            }
+
+        .history-line {
+            display: flex;
+            justify-content: space-between;
+            gap: 15px;
+            padding: 18px 0;
+            border-top: 1px solid #eee5dc;
+        }
+
+        .history-items {
+            margin-top: 24px;
+        }
+
+        .history-free {
+            color: #805338;
+            font-weight: 700;
+        }
+
+        .history-empty {
+            text-align: center;
+            padding: 60px 20px;
+            background: white;
+            border-radius: 25px;
+        }
+
+        @@media(max-width: 650px) {
+
+            .history-summary {
+                grid-template-columns: 1fr;
+            }
+
+            .history-heading {
+                font-size: 34px;
+            }
+
+            .history-order {
+                padding: 18px;
+            }
+        }
+
+    </style>
+}
+
+<div class="history-page">
+
+    <div class="history-container">
+
+        <a asp-controller="CustomerAccount"
+           asp-action="MyAccount"
+           class="history-back">
+
+            ← Back to My Account
+
+        </a>
+
+        <h1 class="history-heading">
+            My Orders
+        </h1>
+
+        <p>
+            Your favourite drinks and memorable moments.
+        </p>
+
+        <div class="history-summary">
+
+            <article>
+                <small>Total Orders</small>
+                <h2>@Model.Count</h2>
+            </article>
+
+            <article>
+                <small>Completed Orders</small>
+                <h2>@completed.Count</h2>
+            </article>
+
+            <article>
+                <small>Completed Order Value</small>
+                <h2>@total.ToString("N0") MMK</h2>
+            </article>
+
+        </div>
+
+        @if (!Model.Any())
+        {
+            <div class="history-empty">
+
+                <h2>No orders yet</h2>
+
+                <p>
+                    Your coffee journey starts here.
+                </p>
+
+                <a asp-controller="Home"
+                   asp-action="PublicMenu">
+
+                    Explore Menu
+
+                </a>
+
+            </div>
+        }
+
+        @foreach (var order in Model)
+        {
+            <details class="history-order">
+
+                <summary>
+
+                    <div>
+
+                        <h3>Order #@order.OrderId</h3>
+
+                        <small>
+                            @order.OrderedAt.ToString(
+                                "dd MMM yyyy · hh:mm tt")
+                        </small>
+
+                    </div>
+
+                    <span class="history-badge @order.Status">
+                        @order.Status
+                    </span>
+
+                    <div>
+
+                        @if (order.TotalAmount == 0)
+                        {
+                            <strong class="history-free">
+                                0 MMK
+                            </strong>
+                        }
+                        else
+                        {
+                            <strong>
+                                @order.TotalAmount.ToString("N0") MMK
+                            </strong>
+                        }
+
+                        <br />
+
+                        <small>View Details ▾</small>
+
+                    </div>
+
+                </summary>
+
+                <div class="history-items">
+
+                    @foreach (var item in order.Items)
+                    {
+                        <div class="history-line">
+
+                            <div>
+
+                                <strong>@item.MenuName</strong>
+
+                                <br />
+
+                                <small>
+                                    @item.Quantity ×
+                                    @item.UnitPrice.ToString("N0") MMK
+                                </small>
+
+                            </div>
+
+                            <strong>
+                                @item.Subtotal.ToString("N0") MMK
+                            </strong>
+
+                        </div>
+                    }
+
+                    <div class="history-line">
+
+                        <span>Order Source</span>
+
+                        <strong>@order.OrderSource</strong>
+
+                    </div>
+
+                    <div class="history-line">
+
+                        <strong>Total Amount</strong>
+
+                        <strong>
+                            @order.TotalAmount.ToString("N0") MMK
+                        </strong>
+
+                    </div>
+
+                </div>
+
+            </details>
+        }
+
+    </div>
+
+</div>

@@ -1,0 +1,180 @@
+﻿@model CoffeeShopTestDb.ViewModels.Customer.CustomerFavouriteIndexVM
+
+@{
+    ViewData["Title"] = "My Favourites";
+
+    Layout = "~/Views/Shared/_CustomerLayout.cshtml";
+}
+
+<link rel="stylesheet"
+      href="~/css/ync-favourite.css"
+      asp-append-version="true" />
+
+<div class="yf-page">
+
+    <div class="yf-container">
+
+        <a asp-controller="CustomerAccount"
+           asp-action="MyAccount"
+           class="yf-back">
+
+            ← Back to My Account
+
+        </a>
+
+        <header class="yf-heading">
+
+            <div class="yf-eyebrow">
+                YNC CAFE · PERSONAL COLLECTION
+            </div>
+
+            <h1>My Favourites</h1>
+
+            <p>
+                Your favourite flavours, saved for your next visit.
+            </p>
+
+        </header>
+
+        <div class="yf-summary">
+
+            <div>
+                <span>YOUR COLLECTION</span>
+
+                <h2>
+                    <strong data-yf-count>
+                        @Model.TotalFavourites
+                    </strong>
+
+                    saved items
+                </h2>
+
+                <p>
+                    A little collection of the things you love.
+                </p>
+            </div>
+
+            <a href="/PublicMenu"
+               class="yf-light-button">
+
+                Explore Menu →
+
+            </a>
+
+        </div>
+
+        <div class="yf-grid"
+             id="yfFavouriteGrid">
+
+            @foreach (var item in Model.Items)
+            {
+                <article class="yf-card"
+                         data-yf-card="@item.MenuId">
+
+                    <div class="yf-image">
+
+                        <span class="yf-placeholder">
+                            ☕
+                        </span>
+
+                        <img src="/MenuPhoto/Show/@item.MenuId"
+                             alt="@item.Name"
+                             loading="lazy"
+                             onerror="this.remove();" />
+
+                        <button type="button"
+                                class="yf-heart yf-selected"
+                                data-yf-menu="@item.MenuId"
+                                aria-label="Remove from favourites"
+                                aria-pressed="true">
+
+                            ♥
+
+                        </button>
+
+                    </div>
+
+                    <div class="yf-content">
+
+                        <div class="yf-topline">
+
+                            @if (item.IsAvailable)
+                            {
+                                <span class="yf-available">
+                                    On the menu
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="yf-unavailable">
+                                    Currently unavailable
+                                </span>
+                            }
+
+                        </div>
+
+                        <h3>@item.Name</h3>
+
+                        <p>
+                            @(string.IsNullOrWhiteSpace(item.Description)
+                                ? "A favourite from the YNC Cafe menu."
+                                : item.Description)
+                        </p>
+
+                        <div class="yf-price">
+
+                            @item.SellingPrice.ToString("N0") MMK
+
+                        </div>
+
+                        <small>
+                            Saved on
+                            @item.CreatedAt.ToString("dd MMM yyyy")
+                        </small>
+
+                        <a asp-controller="Home"
+                           asp-action="PublicMenu"
+                           asp-route-search="@item.Name"
+                           class="yf-menu-link">
+
+                            View in Menu →
+
+                        </a>
+
+                    </div>
+
+                </article>
+            }
+
+        </div>
+
+        <div class="yf-empty"
+             id="yfEmpty"
+             hidden="@(Model.TotalFavourites > 0)">
+
+            <div class="yf-empty-icon">
+                ♡
+            </div>
+
+            <h2>Your collection is empty</h2>
+
+            <p>
+                Discover something delicious and tap the heart
+                to save it here.
+            </p>
+
+            <a href="/PublicMenu"
+               class="yf-button">
+
+                Discover Our Menu
+
+            </a>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script src="~/js/ync-favourite.js"
+        asp-append-version="true"></script>

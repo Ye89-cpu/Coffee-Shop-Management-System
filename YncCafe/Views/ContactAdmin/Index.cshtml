@@ -1,0 +1,354 @@
+﻿@using CoffeeShopTestDb.ViewModels.Customer
+@model ContactInboxViewModel
+
+@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    ViewData["Title"] = "Customer Messages";
+}
+
+@section Styles {
+
+    <style>
+
+        .inbox-stat {
+            background: white;
+            border: 1px solid #e8ded4;
+            border-radius: 18px;
+            padding: 25px;
+            height: 100%;
+        }
+
+            .inbox-stat small {
+                color: #817467;
+            }
+
+            .inbox-stat h2 {
+                margin: 12px 0 0;
+                font-size: 34px;
+                font-weight: 700;
+            }
+
+        .inbox-unread td {
+            background: #fff8ec !important;
+            font-weight: 600;
+        }
+
+        .inbox-card {
+            border: 1px solid #e8ded4;
+            background: white;
+            padding: 22px;
+            border-radius: 20px;
+        }
+
+        .inbox-subject {
+            max-width: 280px;
+            overflow-wrap: anywhere;
+        }
+
+    </style>
+}
+
+<div class="container-fluid py-4">
+
+    <div class="mb-4">
+
+        <h2>Customer Messages</h2>
+
+        <p class="text-muted">
+            Manage customer inquiries, feedback and complaints.
+        </p>
+
+    </div>
+
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-3 col-6">
+
+            <div class="inbox-stat">
+
+                <small>Total Messages</small>
+
+                <h2>@Model.TotalMessages</h2>
+
+            </div>
+
+        </div>
+
+        <div class="col-md-3 col-6">
+
+            <div class="inbox-stat">
+
+                <small>Unread</small>
+
+                <h2 class="text-danger">
+                    @Model.UnreadMessages
+                </h2>
+
+            </div>
+
+        </div>
+
+        <div class="col-md-3 col-6">
+
+            <div class="inbox-stat">
+
+                <small>Read</small>
+
+                <h2 class="text-primary">
+                    @Model.ReadMessages
+                </h2>
+
+            </div>
+
+        </div>
+
+        <div class="col-md-3 col-6">
+
+            <div class="inbox-stat">
+
+                <small>Resolved</small>
+
+                <h2 class="text-success">
+                    @Model.ResolvedMessages
+                </h2>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <form method="get"
+          asp-action="Index"
+          class="row g-3 mb-4">
+
+        <div class="col-md-4">
+
+            <input type="search"
+                   name="search"
+                   value="@Model.Search"
+                   class="form-control"
+                   placeholder="Name, email or subject..." />
+
+        </div>
+
+        <div class="col-md-3">
+
+            <select name="category" class="form-select">
+
+                <option value="">All Categories</option>
+
+                @foreach (var category in
+                    ContactFormViewModel.Categories)
+                {
+                    <option value="@category"
+                            selected="@(Model.Category == category)">
+
+                        @category
+
+                    </option>
+                }
+
+            </select>
+
+        </div>
+
+        <div class="col-md-2">
+
+            <select name="status" class="form-select">
+
+                <option value="">All Status</option>
+
+                @foreach (var status in new[]
+                {
+                    "Unread",
+                    "Read",
+                    "Resolved"
+                })
+                {
+                    <option value="@status"
+                            selected="@(Model.Status == status)">
+
+                        @status
+
+                    </option>
+                }
+
+            </select>
+
+        </div>
+
+        <div class="col-md-3">
+
+            <button type="submit"
+                    class="btn btn-dark">
+
+                Search
+
+            </button>
+
+            <a asp-action="Index"
+               class="btn btn-outline-secondary">
+
+                Reset
+
+            </a>
+
+        </div>
+
+    </form>
+
+    <div class="inbox-card">
+
+        <div class="table-responsive">
+
+            <table class="table align-middle">
+
+                <thead class="table-dark">
+
+                    <tr>
+                        <th>Reference</th>
+                        <th>Customer</th>
+                        <th>Subject</th>
+                        <th>Category</th>
+                        <th>Status</th>
+                        <th>Received</th>
+                        <th>Action</th>
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    @foreach (var item in Model.Messages)
+                    {
+                        var badge = item.Status switch
+                        {
+                            "Unread" => "bg-danger",
+                            "Read" => "bg-primary",
+                            "Resolved" => "bg-success",
+                            _ => "bg-secondary"
+                        };
+
+                        <tr class="@(item.Status == "Unread"
+                            ? "inbox-unread"
+                            : "")">
+
+                            <td>
+                                MSG-@item.ContactMessageId.ToString("D5")
+                            </td>
+
+                            <td>
+
+                                <strong>@item.FullName</strong>
+
+                                <br />
+
+                                <small class="text-muted">
+                                    @item.Email
+                                </small>
+
+                                <br />
+
+                                @if (item.CustomerUserId != null)
+                                {
+                                    <span class="badge bg-dark">
+                                        Member
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">
+                                        Guest
+                                    </span>
+                                }
+
+                            </td>
+
+                            <td class="inbox-subject">
+                                @item.Subject
+                            </td>
+
+                            <td>
+                                @item.Category
+                            </td>
+
+                            <td>
+                                <span class="badge @badge">
+                                    @item.Status
+                                </span>
+                            </td>
+
+                            <td>
+
+                                @item.CreatedAt.ToString(
+                                    "dd MMM yyyy")
+
+                                <br />
+
+                                <small class="text-muted">
+
+                                    @item.CreatedAt.ToString(
+                                        "hh:mm tt")
+
+                                </small>
+
+                            </td>
+
+                            <td>
+
+                                <a asp-action="Details"
+                                   asp-route-id="@item.ContactMessageId"
+                                   class="btn btn-sm btn-outline-primary">
+
+                                    View
+
+                                </a>
+
+                            </td>
+
+                        </tr>
+                    }
+
+                    @if (!Model.Messages.Any())
+                    {
+                        <tr>
+                            <td colspan="7"
+                                class="text-center py-5 text-muted">
+
+                                No messages found.
+
+                            </td>
+                        </tr>
+                    }
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <div class="d-flex justify-content-center gap-2 flex-wrap">
+
+            @for (int i = 1; i <= Model.TotalPages; i++)
+            {
+                <a asp-action="Index"
+                   asp-route-page="@i"
+                   asp-route-search="@Model.Search"
+                   asp-route-status="@Model.Status"
+                   asp-route-category="@Model.Category"
+                   class="btn @(i == Model.CurrentPage
+                       ? "btn-dark"
+                       : "btn-outline-secondary")">
+
+            @i
+
+        </a>
+    }
+
+</div>
+
+</div>
+
+</div>

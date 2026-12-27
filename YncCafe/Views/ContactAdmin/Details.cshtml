@@ -1,0 +1,292 @@
+﻿@model CoffeeShopTestDb.Models.Customer.ContactMessage
+
+@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    ViewData["Title"] = "Message Details";
+
+    var badge = Model.Status switch
+    {
+        "Unread" => "bg-danger",
+        "Read" => "bg-primary",
+        "Resolved" => "bg-success",
+        _ => "bg-secondary"
+    };
+
+    var replyUrl =
+        "mailto:" +
+        Uri.EscapeDataString(Model.Email) +
+        "?subject=" +
+        Uri.EscapeDataString(
+            $"Re: {Model.Subject.Replace("\r", " ").Replace("\n", " ")}");
+}
+
+<div class="container py-4"
+     style="max-width:950px;">
+
+    <a asp-action="Index"
+       class="btn btn-outline-secondary mb-4">
+
+        ← Back to Inbox
+
+    </a>
+
+    @if (TempData["ContactAdminSuccess"] != null)
+    {
+        <div class="alert alert-success">
+
+            @TempData["ContactAdminSuccess"]
+
+        </div>
+    }
+
+    <div class="card border-0 shadow-sm rounded-4">
+
+        <div class="card-body p-4">
+
+            <div class="d-flex justify-content-between
+                align-items-center flex-wrap gap-3">
+
+                <div>
+
+                    <small class="text-muted">
+
+                        MSG-@Model.ContactMessageId.ToString("D5")
+
+                    </small>
+
+                    <h2 class="mt-2 text-break">
+
+                        @Model.Subject
+
+                    </h2>
+
+                </div>
+
+                <span class="badge @badge fs-6">
+
+                    @Model.Status
+
+                </span>
+
+            </div>
+
+            <hr />
+
+            <div class="row g-4">
+
+                <div class="col-md-6">
+
+                    <small class="text-muted">
+                        Customer Name
+                    </small>
+
+                    <h5 class="mt-2">
+                        @Model.FullName
+                    </h5>
+
+                </div>
+
+                <div class="col-md-6">
+
+                    <small class="text-muted">
+                        Customer Type
+                    </small>
+
+                    <h5 class="mt-2">
+
+                        @(Model.CustomerUserId.HasValue
+                            ? "Registered Customer"
+                            : "Guest")
+
+                    </h5>
+
+                </div>
+
+                <div class="col-md-6">
+
+                    <small class="text-muted">
+                        Email Address
+                    </small>
+
+                    <p class="mt-2 text-break">
+                        @Model.Email
+                    </p>
+
+                </div>
+
+                <div class="col-md-6">
+
+                    <small class="text-muted">
+                        Phone Number
+                    </small>
+
+                    <p class="mt-2">
+
+                        @(Model.PhoneNumber ?? "Not provided")
+
+                    </p>
+
+                </div>
+
+                <div class="col-md-6">
+
+                    <small class="text-muted">
+                        Category
+                    </small>
+
+                    <p class="mt-2">
+                        @Model.Category
+                    </p>
+
+                </div>
+
+                <div class="col-md-6">
+
+                    <small class="text-muted">
+                        Received At
+                    </small>
+
+                    <p class="mt-2">
+
+                        @Model.CreatedAt.ToString(
+                            "dd MMM yyyy · hh:mm tt")
+
+                    </p>
+
+                </div>
+
+            </div>
+
+            <hr />
+
+            <h5>Customer Message</h5>
+
+            <div class="p-4 rounded-4 my-3"
+                 style="background:#f8f5ef;
+                white-space:pre-wrap;
+                overflow-wrap:anywhere;
+                line-height:1.9;">
+                @Model.Message
+            </div>
+
+            <div class="row my-4">
+
+                <div class="col-md-6">
+
+                    <small class="text-muted">
+                        Read At
+                    </small>
+
+                    <p>
+
+                        @(Model.ReadAt?.ToString(
+                            "dd MMM yyyy hh:mm tt")
+                            ?? "Not yet read")
+
+                    </p>
+
+                </div>
+
+                <div class="col-md-6">
+
+                    <small class="text-muted">
+                        Resolved At
+                    </small>
+
+                    <p>
+
+                        @(Model.ResolvedAt?.ToString(
+                            "dd MMM yyyy hh:mm tt")
+                            ?? "Not yet resolved")
+
+                    </p>
+
+                </div>
+
+            </div>
+
+            <hr />
+
+            <div class="d-flex flex-wrap gap-3">
+
+                @if (Model.Status != "Read")
+                {
+                    <form asp-action="UpdateStatus"
+                          method="post">
+
+                        <input type="hidden"
+                               name="id"
+                               value="@Model.ContactMessageId" />
+
+                        <input type="hidden"
+                               name="status"
+                               value="Read" />
+
+                        <button class="btn btn-primary">
+
+                            Mark as Read
+
+                        </button>
+
+                    </form>
+                }
+
+                @if (Model.Status != "Unread")
+                {
+                    <form asp-action="UpdateStatus"
+                          method="post">
+
+                        <input type="hidden"
+                               name="id"
+                               value="@Model.ContactMessageId" />
+
+                        <input type="hidden"
+                               name="status"
+                               value="Unread" />
+
+                        <button class="btn btn-outline-secondary">
+
+                            Mark as Unread
+
+                        </button>
+
+                    </form>
+                }
+
+                @if (Model.Status != "Resolved")
+                {
+                    <form asp-action="UpdateStatus"
+                          method="post">
+
+                        <input type="hidden"
+                               name="id"
+                               value="@Model.ContactMessageId" />
+
+                        <input type="hidden"
+                               name="status"
+                               value="Resolved" />
+
+                        <button class="btn btn-success">
+
+                            Mark as Resolved
+
+                        </button>
+
+                    </form>
+                }
+
+                <a href="@replyUrl"
+                   class="btn btn-dark">
+
+                    Reply by Email
+
+                </a>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>

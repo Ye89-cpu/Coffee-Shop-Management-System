@@ -7,6 +7,8 @@
     const statusUrl = tracker.dataset.statusUrl;
     if (!statusUrl) return;
 
+    const isReward = tracker.dataset.isReward === "true";
+
     const statusCard = document.getElementById("orderStatusCard");
     const statusTitle = document.getElementById("orderStatusTitle");
     const statusChip = document.getElementById("orderStatusChip");
@@ -74,6 +76,34 @@
                     : isCancelled
                         ? "This order was cancelled or its ingredient reservation expired. Please contact a staff member if you need help."
                         : "Your order status has changed. Please ask a staff member if you need assistance.";
+
+        if (isReward) {
+            if (isCompleted) {
+                statusTitle.textContent =
+                    "Reward redeemed successfully";
+
+                statusMessage.textContent =
+                    "🎁 Enjoy your free treat! No payment is required.";
+            } else if (isCancelled) {
+                statusTitle.textContent =
+                    "Reward order cancelled";
+
+                statusMessage.textContent =
+                    "Please check your Coffee Club stamp balance.";
+            } else if (isConfirmed) {
+                statusTitle.textContent =
+                    "Reward confirmed";
+
+                statusMessage.textContent =
+                    "Your reward has been accepted. No payment is required.";
+            } else if (isPending) {
+                statusTitle.textContent =
+                    "Waiting for reward confirmation";
+
+                statusMessage.textContent =
+                    "Your free item is waiting for cashier confirmation.";
+            }
+        }
 
         setStep(stepPlaced, "is-done", "✓");
         setStep(

@@ -7,6 +7,10 @@ using CoffeeShopTestDb.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.RateLimiting;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authentication;
+using System.Security.Claims;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -71,7 +75,71 @@ builder.Services.AddAuthentication(
 // 4. AUTHORIZATION
 // =====================================
 
+// ==========================================
+// CUSTOMER AUTHENTICATION
+// ==========================================
+
+builder.Services
+    .AddAuthentication()
+    .AddCookie("CustomerScheme", options =>
+    {
+        options.Cookie.Name = "YncCafe.Customer";
+
+        options.Cookie.HttpOnly = true;
+
+        options.Cookie.IsEssential = true;
+
+        options.Cookie.SecurePolicy =
+            CookieSecurePolicy.Always;
+
+        options.Cookie.SameSite =
+            SameSiteMode.Lax;
+
+        options.LoginPath = "/";
+
+        options.AccessDeniedPath = "/";
+
+        options.ExpireTimeSpan =
+            TimeSpan.FromHours(12);
+
+        options.SlidingExpiration = true;
+
+        options.Events.OnValidatePrincipal =
+            async context =>
+            {
+                var userIdValue =
+                    context.Principal?
+                        .FindFirst(
+                            System.Security.Claims
+                                .ClaimTypes.NameIdentifier
+                        )?.Value;
+
+                if (!int.TryParse(userIdValue, out int userId))
+                {
+                    context.RejectPrincipal();
+                    return;
+                }
+
+                var db = context.HttpContext
+                    .RequestServices
+                    .GetRequiredService<CoffeeShopDbContext>();
+
+                var valid = await db.Users
+                    .AsNoTracking()
+                    .AnyAsync(u =>
+                        u.UserId == userId &&
+                        u.IsActive &&
+                        u.Role.IsActive &&
+                        u.Role.RoleName == "Customer");
+
+                if (!valid)
+                {
+                    context.RejectPrincipal();
+                }
+            };
+    });
 builder.Services.AddAuthorization();
+
 
 // =====================================
 // 5. MVC SERVICES
@@ -102,7 +170,157 @@ builder.Services.AddScoped<ProductionService>();
 // =====================================
 // 6. BUILD APPLICATION
 // =====================================
+// ==========================================
+// CUSTOMER LOGIN RATE LIMIT
+// ==========================================
 
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = 429;
+
+    options.AddPolicy<string>(
+        "CustomerAuthLimit",
+        context =>
+            RateLimitPartition.GetFixedWindowLimiter(
+                context.Connection.RemoteIpAddress?
+                    .ToString() ?? "unknown",
+
+                _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = 10,
+
+                    Window = TimeSpan.FromMinutes(1),
+
+                    QueueLimit = 0,
+
+                    AutoReplenishment = true
+                }
+            )
+    );
+});
+// ================================================
+// CUSTOMER ACCOUNT SECURITY
+// ================================================
+
+builder.Services.PostConfigure<CookieAuthenticationOptions>(
+    "CustomerScheme",
+    options =>
+    {
+        var previousSigningIn =
+            options.Events.OnSigningIn;
+
+        var previousValidation =
+            options.Events.OnValidatePrincipal;
+
+        // Store account version when signing in
+
+        options.Events.OnSigningIn = async context =>
+        {
+            if (previousSigningIn != null)
+            {
+                await previousSigningIn(context);
+            }
+
+            var idValue = context.Principal?
+                .FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (!int.TryParse(idValue, out int userId) ||
+                context.Principal?.Identity
+                    is not ClaimsIdentity identity)
+            {
+                throw new InvalidOperationException(
+                    "Invalid customer identity.");
+            }
+
+            var db = context.HttpContext
+                .RequestServices
+                .GetRequiredService<CoffeeShopDbContext>();
+
+            var account = await db.Users
+                .AsNoTracking()
+                .Where(u =>
+                    u.UserId == userId &&
+                    u.IsActive &&
+                    u.Role.IsActive &&
+                    u.Role.RoleName == "Customer")
+                .Select(u => new
+                {
+                    u.CustomerSessionVersion
+                })
+                .FirstOrDefaultAsync();
+
+            if (account == null)
+            {
+                throw new InvalidOperationException(
+                    "Customer account is unavailable.");
+            }
+
+            foreach (var claim in identity
+                .FindAll("CustomerSessionVersion")
+                .ToList())
+            {
+                identity.RemoveClaim(claim);
+            }
+
+            identity.AddClaim(
+                new Claim(
+                    "CustomerSessionVersion",
+                    account.CustomerSessionVersion.ToString()));
+        };
+
+        // Validate session on authenticated requests
+
+        options.Events.OnValidatePrincipal = async context =>
+        {
+            if (previousValidation != null)
+            {
+                await previousValidation(context);
+            }
+
+            if (context.Principal == null)
+            {
+                return;
+            }
+
+            var idValue = context.Principal
+                .FindFirstValue(ClaimTypes.NameIdentifier);
+
+            var versionValue = context.Principal
+                .FindFirstValue("CustomerSessionVersion");
+
+            if (!int.TryParse(idValue, out int userId) ||
+                !int.TryParse(versionValue, out int version))
+            {
+                context.RejectPrincipal();
+
+                await context.HttpContext
+                    .SignOutAsync("CustomerScheme");
+
+                return;
+            }
+
+            var db = context.HttpContext
+                .RequestServices
+                .GetRequiredService<CoffeeShopDbContext>();
+
+            var valid = await db.Users
+                .AsNoTracking()
+                .AnyAsync(u =>
+                    u.UserId == userId &&
+                    u.IsActive &&
+                    u.Role.IsActive &&
+                    u.Role.RoleName == "Customer" &&
+                    u.CustomerSessionVersion == version);
+
+            if (!valid)
+            {
+                context.RejectPrincipal();
+
+                await context.HttpContext
+                    .SignOutAsync("CustomerScheme");
+            }
+        };
+    });
 var app = builder.Build();
 
 // Create initial Admin account if needed
@@ -197,6 +415,7 @@ app.UseWhen(
 
 app.UseStaticFiles();
 app.UseRouting();
+app.UseRateLimiter();
 
 // Authentication MUST come before Authorization
 app.UseAuthentication();
@@ -205,7 +424,7 @@ app.UseAuthorization();
 // =====================================
 // 8. ROUTES
 // =====================================
-
+app.MapControllers();
 app.MapStaticAssets();
 
 app.MapControllerRoute(

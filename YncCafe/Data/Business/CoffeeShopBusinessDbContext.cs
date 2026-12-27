@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using CoffeeShopTestDb.Models.Business;
+using CoffeeShopTestDb.Models.Customer;
 using Microsoft.EntityFrameworkCore;
 
 namespace CoffeeShopTestDb.Data.Business;
@@ -21,6 +22,13 @@ public partial class CoffeeShopBusinessDbContext : DbContext
     public virtual DbSet<Menu> Menus { get; set; }
 
     public virtual DbSet<Order> Orders { get; set; }
+    public virtual DbSet<CustomerLoyaltyTransaction>
+    CustomerLoyaltyTransactions
+    { get; set; } = null!;
+
+    public virtual DbSet<CustomerLoyaltyBalance>
+        CustomerLoyaltyBalances
+    { get; set; } = null!;
 
     public virtual DbSet<OrderIngredientReservation> OrderIngredientReservations { get; set; }
 
@@ -1035,6 +1043,41 @@ entity.HasOne(e => e.LinkedRawItem)
                 .HasConstraintName(
                     "FK_FinishedProductBatch_RawItem");
         });
+        // =====================================
+        // CUSTOMER LOYALTY TRANSACTION
+        // =====================================
+
+        modelBuilder.Entity<CustomerLoyaltyTransaction>(
+            entity =>
+            {
+                entity.ToTable("CustomerLoyaltyTransaction");
+
+                entity.HasKey(e => e.LoyaltyTransactionId);
+
+                entity.Property(e => e.TransactionType)
+            .HasMaxLength(30)
+            .IsRequired();
+
+                entity.Property(e => e.Notes)
+            .HasMaxLength(500);
+
+                entity.Property(e => e.CreatedAt)
+            .HasDefaultValueSql("SYSDATETIME()");
+
+                entity.HasIndex(e => e.UserId);
+            });
+
+        // =====================================
+        // CUSTOMER LOYALTY BALANCE VIEW
+        // =====================================
+
+        modelBuilder.Entity<CustomerLoyaltyBalance>(
+            entity =>
+            {
+                entity.HasNoKey();
+
+                entity.ToView("CustomerLoyaltyBalance");
+            });
         OnModelCreatingPartial(modelBuilder);
     }
 

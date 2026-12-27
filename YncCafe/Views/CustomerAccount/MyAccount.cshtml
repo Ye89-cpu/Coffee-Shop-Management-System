@@ -1,0 +1,1718 @@
+﻿@model CoffeeShopTestDb.ViewModels.Customer.CustomerAccountViewModel
+<link rel="stylesheet"
+      href="~/css/ync-favourite.css"
+      asp-append-version="true" />
+@{
+    ViewData["Title"] = "My Account";
+
+    Layout = "~/Views/Shared/_CustomerLayout.cshtml";
+
+    string initial = string.IsNullOrWhiteSpace(Model.FullName)
+        ? "C"
+        : System.Globalization.StringInfo
+            .GetNextTextElement(Model.FullName)
+            .ToUpperInvariant();
+
+}
+
+@section Styles {
+
+    <style>
+
+        .account-page {
+            min-height: 100vh;
+            background: #f8f4ef;
+            padding: 140px 25px 80px;
+            font-family: "Segoe UI", sans-serif;
+        }
+
+        .account-container {
+            max-width: 1100px;
+            margin: auto;
+        }
+
+        .account-heading {
+            margin-bottom: 32px;
+        }
+
+            .account-heading small {
+                color: #a47a52;
+                letter-spacing: 3px;
+                font-size: 12px;
+                font-weight: 700;
+            }
+
+            .account-heading h1 {
+                font-family: Georgia, serif;
+                font-size: 44px;
+                color: #39271e;
+                margin: 10px 0;
+            }
+
+            .account-heading p {
+                color: #88756a;
+                font-size: 16px;
+            }
+
+        .account-grid {
+            display: grid;
+            grid-template-columns: 340px minmax(0, 1fr);
+            gap: 28px;
+            align-items: start;
+        }
+
+        .profile-card {
+            background: white;
+            border-radius: 24px;
+            overflow: hidden;
+            text-align: center;
+            padding-bottom: 26px;
+            border: 1px solid #eadfd3;
+            box-shadow: 0 8px 30px #53371c0d;
+        }
+
+        .profile-cover {
+            height: 130px;
+            background: linear-gradient( 120deg, #382317bb, #80543b88 ), url('/YncCafe/Photo/coffee-bean.jpg');
+            background-size: cover;
+            background-position: center;
+        }
+
+        .profile-avatar {
+            width: 115px;
+            height: 115px;
+            margin: -58px auto 18px;
+            border-radius: 50%;
+            border: 5px solid white;
+            background: linear-gradient( 135deg, #b7855f, #553322 );
+            display: grid;
+            place-items: center;
+            position: relative;
+            overflow: hidden;
+            color: white;
+            font-size: 42px;
+            font-weight: 600;
+        }
+
+            .profile-avatar img {
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+            }
+
+        .profile-card h2 {
+            font-family: Georgia, serif;
+            font-size: 28px;
+            color: #3c291e;
+            margin-bottom: 14px;
+        }
+
+        .member-badge {
+            display: inline-block;
+            background: #f6e8d5;
+            color: #916138;
+            padding: 8px 16px;
+            border-radius: 30px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .profile-email {
+            color: #88766a;
+            font-size: 14px;
+            margin: 15px 0;
+            overflow-wrap: anywhere;
+        }
+
+        .profile-details {
+            margin: 22px 25px;
+        }
+
+        .profile-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 15px 0;
+            font-size: 14px;
+            border-bottom: 1px solid #f0e7de;
+        }
+
+            .profile-row span {
+                color: #907e70;
+            }
+
+            .profile-row strong {
+                color: #493023;
+            }
+
+        .account-menu-btn {
+            display: block;
+            text-decoration: none;
+            background: #80543b;
+            color: white;
+            margin: 15px 25px;
+            padding: 14px;
+            border-radius: 13px;
+            font-weight: 600;
+            transition: 0.3s;
+        }
+
+            .account-menu-btn:hover {
+                background: #513222;
+                color: white;
+            }
+
+        .account-logout {
+            background: transparent;
+            border: none;
+            color: #a74736;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .loyalty-card {
+            background: radial-gradient( circle at top right, #976343, transparent 55% ), linear-gradient( 135deg, #412a1e, #23160f );
+            color: white;
+            padding: 32px;
+            border-radius: 26px;
+            box-shadow: 0 15px 35px #3e251d33;
+        }
+
+        .loyalty-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+            .loyalty-header small {
+                color: #e7bd87;
+                font-size: 12px;
+                letter-spacing: 4px;
+            }
+
+            .loyalty-header h2 {
+                color: #fff7ea;
+                font-family: Georgia, serif;
+                font-size: 36px;
+                margin-top: 8px;
+            }
+
+            .loyalty-header > i {
+                font-size: 48px;
+                color: #edc68d;
+            }
+
+        .loyalty-card p {
+            color: #e7d2be;
+            font-size: 15px;
+            margin: 15px 0 26px;
+        }
+
+        .stamp-grid {
+            display: grid;
+            grid-template-columns: repeat(10, 1fr);
+            gap: 12px;
+            margin-bottom: 25px;
+        }
+
+        .coffee-stamp {
+            display: grid;
+            place-items: center;
+            aspect-ratio: 1;
+            border: 1.5px dashed #bd9c7a;
+            border-radius: 50%;
+            color: #d9b995;
+            background: #ffffff0d;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+            .coffee-stamp.earned {
+                background: #edbf80;
+                color: #45291a;
+                border: 1px solid #ffda9e;
+            }
+
+        .ticket-progress {
+            background: #ffffff26;
+            height: 8px;
+            border-radius: 20px;
+            overflow: hidden;
+        }
+
+        .ticket-progress-fill {
+            height: 100%;
+            background: #efc589;
+            border-radius: 20px;
+        }
+
+        .ticket-bottom {
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 16px;
+            font-size: 14px;
+            color: #f0d8be;
+        }
+
+        .account-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 24px;
+        }
+
+        .account-stat {
+            background: white;
+            padding: 24px;
+            border-radius: 20px;
+            border: 1px solid #eadfd3;
+        }
+
+            .account-stat small {
+                font-size: 14px;
+                color: #8a7868;
+            }
+
+            .account-stat h3 {
+                font-size: 34px;
+                color: #593824;
+                font-weight: 700;
+                margin: 8px 0 0;
+            }
+
+        .reward-guide {
+            background: white;
+            padding: 25px;
+            margin-top: 24px;
+            border-radius: 20px;
+            border: 1px solid #eadfd3;
+        }
+
+            .reward-guide h3 {
+                font-family: Georgia, serif;
+                color: #42291a;
+                margin-bottom: 18px;
+            }
+
+            .reward-guide li {
+                margin-bottom: 12px;
+                font-size: 15px;
+                color: #766452;
+                line-height: 1.7;
+            }
+
+        @@media (max-width: 900px) {
+
+            .account-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .stamp-grid {
+                grid-template-columns: repeat(5, 1fr);
+            }
+
+            .account-page {
+                padding: 115px 16px 50px;
+            }
+
+            .loyalty-card {
+                padding: 22px;
+            }
+
+            .account-heading h1 {
+                font-size: 34px;
+            }
+
+            .account-stat {
+                padding: 16px;
+            }
+        }
+
+        /* ======================================
+                           CUSTOMER PROFILE UPDATE
+                           ====================================== */
+
+        .profile-edit-button,
+        .profile-history-button {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            width: calc(100% - 50px);
+            margin: 12px auto;
+            padding: 14px;
+            border: none;
+            border-radius: 13px;
+            font-size: 15px;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+            transition: 0.25s;
+        }
+
+        .profile-edit-button {
+            background: #f2e3d4;
+            color: #74482f;
+        }
+
+        .profile-history-button {
+            background: #edf3ed;
+            color: #305c45;
+        }
+
+            .profile-edit-button:hover,
+            .profile-history-button:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 6px 18px #58331b15;
+            }
+
+        .edit-profile-dialog {
+            position: fixed;
+            inset: 0;
+            margin: auto;
+            width: min(500px, 94vw);
+            max-height: 92dvh;
+            border: none;
+            border-radius: 26px;
+            background: #fffdf9;
+            color: #422c20;
+            padding: 0;
+            overflow-y: auto;
+            box-shadow: 0 25px 90px #23140f55;
+        }
+
+            .edit-profile-dialog::backdrop {
+                background: rgba(37, 22, 13, 0.55);
+                backdrop-filter: blur(7px);
+            }
+
+            .edit-profile-dialog [hidden] {
+                display: none !important;
+            }
+
+        .edit-profile-body {
+            padding: 30px;
+        }
+
+        .edit-profile-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+            .edit-profile-header small {
+                font-size: 11px;
+                letter-spacing: 3px;
+                color: #ae805b;
+            }
+
+            .edit-profile-header h2 {
+                font-family: Georgia, serif;
+                font-size: 30px;
+                margin: 6px 0;
+                color: #3d281d;
+            }
+
+        .edit-close {
+            width: 38px;
+            height: 38px;
+            border: none;
+            background: #f1e6da;
+            border-radius: 50%;
+            color: #80543b;
+            cursor: pointer;
+        }
+
+        .edit-photo-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            padding: 24px 0;
+        }
+
+        .edit-photo-avatar {
+            position: relative;
+            width: 105px;
+            height: 105px;
+            display: grid;
+            place-items: center;
+            border-radius: 50%;
+            border: 4px solid white;
+            background: linear-gradient( 135deg, #b8845b, #59351f );
+            color: white;
+            font-size: 40px;
+            cursor: pointer;
+            box-shadow: 0 0 0 2px #e2c6a9;
+        }
+
+            .edit-photo-avatar img {
+                position: absolute;
+                inset: 0;
+                width: 100%;
+                height: 100%;
+                border-radius: 50%;
+                object-fit: cover;
+            }
+
+        .edit-camera {
+            position: absolute;
+            bottom: 0;
+            right: -3px;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: 2px solid white;
+            display: grid;
+            place-items: center;
+            background: #80543b;
+            font-size: 14px;
+            color: white;
+        }
+
+        .edit-upload-label {
+            color: #80543b;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .edit-photo-container small,
+        .edit-profile-body small {
+            font-size: 12px;
+            color: #927e6d;
+        }
+
+        .edit-remove {
+            font-size: 13px;
+            color: #ac4334;
+            margin-top: 8px;
+        }
+
+        .edit-section-title {
+            padding: 14px 0;
+            margin-top: 12px;
+            border-bottom: 1px solid #eadccf;
+            font-size: 17px;
+            font-weight: 700;
+            color: #553522;
+        }
+
+        .edit-label {
+            display: block;
+            margin: 16px 0 7px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #55392a;
+        }
+
+        .edit-profile-dialog .edit-input {
+            display: block;
+            width: 100%;
+            height: 48px;
+            padding: 0 14px;
+            border: 1px solid #e1d4c5;
+            border-radius: 12px;
+            font-size: 16px;
+            color: #35241c;
+            background: white;
+            outline: none;
+            box-sizing: border-box;
+        }
+
+        .edit-input:focus {
+            border-color: #9b6846 !important;
+            box-shadow: 0 0 0 4px rgba(155, 104, 70, 0.12);
+        }
+
+        .edit-row {
+            display: grid;
+            grid-template-columns: 1fr 1.5fr;
+            gap: 15px;
+        }
+
+            .edit-row > div {
+                min-width: 0;
+            }
+
+        .edit-actions {
+            display: grid;
+            grid-template-columns: 1fr 1.5fr;
+            gap: 12px;
+            margin-top: 28px;
+        }
+
+            .edit-actions button {
+                padding: 14px;
+                border: none;
+                border-radius: 13px;
+                font-size: 14px;
+                font-weight: 600;
+                cursor: pointer;
+            }
+
+        .edit-cancel {
+            background: #efe6dc;
+            color: #6b4933;
+        }
+
+        .edit-save {
+            background: #80543b;
+            color: white;
+        }
+
+            .edit-save:hover {
+                background: #563421;
+            }
+
+        @@media (max-width: 576px) {
+
+            .edit-profile-body {
+                padding: 22px;
+            }
+
+            .edit-profile-header h2 {
+                font-size: 26px;
+            }
+        }
+
+        /* ======================================
+                   PASSWORD MODAL CSS
+                   ====================================== */
+
+        .security-intro {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 18px;
+            background: #f8f0e5;
+            color: #795039;
+            border-radius: 16px;
+            margin-bottom: 24px;
+        }
+
+            .security-intro i {
+                font-size: 26px;
+            }
+
+            .security-intro p {
+                margin: 0;
+                font-size: 14px;
+                line-height: 1.6;
+            }
+
+        .password-field {
+            position: relative;
+            width: 100%;
+        }
+
+            .password-field .edit-input {
+                padding-right: 50px;
+                box-sizing: border-box;
+            }
+
+        .toggle-password {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: transparent;
+            border: none;
+            color: #805338;
+            cursor: pointer;
+            padding: 8px;
+        }
+
+        .password-rules {
+            background: #faf7f2;
+            border-radius: 14px;
+            padding: 15px 18px;
+            margin: 15px 0;
+            font-size: 13px;
+            color: #766d64;
+            line-height: 2;
+        }
+
+            .password-rules div::before {
+                content: "○";
+                margin-right: 8px;
+            }
+
+            .password-rules .valid {
+                color: #267447;
+                font-weight: 600;
+            }
+
+                .password-rules .valid::before {
+                    content: "✓";
+                }
+
+        #passwordFeedback {
+            display: block;
+            margin-top: 10px;
+            font-weight: 500;
+        }
+
+        #passwordDialog::backdrop {
+            background: rgba(35, 20, 12, .48);
+            backdrop-filter: blur(5px);
+        }
+
+        .edit-photo-avatar [hidden] {
+            display: none !important;
+        }
+
+        button.profile-history-button {
+            width: 100%;
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+    </style>
+}
+
+<div class="account-page">
+
+    <div class="account-container">
+
+        <div class="account-heading">
+
+            <small>YNC CAFE MEMBERSHIP</small>
+
+            <h1>My Account</h1>
+
+            <p>
+                Your coffee journey, rewards
+                and personal information.
+            </p>
+
+        </div>
+
+        @if (TempData["ProfileSuccess"] != null)
+        {
+            <div class="alert alert-success rounded-4 mb-4">
+
+                <i class="fa-solid fa-circle-check"></i>
+
+                @TempData["ProfileSuccess"]
+
+            </div>
+        }
+
+        @if (TempData["ProfileError"] != null)
+        {
+            <div class="alert alert-danger rounded-4 mb-4">
+
+                <i class="fa-solid fa-circle-exclamation"></i>
+
+                @TempData["ProfileError"]
+
+            </div>
+        }
+
+        <div class="account-grid">
+
+            <!-- PROFILE INFORMATION -->
+
+            <div class="profile-card">
+
+                <div class="profile-cover"></div>
+
+                <div class="profile-avatar">
+
+                    @if (Model.HasPhoto)
+                    {
+                        <img src="@Url.Action(
+                             "ProfilePhoto",
+                             "CustomerAccount")"
+                             alt="Profile Photo" />
+                    }
+                    else
+                    {
+                        <span>@initial</span>
+                    }
+
+                </div>
+
+                <h2>@Model.FullName</h2>
+
+                <div class="member-badge">
+
+                    <i class="fa-solid fa-mug-hot"></i>
+
+                    Coffee Club Member
+
+                </div>
+
+                <p class="profile-email">
+                    @Model.Email
+                </p>
+
+                <div class="profile-details">
+
+                    <div class="profile-row">
+
+                        <span>Member ID</span>
+
+                        <strong>
+                            YNC-@Model.UserId.ToString("D5")
+                        </strong>
+
+                    </div>
+
+                    <div class="profile-row">
+
+                        <span>Age</span>
+
+                        <strong>@Model.Age</strong>
+
+                    </div>
+
+                    <div class="profile-row">
+
+                        <span>Gender</span>
+
+                        <strong>@Model.Gender</strong>
+
+                    </div>
+
+                    <div class="profile-row">
+
+                        <span>Member Since</span>
+
+                        <strong>
+                            @Model.CreatedAt.ToString("dd MMM yyyy")
+                        </strong>
+
+                    </div>
+
+                </div>
+
+                <button type="button"
+                        class="profile-edit-button"
+                        id="openEditProfile">
+
+                    <i class="fa-regular fa-pen-to-square"></i>
+
+                    Edit Profile
+
+                </button>
+
+                <button type="button"
+                        class="profile-history-button"
+                        id="openPasswordDialog">
+
+                    <i class="fa-solid fa-lock"></i>
+
+                    Change Password
+
+                </button>
+
+                <a asp-controller="CustomerAccount"
+                   asp-action="OrderHistory"
+                   class="profile-history-button">
+
+                    <i class="fa-solid fa-clock-rotate-left"></i>
+
+                    My Orders
+
+                </a>
+                <a asp-controller="CustomerFavourite"
+                   asp-action="Index"
+                   class="yf-account-link">
+
+                    <span>♥</span>
+
+                    My Favourites
+
+                    <span class="yf-menu-count"
+                          data-yf-count>
+                        0
+                    </span>
+
+                </a>
+                <a asp-controller="CustomerReview"
+                   asp-action="Index"
+                   class="profile-history-button">
+
+                    <i class="fa-solid fa-star"></i>
+
+                    My Reviews
+
+                </a>
+
+                <a asp-controller="CustomerAccount"
+                   asp-action="RewardHistory"
+                   class="profile-history-button">
+
+                    <i class="fa-solid fa-gift"></i>
+
+                    Reward History
+
+                </a>
+
+                <a asp-controller="Home"
+                   asp-action="PublicMenu"
+                   class="account-menu-btn">
+
+                    Explore Menu
+
+                </a>
+
+                <form asp-controller="CustomerAccount"
+                      asp-action="Logout"
+                      method="post">
+
+                    <button type="submit"
+                            class="account-logout">
+
+                        <i class="fa-solid fa-arrow-right-from-bracket"></i>
+
+                        Sign Out
+
+                    </button>
+
+                </form>
+
+            </div>
+
+            <!-- LOYALTY TICKET -->
+
+            <div>
+
+                <div class="loyalty-card">
+
+                    <div class="loyalty-header">
+
+                        <div>
+
+                            <small>YNC CAFE</small>
+
+                            <h2>Coffee Club</h2>
+
+                        </div>
+
+                        <i class="fa-solid fa-mug-hot"></i>
+
+                    </div>
+
+                    <p>
+                        Collect 20 drink stamps and
+                        enjoy one free menu item.
+                    </p>
+
+                    <div class="stamp-grid">
+
+                        @for (int i = 1; i <= 20; i++)
+                        {
+                            <div class="coffee-stamp @(i <= Model.CurrentStamps ? "earned" : "")">
+
+                                @if (i <= Model.CurrentStamps)
+                                {
+                                    <i class="fa-solid fa-mug-hot"></i>
+                                }
+                                else if (i == 20)
+                                {
+                                    <i class="fa-solid fa-gift"></i>
+                                }
+                                else
+                                {
+                                    <span>@i</span>
+                                }
+
+                            </div>
+                        }
+
+                    </div>
+
+                    <div class="ticket-progress">
+
+                        <div class="ticket-progress-fill"
+                             style="width: @(Model.ProgressPercentage)%">
+                        </div>
+
+                    </div>
+
+                    <div class="ticket-bottom">
+
+                        <strong>
+                            @Model.CurrentStamps / 20 Stamps
+                        </strong>
+
+                        <span>
+                            @Model.CupsRemaining cups to go
+                        </span>
+
+                    </div>
+
+                </div>
+
+                <!-- STATISTICS -->
+
+                <div class="account-stats">
+
+                    <div class="account-stat">
+
+                        <small>Stamp Balance</small>
+
+                        <h3>@Model.TotalCupBalance</h3>
+
+                    </div>
+
+                    <div class="account-stat">
+
+                        <small>Free Rewards</small>
+
+                        <h3>@Model.AvailableRewards</h3>
+
+                    </div>
+
+                </div>
+
+                <!-- REWARD GUIDE -->
+
+                <div class="reward-guide">
+
+                    <h3>How rewards work</h3>
+
+                    <ol>
+
+                        <li>
+                            Sign in before ordering.
+                        </li>
+
+                        <li>
+                            Earn one stamp for every
+                            eligible paid drink.
+                        </li>
+
+                        <li>
+                            Collect 20 stamps to unlock
+                            one free standard menu item.
+                        </li>
+
+                    </ol>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- ======================================
+     EDIT PROFILE MODAL
+     ====================================== -->
+
+<dialog id="editProfileDialog"
+        class="edit-profile-dialog">
+
+    <div class="edit-profile-body">
+
+        <div class="edit-profile-header">
+
+            <div>
+
+                <small>YNC CAFE MEMBERSHIP</small>
+
+                <h2>Edit Profile</h2>
+
+            </div>
+
+            <button type="button"
+                    id="closeEditProfile"
+                    class="edit-close"
+                    aria-label="Close">
+
+                <i class="fa-solid fa-xmark"></i>
+
+            </button>
+
+        </div>
+
+        <form asp-controller="CustomerAccount"
+              asp-action="UpdateProfile"
+              method="post"
+              enctype="multipart/form-data">
+
+            <!-- PROFILE PHOTO -->
+
+            <div class="edit-photo-container">
+
+                <label for="editPhotoInput"
+                       class="edit-photo-avatar">
+
+                    @if (Model.HasPhoto)
+                    {
+                        <img id="editPhotoPreview"
+                             src="@Url.Action(
+                                 "ProfilePhoto",
+                                 "CustomerAccount")"
+                             alt="Profile" />
+                    }
+                    else
+                    {
+                        <img id="editPhotoPreview"
+                             alt="Profile Preview"
+                             hidden />
+
+                        <span id="editPhotoInitial">
+                            @initial
+                        </span>
+                    }
+
+                    <span class="edit-camera">
+
+                        <i class="fa-solid fa-camera"></i>
+
+                    </span>
+
+                </label>
+
+                <input type="file"
+                       id="editPhotoInput"
+                       name="ProfilePhoto"
+                       accept="image/jpeg,image/png"
+                       hidden />
+
+                <label for="editPhotoInput"
+                       class="edit-upload-label">
+
+                    Change Profile Photo
+
+                </label>
+
+                <small>JPG or PNG · Maximum 5 MB</small>
+
+                @if (Model.HasPhoto)
+                {
+                    <label class="edit-remove">
+
+                        <input type="checkbox"
+                               id="removeProfilePhoto"
+                               name="RemovePhoto"
+                               value="true" />
+
+                        Remove current photo
+
+                    </label>
+                }
+
+            </div>
+
+            <!-- PERSONAL INFORMATION -->
+
+            <div class="edit-section-title">
+
+                Personal Information
+
+            </div>
+
+            <label class="edit-label">
+                Full Name
+            </label>
+
+            <input type="text"
+                   name="FullName"
+                   value="@Model.FullName"
+                   class="edit-input"
+                   minlength="2"
+                   maxlength="150"
+                   required />
+
+            <label class="edit-label">
+                Gmail Address
+            </label>
+
+            <input type="email"
+                   name="Email"
+                   value="@Model.Email"
+                   class="edit-input"
+                   maxlength="256"
+                   required />
+
+            <div class="edit-row">
+
+                <div>
+
+                    <label class="edit-label">Age</label>
+
+                    <input type="number"
+                           name="Age"
+                           value="@Model.Age"
+                           class="edit-input"
+                           min="1"
+                           max="120"
+                           required />
+
+                </div>
+
+                <div>
+
+                    <label class="edit-label">
+                        Gender
+                    </label>
+
+                    <select name="Gender"
+                            class="edit-input"
+                            required>
+
+                        @foreach (var gender in new[]
+                        {
+                            "Male",
+                            "Female",
+                            "Other",
+                            "Prefer not to say"
+                        })
+                        {
+                            <option value="@gender"
+                                    selected="@(Model.Gender == gender)">
+
+                                @gender
+
+                            </option>
+                        }
+
+                    </select>
+
+                </div>
+
+            </div>
+
+            <!-- SECURITY -->
+
+            <div class="edit-section-title">
+
+                <i class="fa-solid fa-shield-halved"></i>
+
+                Account Security
+
+            </div>
+
+            <label class="edit-label">
+                Current Password *
+            </label>
+
+            <input type="password"
+                   name="CurrentPassword"
+                   class="edit-input"
+                   autocomplete="current-password"
+                   placeholder="Enter current password"
+                   required />
+
+            <div class="edit-actions">
+
+                <button type="button"
+                        id="cancelEditProfile"
+                        class="edit-cancel">
+
+                    Cancel
+
+                </button>
+
+                <button type="submit"
+                        class="edit-save">
+
+                    <i class="fa-solid fa-check"></i>
+
+                    Save Changes
+
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</dialog>
+
+<!-- ======================================
+     CHANGE PASSWORD MODAL
+     ====================================== -->
+
+<dialog id="passwordDialog"
+        class="edit-profile-dialog"
+        aria-labelledby="passwordTitle">
+
+    <div class="edit-profile-body">
+
+        <div class="edit-profile-header">
+
+            <div>
+                <small>ACCOUNT SECURITY</small>
+
+                <h2 id="passwordTitle">
+                    Change Password
+                </h2>
+            </div>
+
+            <button type="button"
+                    class="edit-close"
+                    id="closePasswordDialog"
+                    aria-label="Close">
+
+                <i class="fa-solid fa-xmark"></i>
+
+            </button>
+
+        </div>
+
+        <form asp-controller="CustomerAccount"
+              asp-action="ChangePassword"
+              method="post"
+              id="passwordForm">
+
+            <div class="security-intro">
+
+                <i class="fa-solid fa-shield-halved"></i>
+
+                <p>
+                    Keep your Coffee Club account secure
+                    with a strong password.
+                </p>
+
+            </div>
+
+            <label class="edit-label" for="currentPwd">
+                Current Password
+            </label>
+
+            <div class="password-field">
+
+                <input type="password"
+                       name="CurrentPassword"
+                       id="currentPwd"
+                       class="edit-input"
+                       autocomplete="current-password"
+                       maxlength="128"
+                       required />
+
+                <button type="button"
+                        class="toggle-password"
+                        data-target="currentPwd"
+                        aria-label="Show password">
+
+                    <i class="fa-regular fa-eye"></i>
+
+                </button>
+
+            </div>
+
+            <label class="edit-label" for="newPwd">
+                New Password
+            </label>
+
+            <div class="password-field">
+
+                <input type="password"
+                       name="NewPassword"
+                       id="newPwd"
+                       class="edit-input"
+                       autocomplete="new-password"
+                       minlength="8"
+                       maxlength="128"
+                       required />
+
+                <button type="button"
+                        class="toggle-password"
+                        data-target="newPwd"
+                        aria-label="Show password">
+
+                    <i class="fa-regular fa-eye"></i>
+
+                </button>
+
+            </div>
+
+            <div class="password-rules">
+
+                <div id="ruleLength">
+                    At least 8 characters
+                </div>
+
+                <div id="ruleLetter">
+                    Include a letter
+                </div>
+
+                <div id="ruleNumber">
+                    Include a number
+                </div>
+
+                <div id="ruleSpecial">
+                    Include a special character
+                </div>
+
+                <div id="ruleSpace">
+                    No spaces
+                </div>
+
+            </div>
+
+            <label class="edit-label" for="confirmPwd">
+                Confirm New Password
+            </label>
+
+            <div class="password-field">
+
+                <input type="password"
+                       name="ConfirmNewPassword"
+                       id="confirmPwd"
+                       class="edit-input"
+                       autocomplete="new-password"
+                       maxlength="128"
+                       required />
+
+                <button type="button"
+                        class="toggle-password"
+                        data-target="confirmPwd"
+                        aria-label="Show password">
+
+                    <i class="fa-regular fa-eye"></i>
+
+                </button>
+
+            </div>
+
+            <small id="passwordFeedback"
+                   aria-live="polite"></small>
+
+            <div class="edit-actions">
+
+                <button type="button"
+                        class="edit-cancel"
+                        id="cancelPasswordDialog">
+
+                    Cancel
+
+                </button>
+
+                <button type="submit"
+                        class="edit-save">
+
+                    <i class="fa-solid fa-lock"></i>
+
+                    Update Password
+
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</dialog>
+
+@section Scripts {
+
+    <script>
+
+        const editDialog =
+            document.getElementById("editProfileDialog");
+
+        const openEdit =
+            document.getElementById("openEditProfile");
+
+        const closeEdit =
+            document.getElementById("closeEditProfile");
+
+        const cancelEdit =
+            document.getElementById("cancelEditProfile");
+
+        openEdit.addEventListener("click", () => {
+
+            editDialog.showModal();
+
+        });
+
+        closeEdit.addEventListener("click", () => {
+
+            editDialog.close();
+
+        });
+
+        cancelEdit.addEventListener("click", () => {
+
+            editDialog.close();
+
+        });
+
+        // PROFILE PHOTO PREVIEW
+
+        const photoInput =
+            document.getElementById("editPhotoInput");
+
+        let imageUrl = null;
+
+        photoInput.addEventListener("change", function () {
+
+            const file = this.files[0];
+
+            if (!file) return;
+
+            if (!["image/jpeg", "image/png"]
+                .includes(file.type)) {
+
+                alert("Only JPG and PNG images are allowed.");
+
+                this.value = "";
+
+                return;
+            }
+
+            if (file.size > 5 * 1024 * 1024) {
+
+                alert("Maximum photo size is 5 MB.");
+
+                this.value = "";
+
+                return;
+            }
+
+            const preview =
+                document.getElementById("editPhotoPreview");
+
+            const initial =
+                document.getElementById("editPhotoInitial");
+
+            const remove =
+                document.getElementById("removeProfilePhoto");
+
+            if (imageUrl) {
+
+                URL.revokeObjectURL(imageUrl);
+            }
+
+            imageUrl = URL.createObjectURL(file);
+
+            preview.src = imageUrl;
+            preview.hidden = false;
+
+            if (initial) {
+                initial.hidden = true;
+            }
+
+            if (remove) {
+                remove.checked = false;
+            }
+
+        });
+
+        // CHANGE PASSWORD POPUP
+
+        const passwordDialog =
+            document.getElementById("passwordDialog");
+
+        const passwordForm =
+            document.getElementById("passwordForm");
+
+        const newPwd =
+            document.getElementById("newPwd");
+
+        const confirmPwd =
+            document.getElementById("confirmPwd");
+
+        const passwordFeedback =
+            document.getElementById("passwordFeedback");
+
+        document.getElementById("openPasswordDialog")
+            .addEventListener("click", () => {
+                passwordDialog.showModal();
+            });
+
+        document.getElementById("closePasswordDialog")
+            .addEventListener("click", () => {
+                passwordDialog.close();
+            });
+
+        document.getElementById("cancelPasswordDialog")
+            .addEventListener("click", () => {
+                passwordDialog.close();
+            });
+
+        // SHOW AND HIDE PASSWORD
+
+        document.querySelectorAll(
+            "#passwordDialog .toggle-password"
+        ).forEach(button => {
+
+            button.addEventListener("click", () => {
+
+                const input = document.getElementById(
+                    button.dataset.target
+                );
+
+                const show = input.type === "password";
+
+                input.type = show ? "text" : "password";
+
+                button.querySelector("i").className =
+                    show
+                        ? "fa-regular fa-eye-slash"
+                        : "fa-regular fa-eye";
+
+                button.setAttribute(
+                    "aria-label",
+                    show ? "Hide password" : "Show password"
+                );
+            });
+        });
+
+        // LIVE PASSWORD VALIDATION
+
+        function validateCustomerPassword() {
+
+            const value = newPwd.value;
+
+            const rules = {
+                ruleLength: value.length >= 8,
+                ruleLetter: /[A-Za-z]/.test(value),
+                ruleNumber: /[0-9]/.test(value),
+                ruleSpecial: /[^A-Za-z0-9\s]/.test(value),
+                ruleSpace: value.length > 0 && !/\s/.test(value)
+            };
+
+            Object.entries(rules).forEach(([id, valid]) => {
+
+                document.getElementById(id)
+                    .classList.toggle("valid", valid);
+            });
+
+            const validPassword =
+                Object.values(rules).every(Boolean);
+
+            newPwd.setCustomValidity(
+                validPassword
+                    ? ""
+                    : "Please follow all password requirements."
+            );
+
+            const matched = value === confirmPwd.value;
+
+            confirmPwd.setCustomValidity(
+                matched ? "" : "Passwords do not match."
+            );
+
+            if (!confirmPwd.value) {
+
+                passwordFeedback.textContent = "";
+
+            } else if (matched) {
+
+                passwordFeedback.textContent =
+                    "✓ Passwords match";
+
+                passwordFeedback.style.color = "#267447";
+
+            } else {
+
+                passwordFeedback.textContent =
+                    "Passwords do not match";
+
+                passwordFeedback.style.color = "#bd4545";
+            }
+        }
+
+        newPwd.addEventListener(
+            "input",
+            validateCustomerPassword
+        );
+
+        confirmPwd.addEventListener(
+            "input",
+            validateCustomerPassword
+        );
+
+        passwordDialog.addEventListener("close", () => {
+
+            passwordForm.reset();
+
+            newPwd.setCustomValidity("");
+            confirmPwd.setCustomValidity("");
+
+            passwordFeedback.textContent = "";
+
+            passwordDialog.querySelectorAll(".valid")
+                .forEach(x => x.classList.remove("valid"));
+
+            passwordDialog.querySelectorAll(".toggle-password")
+                .forEach(button => {
+
+                    document.getElementById(
+                        button.dataset.target
+                    ).type = "password";
+
+                    button.querySelector("i").className =
+                        "fa-regular fa-eye";
+
+                    button.setAttribute(
+                        "aria-label",
+                        "Show password"
+                    );
+                });
+        });
+
+        // PROFILE PHOTO PREVIEW RESET
+
+        const originalPreview =
+            document.getElementById("editPhotoPreview");
+
+        const originalPhotoUrl =
+            originalPreview.getAttribute("src");
+
+        const originalInitial =
+            document.getElementById("editPhotoInitial");
+
+        const removePhotoCheck =
+            document.getElementById("removeProfilePhoto");
+
+        function restoreOriginalPhoto() {
+
+            if (imageUrl) {
+                URL.revokeObjectURL(imageUrl);
+                imageUrl = null;
+            }
+
+            if (originalPhotoUrl) {
+
+                originalPreview.src = originalPhotoUrl;
+                originalPreview.hidden = false;
+
+            } else {
+
+                originalPreview.removeAttribute("src");
+                originalPreview.hidden = true;
+            }
+
+            if (originalInitial) {
+                originalInitial.hidden = false;
+            }
+        }
+
+        editDialog.addEventListener("close", () => {
+
+            editDialog.querySelector("form").reset();
+
+            restoreOriginalPhoto();
+        });
+
+        removePhotoCheck?.addEventListener("change", () => {
+
+            photoInput.value = "";
+
+            restoreOriginalPhoto();
+
+            if (removePhotoCheck.checked) {
+                originalPreview.hidden = true;
+            }
+        });
+
+    </script>
+}
+<script src="~/js/ync-favourite.js"
+        asp-append-version="true"></script>

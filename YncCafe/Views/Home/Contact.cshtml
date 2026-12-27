@@ -1,50 +1,492 @@
-﻿@{
+﻿@using CoffeeShopTestDb.ViewModels.Customer
+@model ContactFormViewModel
+
+@{
+    Layout = "~/Views/Shared/_CustomerLayout.cshtml";
+
     ViewData["Title"] = "Contact Us";
+
+    bool isCustomer =
+        ViewData["IsCustomer"] is true;
 }
 
-<div class="container contact-section"
-     id="contact-us-container">
+@section Styles {
 
-    <div class="text-center mb-5">
+    <link rel="stylesheet"
+          href="~/css/ync-contact.css"
+          asp-append-version="true" />
+}
 
-        <h1>Contact Us</h1>
+<div class="yncc-page">
 
-        <p>We would love to hear from you.</p>
+    <!-- CONTACT HERO -->
 
-    </div>
+    <section class="yncc-hero">
 
-    <div class="row">
+        <div class="yncc-container">
 
-        <div class="col-md-6 contact-info">
+            <span>GET IN TOUCH</span>
 
-            <i class="fa-solid fa-location-dot"></i>
+            <h1>
+                We'd love to
+                <br />
+                <em>hear from you.</em>
+            </h1>
 
-            <h5>Our Location</h5>
-
-            <p>Shop address coming soon.</p>
-
-            <i class="fa-solid fa-phone"></i>
-
-            <h5>Phone Number</h5>
-
-            <p>Contact number coming soon.</p>
-
-            <i class="fa-solid fa-clock"></i>
-
-            <h5>Opening Hours</h5>
-
-            <p>Opening hours coming soon.</p>
+            <p>
+                A question, a suggestion or a little
+                feedback about your visit?
+                Our team is ready to listen.
+            </p>
 
         </div>
 
-        <div class="col-md-6">
+    </section>
 
-            <img src="~/YncCafe/Photo/contact.jpg"
-                 class="img-fluid rounded-4"
-                 alt="Contact Y'''NC Cafe" />
+    <div class="yncc-container">
+
+        <div class="yncc-grid">
+
+            <!-- LEFT SIDE -->
+
+            <aside class="yncc-information">
+
+                <span class="yncc-label">
+                    YNC CAFE
+                </span>
+
+                <h2>
+                    Let's start a conversation.
+                </h2>
+
+                <p>
+                    Your thoughts help us make
+                    every visit a little better.
+                </p>
+
+                <div class="yncc-info-item">
+
+                    <div class="yncc-icon">
+                        <i class="fa-solid fa-mug-hot"></i>
+                    </div>
+
+                    <div>
+                        <h3>General Inquiries</h3>
+
+                        <p>
+                            Ask about our menu, drinks,
+                            bakery and cafe experience.
+                        </p>
+                    </div>
+
+                </div>
+
+                <div class="yncc-info-item">
+
+                    <div class="yncc-icon">
+                        <i class="fa-solid fa-receipt"></i>
+                    </div>
+
+                    <div>
+                        <h3>Order Support</h3>
+
+                        <p>
+                            Include your order number
+                            so we can assist you.
+                        </p>
+                    </div>
+
+                </div>
+
+                <div class="yncc-info-item">
+
+                    <div class="yncc-icon">
+                        <i class="fa-solid fa-heart"></i>
+                    </div>
+
+                    <div>
+                        <h3>Customer Feedback</h3>
+
+                        <p>
+                            Tell us about your visit
+                            and how we can improve.
+                        </p>
+                    </div>
+
+                </div>
+
+                <div class="yncc-info-item">
+
+                    <div class="yncc-icon">
+                        <i class="fa-solid fa-handshake"></i>
+                    </div>
+
+                    <div>
+                        <h3>Partnerships</h3>
+
+                        <p>
+                            Interested in working together?
+                            Share your ideas with us.
+                        </p>
+                    </div>
+
+                </div>
+
+                <img src="~/YncCafe/Photo/contact.jpg"
+                     alt="Welcome to YNC Cafe"
+                     class="yncc-photo" />
+
+            </aside>
+
+            <!-- RIGHT SIDE -->
+
+            <section class="yncc-form-card">
+
+                <div class="yncc-form-title">
+
+                    <span class="yncc-label">
+                        CUSTOMER CARE
+                    </span>
+
+                    <h2>Send us a message</h2>
+
+                    <p>
+                        Fields marked with * are required.
+                    </p>
+
+                </div>
+
+                @if (TempData["ContactSuccess"] != null)
+                {
+                    <div class="yncc-success"
+                         role="status">
+
+                        <i class="fa-solid fa-circle-check"></i>
+
+                        <span>
+                            @TempData["ContactSuccess"]
+                        </span>
+
+                    </div>
+                }
+
+                @if (isCustomer)
+                {
+                    <div class="yncc-member">
+
+                        <i class="fa-solid fa-user-check"></i>
+
+                        Signed in as @Model.FullName
+
+                    </div>
+                }
+
+                <form asp-controller="Home"
+                      asp-action="SendContact"
+                      asp-antiforgery="true"
+                      method="post"
+                      id="contactForm">
+
+                    <div asp-validation-summary="ModelOnly"
+                         class="text-danger mb-3"></div>
+
+                    <div class="yncc-row">
+
+                        <div class="yncc-field">
+
+                            <label asp-for="FullName">
+                                Full Name *
+                            </label>
+
+                            <input asp-for="FullName"
+                                   placeholder="May Thu"
+                                   maxlength="150"
+                                   minlength="2"
+                                   autocomplete="name"
+                                   readonly="@isCustomer"
+                                   required />
+
+                            <span asp-validation-for="FullName"
+                                  class="text-danger"></span>
+
+                        </div>
+
+                        <div class="yncc-field">
+
+                            <label asp-for="Email">
+                                Email Address *
+                            </label>
+
+                            <input asp-for="Email"
+                                   type="email"
+                                   placeholder="example@@gmail.com"
+                                   maxlength="256"
+                                   autocomplete="email"
+                                   readonly="@isCustomer"
+                                   required />
+
+                            <span asp-validation-for="Email"
+                                  class="text-danger"></span>
+
+                        </div>
+
+                    </div>
+
+                    <div class="yncc-row">
+
+                        <div class="yncc-field">
+
+                            <label asp-for="PhoneNumber">
+                                Phone Number
+                            </label>
+
+                            <input asp-for="PhoneNumber"
+                                   type="tel"
+                                   placeholder="+95 9 xxx xxx xxx"
+                                   autocomplete="tel"
+                                   maxlength="30" />
+
+                            <span asp-validation-for="PhoneNumber"
+                                  class="text-danger"></span>
+
+                        </div>
+
+                        <div class="yncc-field">
+
+                            <label asp-for="Category">
+                                Inquiry Type *
+                            </label>
+
+                            <select asp-for="Category" required>
+
+                                @foreach (var category in
+                                    ContactFormViewModel.Categories)
+                                {
+                                    <option value="@category">
+                                        @category
+                                    </option>
+                                }
+
+                            </select>
+
+                            <span asp-validation-for="Category"
+                                  class="text-danger"></span>
+
+                        </div>
+
+                    </div>
+
+                    <div class="yncc-field">
+
+                        <label asp-for="Subject">
+                            Subject *
+                        </label>
+
+                        <input asp-for="Subject"
+                               placeholder="How can we help you?"
+                               minlength="3"
+                               maxlength="200"
+                               required />
+
+                        <span asp-validation-for="Subject"
+                              class="text-danger"></span>
+
+                    </div>
+
+                    <div class="yncc-field">
+
+                        <label asp-for="Message">
+                            Your Message *
+                        </label>
+
+                        <textarea asp-for="Message"
+                                  rows="7"
+                                  minlength="10"
+                                  maxlength="3000"
+                                  placeholder="Write your message here..."
+                                  required></textarea>
+
+                        <div class="yncc-counter">
+
+                            <span asp-validation-for="Message"
+                                  class="text-danger"></span>
+
+                            <small id="contactCounter">
+                                0 / 3000
+                            </small>
+
+                        </div>
+
+                    </div>
+
+                    <p class="yncc-privacy">
+
+                        <i class="fa-solid fa-lock"></i>
+
+                        Please do not include passwords,
+                        banking details or payment codes.
+
+                    </p>
+
+                    <button type="submit"
+                            id="sendContactButton"
+                            class="yncc-send"
+                            disabled="@(!Context.Request.IsHttps)">
+
+                        Send Message
+
+                        <i class="fa-solid fa-paper-plane"></i>
+
+                    </button>
+
+                    @if (!Context.Request.IsHttps)
+                    {
+                        <p class="text-danger mt-3">
+                            Please open the HTTPS website
+                            to send a message.
+                        </p>
+                    }
+
+                </form>
+
+            </section>
 
         </div>
+
+        <!-- FAQ -->
+
+        <section class="yncc-faq">
+
+            <span class="yncc-label">FAQ</span>
+
+            <h2>Frequently Asked Questions</h2>
+
+            <details>
+
+                <summary>
+                    How can I place an order?
+                </summary>
+
+                <p>
+                    Scan the QR code at your table,
+                    choose your favourite items and
+                    submit your order for confirmation.
+                </p>
+
+            </details>
+
+            <details>
+
+                <summary>
+                    How does Coffee Club work?
+                </summary>
+
+                <p>
+                    Sign in before ordering and earn
+                    one stamp for each eligible paid drink.
+                    Collect 20 stamps to unlock a free
+                    standard menu item.
+                </p>
+
+            </details>
+
+            <details>
+
+                <summary>
+                    Can I order without an account?
+                </summary>
+
+                <p>
+                    Guests can order using the table QR code.
+                    Sign in to collect Coffee Club stamps
+                    and access your personal order history.
+                </p>
+
+            </details>
+
+            <details>
+
+                <summary>
+                    Where can I find my previous orders?
+                </summary>
+
+                <p>
+                    Sign in and open My Account.
+                    Select My Orders to review your
+                    previous purchases.
+                </p>
+
+            </details>
+
+            <details>
+
+                <summary>
+                    How can I report an order issue?
+                </summary>
+
+                <p>
+                    Select Order Inquiry in the contact
+                    form and include your order number
+                    and a description of the issue.
+                </p>
+
+            </details>
+
+        </section>
 
     </div>
 
 </div>
+
+@section Scripts {
+
+    <script>
+
+        const contactMessage =
+            document.getElementById("Message");
+
+        const contactCounter =
+            document.getElementById("contactCounter");
+
+        const contactForm =
+            document.getElementById("contactForm");
+
+        const sendContactButton =
+            document.getElementById("sendContactButton");
+
+        function updateContactCounter() {
+
+            contactCounter.textContent =
+                `${contactMessage.value.length} / 3000`;
+        }
+
+        contactMessage.addEventListener(
+            "input",
+            updateContactCounter
+        );
+
+        updateContactCounter();
+
+        contactForm.addEventListener("submit", () => {
+
+            if (!contactForm.checkValidity()) return;
+
+            sendContactButton.disabled = true;
+
+            sendContactButton.textContent = "Sending...";
+        });
+
+        window.addEventListener("pageshow", event => {
+
+            if (event.persisted &&
+                window.location.protocol === "https:") {
+
+                sendContactButton.disabled = false;
+
+                sendContactButton.textContent =
+                    "Send Message";
+            }
+        });
+
+    </script>
+}
