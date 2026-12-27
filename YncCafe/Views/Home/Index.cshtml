@@ -1,49 +1,978 @@
-﻿@{
+﻿@using Microsoft.EntityFrameworkCore
+@using Microsoft.AspNetCore.Authentication
+@using System.Security.Claims
+
+@inject CoffeeShopTestDb.Data.CoffeeShopDbContext AuthDb
+@inject CoffeeShopTestDb.Data.Business.CoffeeShopBusinessDbContext BusinessDb
+
+@{
     ViewData["Title"] = "Home";
+
+    Layout = "~/Views/Shared/_CustomerLayout.cshtml";
+
+    // =====================================
+    // CUSTOMER LOGIN AND LOYALTY
+    // =====================================
+
+    var customerAuth =
+        await Context.AuthenticateAsync("CustomerScheme");
+
+    bool customerLoggedIn = false;
+
+    string customerName = "";
+
+    int currentStamps = 0;
+
+    int freeRewards = 0;
+
+    int cupsRemaining = 20;
+
+    if (customerAuth.Succeeded &&
+        customerAuth.Principal != null &&
+        customerAuth.Principal.IsInRole("Customer") &&
+        int.TryParse(
+            customerAuth.Principal.FindFirstValue(
+                ClaimTypes.NameIdentifier),
+            out int customerId))
+    {
+        customerLoggedIn = true;
+
+        customerName =
+            customerAuth.Principal.FindFirstValue(
+                ClaimTypes.Name) ?? "Member";
+
+        var loyalty = await BusinessDb
+            .CustomerLoyaltyBalances
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x =>
+                x.UserId == customerId);
+
+        currentStamps = loyalty?.CurrentStamps ?? 0;
+
+        freeRewards = loyalty?.AvailableRewards ?? 0;
+
+        int balance = loyalty?.TotalCupBalance ?? 0;
+
+        cupsRemaining = balance < 0
+            ? 20 - balance
+            : 20 - currentStamps;
+    }
+
+    // =====================================
+    // BEST SELLING MENU
+    // =====================================
+
+    var bestSellers = await BusinessDb.Menus
+        .AsNoTracking()
+        .Where(m =>
+            m.IsAvailable &&
+            m.SellingPrice > 0)
+        .Select(m => new
+        {
+            m.MenuId,
+            m.Name,
+            m.Description,
+            m.SellingPrice,
+
+            HasPhoto = BusinessDb.MenuPhotos
+                .Any(p => p.MenuId == m.MenuId),
+
+            TotalSold = m.OrderItems
+                .Where(i =>
+                    i.Order.Status == "Completed" &&
+                    i.UnitPrice > 0)
+                .Sum(i => (int?)i.Quantity) ?? 0
+        })
+        .Where(m => m.TotalSold > 0)
+        .OrderByDescending(m => m.TotalSold)
+        .ThenBy(m => m.MenuId)
+        .Take(3)
+        .ToListAsync();
+
+    // =====================================
+    // SIGNATURE DRINKS
+    // =====================================
+
+    string[] signatureNames =
+    {
+        "Cafe Latte",
+        "Iced Americano",
+        "Cappuccino"
+    };
+
+    var signatures = await BusinessDb.Menus
+        .AsNoTracking()
+        .Where(x =>
+            x.IsAvailable &&
+            x.SellingPrice > 0 &&
+            signatureNames.Contains(x.Name))
+        .Select(x => new
+        {
+            x.MenuId,
+            x.Name,
+            x.SellingPrice,
+            x.Description,
+
+            HasPhoto = BusinessDb.MenuPhotos
+                .Any(p => p.MenuId == x.MenuId)
+        })
+        .OrderBy(x => x.Name)
+        .ToListAsync();
+
+    // =====================================
+    // BAKERY MENU
+    // =====================================
+
+    var bakeryItems = await BusinessDb.Menus
+        .AsNoTracking()
+        .Where(x =>
+            x.IsAvailable &&
+            x.SellingPrice > 0 &&
+            x.MenuCategory != null &&
+            x.MenuCategory.Name == "Bakery")
+        .OrderBy(x => x.MenuId)
+        .Take(3)
+        .Select(x => new
+        {
+            x.MenuId,
+            x.Name,
+            x.SellingPrice,
+
+            HasPhoto = BusinessDb.MenuPhotos
+                .Any(p => p.MenuId == x.MenuId)
+        })
+        .ToListAsync();
+
+    // =====================================
+    // LATEST BLOG ARTICLES
+    // =====================================
+
+    var articles = await AuthDb.BlogPosts
+        .AsNoTracking()
+        .Where(x =>
+            x.IsPublished &&
+            x.PublishedAt != null)
+        .OrderByDescending(x => x.PublishedAt)
+        .ThenByDescending(x => x.BlogPostId)
+        .Take(3)
+        .Select(x => new
+        {
+            x.BlogPostId,
+            x.Title,
+            x.Slug,
+            x.Category,
+            x.Summary,
+            x.PublishedAt,
+
+            HasImage = x.CoverImage != null
+        })
+        .ToListAsync();
 }
 
-<!-- HERO SECTION -->
+@section Styles {
 
-<section id="home">
+    <link rel="stylesheet"
+          href="~/css/ync-premium.css"
+          asp-append-version="true" />
+}
 
-    <div class="home-left">
+<div class="yp">
 
-        <img src="~/YncCafe/Photo/hero.png"
-             alt="Y'''NC Cafe Coffee" />
+    <!-- =====================================
+         HERO SECTION
+         ===================================== -->
 
-    </div>
+    <section class="yp-hero">
 
-    <div class="home-right">
+        <div class="yp-hero-inner">
 
-        <h1>Y'''NC CAFE</h1>
+            <div class="yp-hero-content">
 
-        <p>
-            Good coffee. Better moments.
-            Discover freshly prepared drinks,
-            comforting flavours and a welcoming
-            space to enjoy your day.
-        </p>
+                <span class="yp-label">
+                    YNC CAFE · COFFEE & EATERY
+                </span>
 
-        <div class="home-btn-gp">
+                <h1>
+                    Good coffee.
+                    <br />
+                    <em>Better moments.</em>
+                </h1>
 
-            <a asp-controller="Home"
-               asp-action="About"
-               class="home-btn about-btn text-decoration-none">
+                <p>
+                    Freshly brewed coffee, homemade treats
+                    and a welcoming space to make every
+                    day a little more special.
+                </p>
 
-                About Us
+                <div class="yp-actions">
 
-            </a>
+                    <a asp-controller="Home"
+                       asp-action="PublicMenu"
+                       class="yp-btn yp-btn-dark">
 
-            <a asp-controller="Home"
-               asp-action="PublicMenu"
-               class="home-btn order-btn text-decoration-none">
+                        Explore Menu
 
-                Explore Menu
+                        <i class="fa-solid fa-mug-hot"></i>
 
-            </a>
+                    </a>
+
+                    <a asp-controller="Home"
+                       asp-action="About"
+                       class="yp-btn yp-btn-outline">
+
+                        Our Story
+
+                        <i class="fa-solid fa-arrow-right"></i>
+
+                    </a>
+
+                </div>
+
+                <div class="yp-hero-signature">
+
+                    A little happiness in every cup.
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <a href="#best-sellers"
+           class="yp-scroll"
+           aria-label="Scroll to menu">
+
+            <i class="fa-solid fa-arrow-down"></i>
+
+        </a>
+
+    </section>
+
+    <!-- =====================================
+         FEATURE STRIP
+         ===================================== -->
+
+    <section class="yp-benefits">
+
+        <div class="yp-container yp-benefits-grid">
+
+            <div class="yp-benefit">
+
+                <i class="fa-solid fa-mug-hot"></i>
+
+                <div>
+                    <strong>Freshly Brewed</strong>
+                    <small>Made with care</small>
+                </div>
+
+            </div>
+
+            <div class="yp-benefit">
+
+                <i class="fa-solid fa-cookie-bite"></i>
+
+                <div>
+                    <strong>Homemade Bakery</strong>
+                    <small>Sweet little moments</small>
+                </div>
+
+            </div>
+
+            <div class="yp-benefit">
+
+                <i class="fa-solid fa-qrcode"></i>
+
+                <div>
+                    <strong>QR Ordering</strong>
+                    <small>Order from your table</small>
+                </div>
+
+            </div>
+
+            <div class="yp-benefit">
+
+                <i class="fa-solid fa-gift"></i>
+
+                <div>
+                    <strong>Coffee Club</strong>
+                    <small>20 stamps, 1 free reward</small>
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <!-- =====================================
+         DYNAMIC BEST SELLERS
+         ===================================== -->
+
+    <section id="best-sellers"
+             class="yp-section yp-reveal">
+
+        <div class="yp-container">
+
+            <div class="yp-heading">
+
+                <span class="yp-label">
+                    CUSTOMER FAVOURITES
+                </span>
+
+                <h2>
+                    Our Best <em>Sellers</em>
+                </h2>
+
+                <p>
+                    Discover the menu favourites
+                    our customers keep coming back for.
+                </p>
+
+            </div>
+
+            <div class="yp-grid">
+
+                @foreach (var item in bestSellers)
+                {
+                    <article class="yp-card">
+
+                        <div class="yp-card-photo">
+
+                            @if (item.HasPhoto)
+                            {
+                                <img src="@Url.Action(
+                                     "Show",
+                                     "MenuPhoto",
+                                     new { id = item.MenuId })"
+                                     alt="@item.Name"
+                                     loading="lazy" />
+                            }
+                            else
+                            {
+                                <div class="yp-fallback">
+                                    <i class="fa-solid fa-mug-hot"></i>
+                                </div>
+                            }
+
+                            <span class="yp-card-tag">
+
+                                ★ Best Seller
+
+                            </span>
+
+                        </div>
+
+                        <div class="yp-card-body">
+
+                            <h3>@item.Name</h3>
+
+                            <p>
+                                @(item.Description ??
+                                  "A favourite from our cafe menu.")
+                            </p>
+
+                            <div class="yp-price">
+
+                                <strong>
+                                    @item.SellingPrice.ToString("N0") MMK
+                                </strong>
+
+                                <a asp-controller="Home"
+                                   asp-action="PublicMenu"
+                                   asp-route-search="@item.Name"
+                                   class="yp-round-link"
+                                   aria-label="View @item.Name">
+
+                                    <i class="fa-solid fa-arrow-right"></i>
+
+                                </a>
+
+                            </div>
+
+                        </div>
+
+                    </article>
+                }
+
+            </div>
+
+            @if (!bestSellers.Any())
+            {
+                <p class="text-center">
+                    Discover your new favourite on our menu.
+                </p>
+            }
+
+            <div class="yp-center">
+
+                <a asp-controller="Home"
+                   asp-action="PublicMenu"
+                   class="yp-btn yp-btn-outline">
+
+                    View All Menu Items
+
+                    <i class="fa-solid fa-arrow-right"></i>
+
+                </a>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <!-- =====================================
+         ABOUT PREVIEW
+         ===================================== -->
+
+    <section class="yp-section yp-white yp-reveal">
+
+        <div class="yp-container yp-split">
+
+            <div class="yp-story-photo">
+
+                <img src="~/YncCafe/Photo/enjoy-slide10.jpg"
+                     alt="A welcoming cafe interior"
+                     loading="lazy" />
+
+            </div>
+
+            <div class="yp-copy">
+
+                <span class="yp-label">
+                    OUR STORY
+                </span>
+
+                <h2>
+                    A small dream.
+                    <br />
+                    <em>A shared table.</em>
+                </h2>
+
+                <p>
+                    YNC Cafe began with a simple idea.
+                    What if there was a place where people
+                    could slow down, enjoy a good cup of coffee
+                    and feel at home?
+                </p>
+
+                <p>
+                    From our early experiments with coffee
+                    to the cafe we share today, our purpose
+                    has stayed the same.
+                </p>
+
+                <div class="yp-small-note">
+
+                    “The best conversations often begin
+                    with a cup of coffee.”
+
+                </div>
+
+                <div class="yp-actions">
+
+                    <a asp-controller="Home"
+                       asp-action="About"
+                       class="yp-btn yp-btn-dark">
+
+                        Discover Our Story
+
+                        <i class="fa-solid fa-arrow-right"></i>
+
+                    </a>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <!-- =====================================
+         SIGNATURE DRINKS
+         ===================================== -->
+    @if (signatures.Any())
+    {
+        <section class="yp-section yp-reveal">
+
+            <div class="yp-container">
+
+                <div class="yp-heading">
+
+                    <span class="yp-label">
+                        CRAFTED WITH CARE
+                    </span>
+
+                    <h2>
+                        Signature <em>Drinks</em>
+                    </h2>
+
+                    <p>
+                        Find the perfect cup for your day.
+                    </p>
+
+                </div>
+
+                <div class="yp-grid">
+
+                    @foreach (var drink in signatures)
+                    {
+                        var fallback = drink.Name switch
+                        {
+                            "Cafe Latte" => "latte-about.jpg",
+                            "Iced Americano" => "ice-coffee.jpg",
+                            "Cappuccino" => "cappuccino.jpg",
+                            _ => "americano.jpg"
+                        };
+
+                        <article class="yp-card">
+
+                            <div class="yp-card-photo">
+
+                                @if (drink.HasPhoto)
+                                {
+                                    <img src="@Url.Action(
+                                         "Show",
+                                         "MenuPhoto",
+                                         new { id = drink.MenuId })"
+                                         alt="@drink.Name"
+                                         loading="lazy" />
+                                }
+                                else
+                                {
+                                    <img src="@Url.Content(
+                                         "~/YncCafe/Photo/" + fallback)"
+                                         alt="@drink.Name"
+                                         loading="lazy" />
+                                }
+
+                            </div>
+
+                            <div class="yp-card-body">
+
+                                <h3>@drink.Name</h3>
+
+                                <p>
+                                    @(drink.Description ??
+                                      "Freshly prepared for you.")
+                                </p>
+
+                                <div class="yp-price">
+
+                                    <strong>
+                                        @drink.SellingPrice.ToString("N0")
+                                        MMK
+                                    </strong>
+
+                                    <a asp-controller="Home"
+                                       asp-action="PublicMenu"
+                                       asp-route-search="@drink.Name"
+                                       class="yp-round-link"
+                                       aria-label="View @drink.Name">
+
+                                        <i class="fa-solid fa-arrow-right"></i>
+
+                                    </a>
+
+                                </div>
+
+                            </div>
+
+                        </article>
+                    }
+
+                </div>
+
+            </div>
+
+        </section>
+    }
+
+    <!-- =====================================
+         BAKERY SECTION
+         ===================================== -->
+    @if (bakeryItems.Any())
+    {
+        <section class="yp-section yp-sand yp-reveal">
+
+            <div class="yp-container">
+
+                <div class="yp-heading">
+
+                    <span class="yp-label">
+                        FROM OUR KITCHEN
+                    </span>
+
+                    <h2>
+                        A little something <em>sweet.</em>
+                    </h2>
+
+                    <p>
+                        Pair your favourite drink with
+                        a freshly prepared bakery treat.
+                    </p>
+
+                </div>
+
+                <div class="yp-grid">
+
+                    @foreach (var bakery in bakeryItems)
+                    {
+                        <article class="yp-card">
+
+                            <div class="yp-card-photo">
+
+                                @if (bakery.HasPhoto)
+                                {
+                                    <img src="@Url.Action(
+                                         "Show",
+                                         "MenuPhoto",
+                                         new { id = bakery.MenuId })"
+                                         alt="@bakery.Name"
+                                         loading="lazy" />
+                                }
+                                else
+                                {
+                                    <div class="yp-fallback">
+                                        <i class="fa-solid fa-cookie-bite"></i>
+                                    </div>
+                                }
+
+                                <span class="yp-card-tag">
+                                    Bakery
+                                </span>
+
+                            </div>
+
+                            <div class="yp-card-body">
+
+                                <h3>@bakery.Name</h3>
+
+                                <div class="yp-price">
+
+                                    <strong>
+                                        @bakery.SellingPrice.ToString("N0")
+                                        MMK
+                                    </strong>
+
+                                    <a asp-controller="Home"
+                                       asp-action="PublicMenu"
+                                       asp-route-search="@bakery.Name"
+                                       class="yp-round-link"
+                                       aria-label="View @bakery.Name">
+
+                                        <i class="fa-solid fa-arrow-right"></i>
+
+                                    </a>
+
+                                </div>
+
+                            </div>
+
+                        </article>
+                    }
+
+                </div>
+
+            </div>
+
+        </section>
+    }
+
+    <!-- =====================================
+         DYNAMIC COFFEE CLUB
+         ===================================== -->
+
+    <section class="yp-section yp-reveal">
+
+        <div class="yp-container">
+
+            <div class="yp-club">
+
+                <div>
+
+                    <span class="yp-label">
+                        YNC CAFE MEMBERSHIP
+                    </span>
+
+                    @if (customerLoggedIn)
+                    {
+                        <h2>
+                            Welcome back,
+                            <br />
+                            @customerName
+                        </h2>
+
+                        <p>
+                            You have @freeRewards free reward(s)
+                            available. Keep collecting stamps
+                            with your favourite drinks.
+                        </p>
+
+                        <div class="yp-actions">
+
+                            <a asp-controller="CustomerAccount"
+                               asp-action="MyAccount"
+                               class="yp-btn yp-btn-gold">
+
+                                My Coffee Club
+
+                                <i class="fa-solid fa-gift"></i>
+
+                            </a>
+
+                        </div>
+                    }
+                    else
+                    {
+                        <h2>
+                            Twenty cups.
+                            <br />
+                            One free treat.
+                        </h2>
+
+                        <p>
+                            Join our Coffee Club and earn
+                            one stamp for every eligible paid drink.
+                            Collect 20 stamps to enjoy
+                            a free standard menu item.
+                        </p>
+
+                        @if (Context.Request.IsHttps)
+                        {
+                            <div class="yp-actions">
+
+                                <button type="button"
+                                        id="ypJoinClub"
+                                        class="yp-btn yp-btn-gold">
+
+                                    Join Coffee Club
+
+                                    <i class="fa-solid fa-gift"></i>
+
+                                </button>
+
+                            </div>
+                        }
+                        else
+                        {
+                            <p class="mt-3">
+                                Please use HTTPS to join.
+                            </p>
+                        }
+                    }
+
+                </div>
+
+                <div class="yp-ticket">
+
+                    <div class="yp-ticket-head">
+
+                        <span>Coffee Club</span>
+
+                        <i class="fa-solid fa-mug-hot"></i>
+
+                    </div>
+
+                    <div class="yp-ticket-grid">
+
+                        @for (int i = 1; i <= 20; i++)
+                        {
+                            <span class="@(i <= currentStamps
+                                  ? "yp-earned"
+                                  : "")">
+
+                        @if (i <= currentStamps)
+                        {
+                            <i class="fa-solid fa-mug-hot"></i>
+                        }
+                        else if (i == 20)
+                        {
+                            <i class="fa-solid fa-gift"></i>
+                        }
+                        else
+                        {
+                            @i
+                        }
+
+                    </span>
+                }
+
+            </div>
+
+            <div class="yp-ticket-bottom">
+
+                <strong>
+                    @currentStamps / 20
+                </strong>
+
+                <span>
+                    @cupsRemaining cups to go
+                </span>
+
+            </div>
 
         </div>
 
     </div>
 
+</div>
+
 </section>
+
+<!-- =====================================
+         DYNAMIC BLOG SECTION
+         ===================================== -->
+@if (articles.Any())
+{
+    <section class="yp-section yp-white yp-reveal">
+
+        <div class="yp-container">
+
+            <div class="yp-heading">
+
+                <span class="yp-label">
+                    THE YNC CAFE JOURNAL
+                </span>
+
+                <h2>
+                    Stories worth <em>sipping.</em>
+                </h2>
+
+                <p>
+                    Coffee knowledge, cafe moments
+                    and stories from our team.
+                </p>
+
+            </div>
+
+            <div class="yp-grid">
+
+                @foreach (var article in articles)
+                {
+                    <article class="yp-card">
+
+                        <div class="yp-card-photo">
+
+                            @if (article.HasImage)
+                            {
+                                <img src="@Url.Action(
+                                     "Cover",
+                                     "Blog",
+                                     new { id = article.BlogPostId })"
+                                     alt="@article.Title"
+                                     loading="lazy" />
+                            }
+                            else
+                            {
+                                <img src="~/YncCafe/Photo/coffee-event-2.jpg"
+                                     alt="Coffee at YNC Cafe"
+                                     loading="lazy" />
+                            }
+
+                            <span class="yp-card-tag">
+                                @article.Category
+                            </span>
+
+                        </div>
+
+                        <div class="yp-card-body">
+
+                            <div class="yp-blog-meta">
+
+                                @(article.PublishedAt?.ToString(
+                                    "dd MMM yyyy"))
+
+                            </div>
+
+                            <h3>@article.Title</h3>
+
+                            <p class="yp-summary">
+                                @article.Summary
+                            </p>
+
+                            <a asp-controller="Blog"
+                               asp-action="Details"
+                               asp-route-slug="@article.Slug"
+                               class="yp-link">
+
+                                Read More
+
+                                <i class="fa-solid fa-arrow-right"></i>
+
+                            </a>
+
+                        </div>
+
+                    </article>
+                }
+
+            </div>
+
+            <div class="yp-center">
+
+                <a asp-controller="Blog"
+                   asp-action="Index"
+                   class="yp-btn yp-btn-outline">
+
+                    Visit Our Blog
+
+                    <i class="fa-solid fa-arrow-right"></i>
+
+                </a>
+
+            </div>
+
+        </div>
+
+    </section>
+}
+<!-- =====================================
+     CUSTOMER REVIEWS
+     ===================================== -->
+
+<partial name="_CustomerReviews" />
+<!-- =====================================
+         VISIT US
+         ===================================== -->
+
+<section class="yp-visit">
+
+    <span class="yp-label" style="color:#efc78e">
+        YOUR NEXT COFFEE BREAK
+    </span>
+
+    <h2>
+        Come and stay a little longer.
+    </h2>
+
+    <p>
+        A warm cup and a welcoming table
+        are waiting for you.
+    </p>
+
+    <div class="yp-actions">
+
+        <a asp-controller="Home"
+           asp-action="Contact"
+           class="yp-btn yp-btn-gold">
+
+            Contact Us
+
+            <i class="fa-solid fa-location-dot"></i>
+
+        </a>
+
+    </div>
+
+</section>
+
+</div>
+
+@section Scripts {
+
+    <script src="~/js/ync-premium.js"
+            asp-append-version="true">
+    </script>
+}

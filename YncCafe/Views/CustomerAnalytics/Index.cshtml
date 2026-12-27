@@ -1,0 +1,605 @@
+﻿@using System.Globalization
+
+@model CoffeeShopTestDb.ViewModels.Customer.CustomerAnalyticsViewModel
+
+@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    ViewData["Title"] = "Customer Analytics";
+
+    var maxCustomers = Math.Max(
+        1,
+        Model.MonthlyData
+            .Select(x => x.NewCustomers)
+            .DefaultIfEmpty(0)
+            .Max());
+
+    var maxSales = Math.Max(
+        1m,
+        Model.MonthlyData
+            .Select(x => x.OrderValue)
+            .DefaultIfEmpty(0)
+            .Max());
+
+    var maxFavourites = Math.Max(
+        1,
+        Model.FavouriteMenus
+            .Select(x => x.Value)
+            .DefaultIfEmpty(0)
+            .Max());
+
+    string Percent(decimal value, decimal maximum)
+    {
+        if (maximum <= 0)
+        {
+            return "0";
+        }
+
+        return Math.Clamp(
+            value / maximum * 100,
+            0m,
+            100m
+        ).ToString("0.##", CultureInfo.InvariantCulture);
+    }
+}
+
+<link rel="stylesheet"
+      href="~/css/customer-analytics.css"
+      asp-append-version="true" />
+
+<div class="ya-page">
+
+    <!-- HEADER -->
+
+    <div class="ya-heading">
+
+        <div>
+            <div class="ya-eyebrow">
+                YNC CAFE · BUSINESS INSIGHTS
+            </div>
+
+            <h1>Customer Analytics</h1>
+
+            <p>
+                Understand customer activity, preferences
+                and loyalty performance.
+            </p>
+        </div>
+
+        <a asp-action="Index"
+           class="ya-button">
+            Refresh Dashboard
+        </a>
+
+    </div>
+
+    <div class="ya-updated">
+        Last updated
+        @Model.GeneratedAt.ToString("dd MMM yyyy · hh:mm tt")
+    </div>
+
+    <!-- MAIN STATISTICS -->
+
+    <div class="ya-stats">
+
+        <div class="ya-stat">
+
+            <span>Total Customers</span>
+
+            <strong>@Model.TotalCustomers</strong>
+
+            <small>Registered members</small>
+
+        </div>
+
+        <div class="ya-stat">
+
+            <span>Active Customers</span>
+
+            <strong class="ya-green">
+                @Model.ActiveCustomers
+            </strong>
+
+            <small>
+                @Model.InactiveCustomers inactive
+            </small>
+
+        </div>
+
+        <div class="ya-stat">
+
+            <span>New This Month</span>
+
+            <strong>@Model.NewCustomers</strong>
+
+            <small>New registrations</small>
+
+        </div>
+
+        <div class="ya-stat ya-dark">
+
+            <span>Repeat Customers</span>
+
+            <strong>@Model.RepeatCustomers</strong>
+
+            <small>
+                @Model.RepeatCustomerRate.ToString("N1")%
+                of ordering customers
+            </small>
+
+        </div>
+
+    </div>
+
+    <!-- SALES SUMMARY -->
+
+    <div class="ya-stats">
+
+        <div class="ya-stat">
+
+            <span>Customer Order Value</span>
+
+            <strong>
+                @Model.TotalOrderValue.ToString("N0")
+            </strong>
+
+            <small>MMK · Completed orders</small>
+
+        </div>
+
+        <div class="ya-stat">
+
+            <span>Average Order Value</span>
+
+            <strong>
+                @Model.AverageOrderValue.ToString("N0")
+            </strong>
+
+            <small>MMK per completed order</small>
+
+        </div>
+
+        <div class="ya-stat">
+
+            <span>Completed Orders</span>
+
+            <strong>@Model.CompletedOrders</strong>
+
+            <small>
+                @Model.PurchasingCustomers ordering customers
+            </small>
+
+        </div>
+
+        <div class="ya-stat">
+
+            <span>Total Favourites</span>
+
+            <strong class="ya-pink">
+                ♥ @Model.TotalFavourites
+            </strong>
+
+            <small>Saved menu items</small>
+
+        </div>
+
+    </div>
+
+    <!-- MONTHLY CHARTS -->
+
+    <div class="ya-grid">
+
+        <section class="ya-panel">
+
+            <h2>Customer Growth</h2>
+
+            <p>New registrations over the last six months.</p>
+
+            <div class="ya-chart">
+
+                @foreach (var month in Model.MonthlyData)
+                {
+                    <div class="ya-column">
+
+                        <strong>
+                            @month.NewCustomers
+                        </strong>
+
+                        <div class="ya-bar-track">
+
+                            <div class="ya-bar"
+                                 style="height:@(Percent(
+                                    month.NewCustomers,
+                                    maxCustomers))%">
+                            </div>
+
+                        </div>
+
+                        <small>@month.Month</small>
+
+                    </div>
+                }
+
+            </div>
+
+        </section>
+
+        <section class="ya-panel">
+
+            <h2>Monthly Order Value</h2>
+
+            <p>Completed customer orders in MMK.</p>
+
+            <div class="ya-chart">
+
+                @foreach (var month in Model.MonthlyData)
+                {
+                    <div class="ya-column">
+
+                        <strong>
+                            @month.OrderValue.ToString("N0")
+                        </strong>
+
+                        <div class="ya-bar-track">
+
+                            <div class="ya-bar ya-gold-bar"
+                                 style="height:@(Percent(
+                                    month.OrderValue,
+                                    maxSales))%">
+                            </div>
+
+                        </div>
+
+                        <small>@month.Month</small>
+
+                    </div>
+                }
+
+            </div>
+
+        </section>
+
+    </div>
+
+    <!-- FAVOURITE AND RATINGS -->
+
+    <div class="ya-grid">
+
+        <section class="ya-panel">
+
+            <h2>Most Favourite Menu</h2>
+
+            <p>Top 10 items saved by customers.</p>
+
+            @if (Model.FavouriteMenus.Count == 0)
+            {
+                <div class="ya-empty">
+                    No favourite menu data yet.
+                </div>
+            }
+
+            @foreach (var item in Model.FavouriteMenus)
+            {
+                <div class="ya-horizontal">
+
+                    <div class="ya-row">
+
+                        <span>@item.Label</span>
+
+                        <strong>@item.Value</strong>
+
+                    </div>
+
+                    <div class="ya-track">
+
+                        <div class="ya-fill ya-pink-bar"
+                             style="width:@(Percent(
+                                item.Value,
+                                maxFavourites))%">
+                        </div>
+
+                    </div>
+
+                </div>
+            }
+
+        </section>
+
+        <section class="ya-panel">
+
+            <h2>Customer Ratings</h2>
+
+            <p>Approved customer reviews.</p>
+
+            <div class="ya-rating">
+
+                <strong>
+                    @Model.AverageRating.ToString("N2")
+                </strong>
+
+                <span> / 5.00</span>
+
+            </div>
+
+            @foreach (var rating in Model.Ratings)
+            {
+                <div class="ya-horizontal">
+
+                    <div class="ya-row">
+
+                        <span>
+                            ★ @rating.Label
+                        </span>
+
+                        <strong>@rating.Value</strong>
+
+                    </div>
+
+                    <div class="ya-track">
+
+                        <div class="ya-fill ya-gold-bar"
+                             style="width:@(Percent(
+                                rating.Value,
+                                Model.ApprovedReviews))%">
+                        </div>
+
+                    </div>
+
+                </div>
+            }
+
+            <div class="ya-review-summary">
+
+                <span>
+                    Total Reviews
+                    <b>@Model.TotalReviews</b>
+                </span>
+
+                <span>
+                    Approved
+                    <b>@Model.ApprovedReviews</b>
+                </span>
+
+                <span>
+                    Pending
+                    <b>@Model.PendingReviews</b>
+                </span>
+
+            </div>
+
+            <a asp-controller="ReviewAdmin"
+               asp-action="Index"
+               class="ya-link">
+                Manage Reviews →
+            </a>
+
+        </section>
+
+    </div>
+
+    <!-- COFFEE CLUB AND GENDER -->
+
+    <div class="ya-grid">
+
+        <section class="ya-panel ya-club">
+
+            <div class="ya-eyebrow">
+                YNC CAFE MEMBERSHIP
+            </div>
+
+            <h2>☕ Coffee Club</h2>
+
+            <p>
+                Track how customers collect and redeem rewards.
+            </p>
+
+            <div class="ya-club-stats">
+
+                <div>
+
+                    <span>Stamps Earned</span>
+
+                    <strong>
+                        @Model.EarnedStamps
+                    </strong>
+
+                </div>
+
+                <div>
+
+                    <span>Rewards Redeemed</span>
+
+                    <strong>
+                        @Model.RedeemedRewards
+                    </strong>
+
+                </div>
+
+            </div>
+
+            <div class="ya-club-note">
+
+                20 drink stamps = 1 free menu item
+
+            </div>
+
+        </section>
+
+        <section class="ya-panel">
+
+            <h2>Customer Demographics</h2>
+
+            <p>Registered customers by gender.</p>
+
+            @if (Model.Genders.Count == 0)
+            {
+                <div class="ya-empty">
+                    No customer data available.
+                </div>
+            }
+
+            @foreach (var gender in Model.Genders)
+            {
+                <div class="ya-horizontal">
+
+                    <div class="ya-row">
+
+                        <span>@gender.Label</span>
+
+                        <strong>
+
+                            @gender.Value
+
+                            (@(Percent(
+                                                            gender.Value,
+                                                            Model.TotalCustomers))%)
+
+                        </strong>
+
+                    </div>
+
+                    <div class="ya-track">
+
+                        <div class="ya-fill ya-green-bar"
+                             style="width:@(Percent(
+                                gender.Value,
+                                Model.TotalCustomers))%">
+                        </div>
+
+                    </div>
+
+                </div>
+            }
+
+        </section>
+
+    </div>
+
+    <!-- TOP CUSTOMERS -->
+
+    <section class="ya-panel">
+
+        <div class="ya-heading">
+
+            <div>
+
+                <h2>Top Spending Customers</h2>
+
+                <p>
+                    Ranked by total completed order value.
+                </p>
+
+            </div>
+
+            <a asp-controller="CustomerAdmin"
+               asp-action="Index"
+               class="ya-button">
+
+                All Customers
+
+            </a>
+
+        </div>
+
+        <div class="ya-table-wrap">
+
+            <table class="ya-table">
+
+                <thead>
+
+                    <tr>
+                        <th>Rank</th>
+                        <th>Customer</th>
+                        <th>Member ID</th>
+                        <th>Orders</th>
+                        <th>Total Value</th>
+                        <th>Last Purchase</th>
+                        <th>Action</th>
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    @for (int i = 0;
+                          i < Model.TopCustomers.Count;
+                          i++)
+                    {
+                        var customer = Model.TopCustomers[i];
+
+                        <tr>
+
+                            <td>
+
+                                <span class="ya-rank">
+                                    #@(i + 1)
+                                </span>
+
+                            </td>
+
+                            <td>
+                                <strong>
+                                    @customer.FullName
+                                </strong>
+                            </td>
+
+                            <td>
+                                YNC-@customer.UserId.ToString("D5")
+                            </td>
+
+                            <td>
+                                @customer.CompletedOrders
+                            </td>
+
+                            <td>
+                                <strong>
+                                    @customer.TotalSpent.ToString("N0")
+                                    MMK
+                                </strong>
+                            </td>
+
+                            <td>
+                                @customer.LastPurchase.ToString(
+                                    "dd MMM yyyy")
+                            </td>
+
+                            <td>
+
+                                <a asp-controller="CustomerAdmin"
+                                   asp-action="Details"
+                                   asp-route-id="@customer.UserId"
+                                   class="ya-link">
+
+                                    View Profile →
+
+                                </a>
+
+                            </td>
+
+                        </tr>
+                    }
+
+                    @if (Model.TopCustomers.Count == 0)
+                    {
+                        <tr>
+
+                            <td colspan="7">
+
+                                <div class="ya-empty">
+                                    No customer sales data yet.
+                                </div>
+
+                            </td>
+
+                        </tr>
+                    }
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </section>
+
+</div>

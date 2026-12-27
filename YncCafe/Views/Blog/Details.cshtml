@@ -1,0 +1,142 @@
+﻿@model CoffeeShopTestDb.ViewModels.Blog.ArticlePage
+
+@{
+    Layout = "~/Views/Shared/_CustomerLayout.cshtml";
+
+    ViewData["Title"] = Model.Title;
+}
+
+@section Styles {
+    <link rel="stylesheet"
+          href="~/css/ync-blog.css"
+          asp-append-version="true" />
+}
+
+<main class="yb-page">
+
+    <div class="yb-container">
+
+        <a asp-action="Index"
+           class="yb-read">
+
+            ← Back to All Stories
+
+        </a>
+
+        <article class="yb-article">
+
+            <header class="yb-article-header">
+
+                <span class="yb-category">
+                    @Model.Category
+                </span>
+
+                <h1>@Model.Title</h1>
+
+                <p>@Model.Summary</p>
+
+                <div class="yb-meta">
+
+                    By @Model.AuthorName
+
+                    · @(Model.PublishedAt?.ToString("dd MMM yyyy"))
+
+                    · @Model.ReadingMinutes min read
+
+                    · @Model.ViewCount views
+
+                </div>
+
+            </header>
+
+            @if (Model.HasImage)
+            {
+                <img class="yb-article-image"
+                     src="@Url.Action("Cover", "Blog",
+                         new { id = Model.BlogPostId })"
+                     alt="@Model.Title" />
+            }
+
+            <div class="yb-article-content">@Model.Content</div>
+
+            <div class="yb-ending">
+
+                <i class="fa-solid fa-mug-hot"></i>
+
+                <h2>Enjoyed this story?</h2>
+
+                <p>
+                    Discover your next favourite drink
+                    at YNC Cafe.
+                </p>
+
+                <a asp-controller="Home"
+                   asp-action="PublicMenu"
+                   class="yb-button">
+
+                    Explore Our Menu
+
+                </a>
+
+            </div>
+
+        </article>
+
+        @if (Model.RelatedPosts.Any())
+        {
+            <div class="yb-section-heading">
+                <h2>You might also like</h2>
+            </div>
+
+            <div class="yb-grid">
+
+                @foreach (var post in Model.RelatedPosts)
+                {
+                    <article class="yb-card">
+
+                        <div class="yb-photo">
+
+                            @if (post.HasImage)
+                            {
+                                <img src="@Url.Action("Cover", "Blog",
+                                         new { id = post.BlogPostId })"
+                                     alt="@post.Title" />
+                            }
+                            else
+                            {
+                                <div class="yb-fallback">
+                                    <i class="fa-solid fa-mug-hot"></i>
+                                </div>
+                            }
+
+                        </div>
+
+                        <div class="yb-card-body">
+
+                            <span class="yb-category">
+                                @post.Category
+                            </span>
+
+                            <h3>@post.Title</h3>
+
+                            <p>@post.Summary</p>
+
+                            <a asp-action="Details"
+                               asp-route-slug="@post.Slug"
+                               class="yb-read">
+
+                                Read More →
+
+                            </a>
+
+                        </div>
+
+                    </article>
+                }
+
+            </div>
+        }
+
+    </div>
+
+</main>

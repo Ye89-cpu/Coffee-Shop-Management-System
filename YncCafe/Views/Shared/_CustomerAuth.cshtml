@@ -1,0 +1,503 @@
+﻿@* =========================================
+   YNC CAFE CUSTOMER AUTHENTICATION
+   ========================================= *@
+
+<dialog id="customerAuthDialog"
+        class="ca-dialog"
+        aria-labelledby="caTitle">
+
+    <div class="ca-wrapper">
+
+        <!-- CLOSE BUTTON -->
+
+        <button type="button"
+                class="ca-close"
+                id="caClose"
+                aria-label="Close">
+
+            <i class="fa-solid fa-xmark"></i>
+
+        </button>
+
+        <!-- BRAND -->
+
+        <div class="ca-brand">
+
+            <div class="ca-logo">
+                <i class="fa-solid fa-mug-hot"></i>
+            </div>
+
+            <span>YNC CAFE</span>
+
+        </div>
+
+        <!-- LOGIN / REGISTER SWITCH -->
+
+        <div class="ca-tabs">
+
+            <button type="button"
+                    id="caLoginTab"
+                    class="ca-tab active">
+
+                Sign In
+
+            </button>
+
+            <button type="button"
+                    id="caRegisterTab"
+                    class="ca-tab">
+
+                Create Account
+
+            </button>
+
+        </div>
+
+        <!-- MESSAGE -->
+
+        <div id="caMessage"
+             class="ca-message"
+             role="alert"
+             hidden>
+        </div>
+
+        <!-- ==================================
+             LOGIN FORM
+             ================================== -->
+
+        <section id="caLoginPanel">
+
+            <div class="ca-heading">
+
+                <h2 id="caTitle">Welcome back</h2>
+
+                <p>
+                    Sign in to enjoy your favourite coffee
+                    and collect rewards.
+                </p>
+
+            </div>
+
+            <form id="caLoginForm"
+                  asp-controller="CustomerAccount"
+                  asp-action="Login"
+                  method="post">
+
+                <!-- EMAIL -->
+
+                <div class="ca-field">
+
+                    <label for="caLoginEmail">
+                        Gmail Address
+                    </label>
+
+                    <div class="ca-input">
+
+                        <i class="fa-regular fa-envelope"></i>
+
+                        <input type="email"
+                               id="caLoginEmail"
+                               name="Email"
+                               placeholder="yourname@@gmail.com"
+                               autocomplete="username"
+                               required />
+
+                    </div>
+
+                </div>
+
+                <!-- PASSWORD -->
+
+                <div class="ca-field">
+
+                    <label for="caLoginPassword">
+                        Password
+                    </label>
+
+                    <div class="ca-input">
+
+                        <i class="fa-solid fa-lock"></i>
+
+                        <input type="password"
+                               id="caLoginPassword"
+                               name="Password"
+                               placeholder="Enter your password"
+                               autocomplete="current-password"
+                               required />
+
+                        <button type="button"
+                                class="ca-eye"
+                                data-password="caLoginPassword"
+                                aria-label="Show password">
+
+                            <i class="fa-regular fa-eye"></i>
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+                <!-- REMEMBER ME -->
+
+                <label class="ca-remember">
+
+                    <input type="checkbox"
+                           name="RememberMe"
+                           value="true" />
+
+                    Remember me
+
+                </label>
+
+                <!-- SUBMIT -->
+
+                <button type="submit"
+                        class="ca-submit">
+
+                    <i class="fa-solid fa-arrow-right-to-bracket"></i>
+
+                    Sign In
+
+                </button>
+
+                <p class="ca-switch">
+
+                    Don't have an account?
+
+                    <button type="button"
+                            id="caGoRegister">
+
+                        Register here
+
+                    </button>
+
+                </p>
+
+            </form>
+
+        </section>
+
+        <!-- ==================================
+             REGISTER FORM
+             ================================== -->
+
+        <section id="caRegisterPanel" hidden>
+
+            <div class="ca-heading">
+
+                <h2>Join our coffee family</h2>
+
+                <p>
+                    Collect 20 drink stamps and enjoy
+                    one free menu item.
+                </p>
+
+            </div>
+
+            <form id="caRegisterForm"
+                  asp-controller="CustomerAccount"
+                  asp-action="Register"
+                  method="post"
+                  enctype="multipart/form-data">
+
+                <!-- PROFILE PHOTO -->
+
+                <div class="ca-photo-section">
+
+                    <label class="ca-avatar"
+                           for="caPhoto">
+
+                        <img id="caPhotoPreview"
+                             alt="Profile preview"
+                             hidden />
+
+                        <i id="caDefaultAvatar"
+                           class="fa-solid fa-user"></i>
+
+                        <span class="ca-camera">
+
+                            <i class="fa-solid fa-camera"></i>
+
+                        </span>
+
+                    </label>
+
+                    <input type="file"
+                           id="caPhoto"
+                           name="ProfilePhoto"
+                           accept="image/jpeg,image/png"
+                           hidden />
+
+                    <label for="caPhoto"
+                           class="ca-upload-text">
+
+                        Upload Profile Photo
+
+                    </label>
+
+                    <small>
+                        Optional · JPG or PNG · Max 5 MB
+                    </small>
+
+                </div>
+
+                <!-- FULL NAME -->
+
+                <div class="ca-field">
+
+                    <label for="caFullName">
+                        Full Name
+                    </label>
+
+                    <div class="ca-input">
+
+                        <i class="fa-regular fa-user"></i>
+
+                        <input type="text"
+                               id="caFullName"
+                               name="FullName"
+                               placeholder="May Thu"
+                               minlength="2"
+                               maxlength="150"
+                               autocomplete="name"
+                               required />
+
+                    </div>
+
+                </div>
+
+                <!-- AGE AND GENDER -->
+
+                <div class="ca-row">
+
+                    <div class="ca-field">
+
+                        <label for="caAge">
+                            Age
+                        </label>
+
+                        <div class="ca-input">
+
+                            <input type="number"
+                                   id="caAge"
+                                   name="Age"
+                                   placeholder="24"
+                                   min="1"
+                                   max="120"
+                                   required />
+
+                        </div>
+
+                    </div>
+
+                    <div class="ca-field">
+
+                        <label for="caGender">
+                            Gender
+                        </label>
+
+                        <div class="ca-input">
+
+                            <select id="caGender"
+                                    name="Gender"
+                                    required>
+
+                                <option value="">
+                                    Select Gender
+                                </option>
+
+                                <option value="Male">
+                                    Male
+                                </option>
+
+                                <option value="Female">
+                                    Female
+                                </option>
+
+                                <option value="Other">
+                                    Other
+                                </option>
+
+                                <option value="Prefer not to say">
+                                    Prefer not to say
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- GMAIL -->
+
+                <div class="ca-field">
+
+                    <label for="caRegisterEmail">
+                        Gmail Address
+                    </label>
+
+                    <div class="ca-input">
+
+                        <i class="fa-regular fa-envelope"></i>
+
+                        <input type="email"
+                               id="caRegisterEmail"
+                               name="Email"
+                               placeholder="maythu@@gmail.com"
+                               autocomplete="email"
+                               maxlength="256"
+                               required />
+
+                    </div>
+
+                </div>
+
+                <!-- PASSWORD -->
+
+                <div class="ca-field">
+
+                    <label for="caRegisterPassword">
+                        Password
+                    </label>
+
+                    <div class="ca-input">
+
+                        <i class="fa-solid fa-lock"></i>
+
+                        <input type="password"
+                               id="caRegisterPassword"
+                               name="Password"
+                               placeholder="Example: admin@@123"
+                               minlength="8"
+                               maxlength="128"
+                               autocomplete="new-password"
+                               required />
+
+                        <button type="button"
+                                class="ca-eye"
+                                data-password="caRegisterPassword"
+                                aria-label="Show password">
+
+                            <i class="fa-regular fa-eye"></i>
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+                <!-- PASSWORD RULES -->
+
+                <div class="ca-password-rules">
+
+                    <div id="caRuleLength">
+                        ○ At least 8 characters
+                    </div>
+
+                    <div id="caRuleLetter">
+                        ○ One English letter
+                    </div>
+
+                    <div id="caRuleNumber">
+                        ○ One number
+                    </div>
+
+                    <div id="caRuleSpecial">
+                        ○ One special character
+                    </div>
+
+                    <div id="caRuleSpace">
+                        ○ No spaces
+                    </div>
+
+                </div>
+
+                <!-- CONFIRM PASSWORD -->
+
+                <div class="ca-field">
+
+                    <label for="caConfirmPassword">
+                        Confirm Password
+                    </label>
+
+                    <div class="ca-input">
+
+                        <i class="fa-solid fa-shield-halved"></i>
+
+                        <input type="password"
+                               id="caConfirmPassword"
+                               name="ConfirmPassword"
+                               placeholder="Re-enter your password"
+                               autocomplete="new-password"
+                               required />
+
+                        <button type="button"
+                                class="ca-eye"
+                                data-password="caConfirmPassword"
+                                aria-label="Show password">
+
+                            <i class="fa-regular fa-eye"></i>
+
+                        </button>
+
+                    </div>
+
+                    <small id="caPasswordMatch"></small>
+
+                </div>
+
+                <!-- REWARD INFORMATION -->
+
+                <div class="ca-reward">
+
+                    <i class="fa-solid fa-gift"></i>
+
+                    <div>
+
+                        <strong>
+                            A little treat from us
+                        </strong>
+
+                        <p>
+                            Buy 20 drinks and get one
+                            standard menu item free.
+                        </p>
+
+                    </div>
+
+                </div>
+
+                <!-- REGISTER BUTTON -->
+
+                <button type="submit"
+                        class="ca-submit">
+
+                    Create My Account
+
+                    <i class="fa-solid fa-arrow-right"></i>
+
+                </button>
+
+                <p class="ca-switch">
+
+                    Already have an account?
+
+                    <button type="button"
+                            id="caGoLogin">
+
+                        Sign In
+
+                    </button>
+
+                </p>
+
+            </form>
+
+        </section>
+
+    </div>
+
+</dialog>

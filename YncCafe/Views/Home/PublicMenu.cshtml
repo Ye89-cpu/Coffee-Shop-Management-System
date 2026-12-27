@@ -1,43 +1,701 @@
-@model List<CoffeeShopTestDb.ViewModels.Business.CustomerMenuItemViewModel>
-@{ ViewData["Title"] = "Our Menu"; }
-@section Styles {
-    <link rel="stylesheet" href="~/css/catalog.css" asp-append-version="true" />
+@using System.Globalization
+@using CoffeeShopTestDb.ViewModels.Business
+
+@model List<CustomerMenuItemViewModel>
+
+@{
+    Layout = "~/Views/Shared/_CustomerLayout.cshtml";
+
+    ViewData["Title"] = "Our Menu";
+
+    var items = Model ?? new List<CustomerMenuItemViewModel>();
+
+    var categories = items
+        .GroupBy(x => x.CategoryId)
+        .OrderBy(x => x.First().Category)
+        .ToList();
+
+    var availableCount = items.Count(x =>
+        x.AvailableCups > 0);
+
+    var searchText = ViewData["Search"]?.ToString() ?? "";
 }
-<section class="yc-public">
-    <h1>Our menu</h1>
-    <p>Scan the QR code at your table to order.</p>
-    <partial name="_CatalogFilters" model="Model" />
-    <div class="yc-grid">
-        @foreach (var item in Model)
-        {
-            <article data-menu-card data-category="@item.CategoryId" data-name="@item.Name @item.Category @item.Description">
-                <partial name="_CatalogPhoto" model="item" />
-                <div class="yc-meta">
-                    <small class="yc-category">@item.Category</small>
-                    <strong class="@(item.AvailableCups > 0 ? "yc-stock" : "yc-sold")">
-                        @(item.AvailableCups > 0 ? "Available" : "Sold out")
-                    </strong>
+
+@section Styles {
+    <link rel="stylesheet"
+          href="~/css/ync-menu.css"
+          asp-append-version="true" />
+    <link rel="stylesheet"
+          href="~/css/ync-favourite.css"
+          asp-append-version="true" />
+}
+
+<div class="ym-page">
+
+    <!-- =====================================
+         MENU HERO
+         ===================================== -->
+
+    <section class="ym-hero">
+
+        <div class="ym-hero-content">
+
+            <span>YNC CAFE · FOOD & DRINKS</span>
+
+            <h1>
+                Find your
+                <em>favourite.</em>
+            </h1>
+
+            <p>
+                From freshly brewed coffee to homemade
+                desserts, discover something delicious
+                for every moment.
+            </p>
+
+            <div class="ym-hero-stats">
+
+                <div>
+                    <strong>@items.Count</strong>
+                    <small>Menu Items</small>
                 </div>
-                <h2>@item.Name</h2>
-                <p class="yc-copy">@item.Description</p>
-                @if (item.Choices.Count > 0)
+
+                <div>
+                    <strong>@categories.Count</strong>
+                    <small>Categories</small>
+                </div>
+
+                <div>
+                    <strong>@availableCount</strong>
+                    <small>Available</small>
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <div class="ym-container">
+
+        <!-- =====================================
+             QR ORDER INFORMATION
+             ===================================== -->
+
+        <div class="ym-order-notice">
+
+            <div class="ym-qr-icon">
+
+                <i class="fa-solid fa-qrcode"></i>
+
+            </div>
+
+            <div>
+
+                <strong>Ready to order?</strong>
+
+                <p>
+                    Scan the QR code at your table
+                    to place an order and collect
+                    Coffee Club stamps.
+                </p>
+
+            </div>
+
+        </div>
+
+        <!-- =====================================
+             SEARCH AND SORTING
+             ===================================== -->
+
+        <div class="ym-toolbar">
+
+            <div class="ym-search">
+
+                <i class="fa-solid fa-magnifying-glass"></i>
+
+                <input type="search"
+                       id="ymSearch"
+                       value="@searchText"
+                       placeholder="Search coffee, cake, drinks..."
+                       aria-label="Search menu"
+                       autocomplete="off" />
+
+            </div>
+
+            <select id="ymSort"
+                    class="ym-sort"
+                    aria-label="Sort menu items">
+
+                <option value="default">
+                    Sort By
+                </option>
+
+                <option value="low">
+                    Price: Low to High
+                </option>
+
+                <option value="high">
+                    Price: High to Low
+                </option>
+
+                <option value="az">
+                    Name: A to Z
+                </option>
+
+                <option value="za">
+                    Name: Z to A
+                </option>
+
+            </select>
+
+            <div class="yf-menu-toolbar">
+
+                <a asp-controller="CustomerFavourite"
+                   asp-action="Index"
+                   class="yf-button">
+
+                    <span>&#9829;</span>
+
+                    My Favourites
+
+                    <span class="yf-menu-count"
+                          data-yf-count>
+                        0
+                    </span>
+
+                </a>
+
+            </div>
+
+        </div>
+
+        <!-- =====================================
+             CATEGORY FILTERS
+             ===================================== -->
+
+        <div class="ym-categories"
+             role="group"
+             aria-label="Menu categories">
+
+            <button type="button"
+                    class="ym-chip active"
+                    data-category=""
+                    aria-pressed="true">
+
+                All Menu
+
+                <span>@items.Count</span>
+
+            </button>
+
+            @foreach (var group in categories)
+            {
+                <button type="button"
+                        class="ym-chip"
+                        data-category="@group.Key"
+                        aria-pressed="false">
+
+                    @group.First().Category
+
+                    <span>@group.Count()</span>
+
+                </button>
+            }
+
+        </div>
+
+        <!-- =====================================
+             FILTER OPTIONS
+             ===================================== -->
+
+        <div class="ym-filter-row">
+
+            <div>
+
+                <h2>Explore Our Menu</h2>
+
+                <p id="ymResultCount"
+                   role="status">
+
+                    Showing @items.Count items
+
+                </p>
+
+            </div>
+
+            <div class="ym-filter-actions">
+
+                <label class="ym-available-check">
+
+                    <input type="checkbox"
+                           id="ymAvailableOnly" />
+
+                    Available Only
+
+                </label>
+
+                <button type="button"
+                        id="ymReset"
+                        class="ym-reset">
+
+                    Clear Filters
+
+                </button>
+
+            </div>
+
+        </div>
+
+        <!-- =====================================
+             PRODUCT CARDS
+             ===================================== -->
+
+        <div class="ym-grid" id="ymGrid">
+
+            @foreach (var item in items)
+            {
+                var available = item.AvailableCups > 0;
+
+                var fallback = item.Name switch
                 {
-                    <details class="mb-2">
-                        <summary>Sizes &amp; extras</summary>
-                        @foreach (var choice in item.Choices)
+                    "Americano" => "americano.jpg",
+                    "Espresso" => "espresso.png",
+                    "Cappuccino" => "cappuccino.jpg",
+                    "Cafe Latte" => "latte-about.jpg",
+                    "Mocha" => "mocha-latte.png",
+                    "Hot Chocolate" => "hot-chocolate.jpg",
+                    "Iced Latte" => "ice-coffee.jpg",
+                    "Pineapple Juice" => "pineapple-juice.jpeg",
+                    "Fresh Milk" => "milk.jpg",
+                    _ => ""
+                };
+
+                var imageUrl = item.HasPhoto
+                    ? Url.Action(
+                        "Show",
+                        "MenuPhoto",
+                        new { id = item.MenuId })
+                    : !string.IsNullOrEmpty(fallback)
+                        ? Url.Content(
+                            "~/YncCafe/Photo/" + fallback)
+                        : null;
+
+                var icon = item.Category switch
+                {
+                    "Bakery" => "fa-cookie-bite",
+                    "Rice & Breakfast" => "fa-bowl-rice",
+                    "Toast & Sandwiches" => "fa-bread-slice",
+                    "Juices & Soda" => "fa-glass-water",
+                    "Bottled & Canned" => "fa-bottle-water",
+                    _ => "fa-mug-hot"
+                };
+
+                <article class="ym-card yf-menu-card"
+                         data-id="@item.MenuId"
+                         data-category="@item.CategoryId"
+                         data-title="@item.Name"
+                         data-search="@item.Name @item.Category @item.Description"
+                         data-price="@item.SellingPrice.ToString(
+                             CultureInfo.InvariantCulture)"
+                         data-available="@(available ? "true" : "false")">
+
+                    <div class="ym-photo">
+
+                        @if (!string.IsNullOrWhiteSpace(imageUrl))
                         {
-                            <div>@choice.Name · @(choice.IsSize ? "" : "+")@choice.Price.ToString("N2") MMK</div>
+                            <img src="@imageUrl"
+                                 alt="@item.Name"
+                                 loading="lazy" />
                         }
-                    </details>
-                    <small>Standard price and stock shown</small>
-                }
-                <strong class="yc-price">@item.SellingPrice.ToString("N2") MMK</strong>
-            </article>
-        }
+                        else
+                        {
+                            <div class="ym-placeholder">
+
+                                <i class="fa-solid @icon"></i>
+
+                                <span>YNC CAFE</span>
+
+                            </div>
+                        }
+
+                        <span class="ym-stock @(available
+                              ? "available"
+                              : "sold")">
+
+                            @(available ? "Available" : "Sold Out")
+
+                        </span>
+
+                        <button type="button"
+                                class="yf-heart"
+                                data-yf-menu="@item.MenuId"
+                                aria-label="Add @item.Name to favourites"
+                                aria-pressed="false"
+                                title="Add to favourites">
+
+                            &#9825;
+
+                        </button>
+
+                    </div>
+
+                    <div class="ym-card-content">
+
+                        <span class="ym-category-name">
+                            @item.Category
+                        </span>
+
+                        <h3>@item.Name</h3>
+
+                        <p class="ym-description">
+
+                            @(string.IsNullOrWhiteSpace(item.Description)
+                                ? "Discover this favourite from our cafe menu."
+                                : item.Description)
+
+                        </p>
+
+                        @if (item.Choices.Any())
+                        {
+                            <small class="ym-customizable">
+
+                                <i class="fa-solid fa-sliders"></i>
+
+                                Sizes or extras available
+
+                            </small>
+                        }
+
+                        <div class="ym-card-bottom">
+
+                            <strong>
+
+                                @item.SellingPrice.ToString("N0")
+
+                                <small>MMK</small>
+
+                            </strong>
+
+                            <button type="button"
+                                    class="ym-details-button"
+                                    data-open="@item.MenuId">
+
+                                View Details
+
+                                <i class="fa-solid fa-arrow-right"></i>
+
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                </article>
+
+                <!-- PRODUCT DETAILS TEMPLATE -->
+
+                <template id="ymProduct-@item.MenuId">
+
+                    <div class="ym-modal-grid">
+
+                        <div class="ym-modal-photo">
+
+                            @if (!string.IsNullOrWhiteSpace(imageUrl))
+                            {
+                                <img src="@imageUrl"
+                                     alt="@item.Name" />
+                            }
+                            else
+                            {
+                                <div class="ym-placeholder">
+
+                                    <i class="fa-solid @icon"></i>
+
+                                    <span>YNC CAFE</span>
+
+                                </div>
+                            }
+
+                        </div>
+
+                        <div class="ym-modal-info">
+
+                            <span class="ym-category-name">
+                                @item.Category
+                            </span>
+
+                            <h2 id="ymDialogTitle">
+                                @item.Name
+                            </h2>
+
+                            <p class="ym-modal-description">
+
+                                @(string.IsNullOrWhiteSpace(
+                                    item.Description)
+                                    ? "A selection from our cafe menu."
+                                    : item.Description)
+
+                            </p>
+
+                            <div class="ym-modal-price">
+
+                                @item.SellingPrice.ToString("N0") MMK
+
+                            </div>
+
+                            <div class="ym-modal-stock @(available
+                                 ? "available"
+                                 : "sold")">
+
+                                <i class="fa-solid fa-circle"></i>
+
+                                @(available
+                                    ? "Available"
+                                    : "Currently Sold Out")
+
+                            </div>
+
+                            <!-- SIZE SELECTION -->
+
+                            <fieldset class="ym-options">
+
+                                <legend>Select Size</legend>
+
+                                <label class="ym-option">
+
+                                    <span>
+
+                                        <input type="radio"
+                                               name="ymSize"
+                                               value="@item.SellingPrice.ToString(
+                                                   CultureInfo.InvariantCulture)"
+                                               checked />
+
+                                        Standard
+
+                                    </span>
+
+                                    <strong>
+                                        @item.SellingPrice.ToString("N0")
+                                        MMK
+                                    </strong>
+
+                                </label>
+
+                                @foreach (var size in item.Choices
+                                    .Where(x => x.IsSize))
+                                {
+                                    <label class="ym-option">
+
+                                        <span>
+
+                                            <input type="radio"
+                                                   name="ymSize"
+                                                   value="@size.Price.ToString(
+                                                       CultureInfo.InvariantCulture)" />
+
+                                            @size.Name
+
+                                        </span>
+
+                                        <strong>
+                                            @size.Price.ToString("N0")
+                                            MMK
+                                        </strong>
+
+                                    </label>
+                                }
+
+                            </fieldset>
+
+                            <!-- EXTRA SELECTION -->
+                            @if (item.Choices.Any(x => !x.IsSize))
+                            {
+                                <fieldset class="ym-options">
+
+                                    <legend>Add Extras</legend>
+
+                                    @foreach (var extra in item.Choices
+                                        .Where(x => !x.IsSize))
+                                    {
+                                        <label class="ym-option">
+
+                                            <span>
+
+                                                <input type="checkbox"
+                                                       name="ymExtra"
+                                                       value="@extra.Price.ToString(
+                                                           CultureInfo.InvariantCulture)" />
+
+                                                @extra.Name
+
+                                            </span>
+
+                                            <strong>
+
+                                                +@extra.Price.ToString("N0")
+                                                MMK
+
+                                            </strong>
+
+                                        </label>
+                                    }
+
+                                </fieldset>
+                            }
+
+                            <!-- QUANTITY -->
+
+                            <div class="ym-quantity-row">
+
+                                <strong>Quantity</strong>
+
+                                <div class="ym-quantity">
+
+                                    <button type="button"
+                                            data-qty="minus"
+                                            aria-label="Decrease quantity">
+
+                                        −
+
+                                    </button>
+
+                                    <span id="ymQuantity">1</span>
+
+                                    <button type="button"
+                                            data-qty="plus"
+                                            aria-label="Increase quantity">
+
+                                        +
+
+                                    </button>
+
+                                </div>
+
+                            </div>
+
+                            <!-- TOTAL -->
+
+                            <div class="ym-total">
+
+                                <span>Estimated Total</span>
+
+                                <strong id="ymTotal"
+                                        aria-live="polite">
+
+                                    @item.SellingPrice.ToString("N0")
+                                    MMK
+
+                                </strong>
+
+                            </div>
+
+                            <div class="ym-modal-notice">
+
+                                <i class="fa-solid fa-qrcode"></i>
+
+                                <div>
+
+                                    <strong>
+                                        Order at your table
+                                    </strong>
+
+                                    <p>
+                                        Scan your table QR code
+                                        to confirm availability
+                                        and place your order.
+                                    </p>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </template>
+            }
+
+        </div>
+
+        <!-- EMPTY STATE -->
+
+        <div id="ymEmpty"
+             class="ym-empty"
+             hidden>
+
+            <i class="fa-solid fa-mug-hot"></i>
+
+            <h2>No menu items found</h2>
+
+            <p>
+                Try another search or clear your filters.
+            </p>
+
+            <button type="button"
+                    id="ymEmptyReset">
+
+                View All Menu
+
+            </button>
+
+        </div>
+
+        <!-- COFFEE CLUB BANNER -->
+
+        <section class="ym-club">
+
+            <div>
+
+                <small>YNC CAFE MEMBERSHIP</small>
+
+                <h2>
+                    Twenty cups. One free treat.
+                </h2>
+
+                <p>
+                    Sign in before ordering to earn stamps
+                    on eligible paid drinks.
+                </p>
+
+            </div>
+
+            <div class="ym-club-gift">
+
+                <i class="fa-solid fa-gift"></i>
+
+            </div>
+
+        </section>
+
     </div>
-    <p id="noSearchResults" hidden>No matching items. Try clearing the filters.</p>
-    @if (Model.Count == 0) { <p>Our menu is currently empty.</p> }
-</section>
+
+    <!-- PRODUCT POPUP -->
+
+    <dialog class="ym-dialog"
+            id="ymDialog"
+            aria-labelledby="ymDialogTitle">
+
+        <button type="button"
+                class="ym-close"
+                id="ymClose"
+                aria-label="Close product details">
+
+            <i class="fa-solid fa-xmark"></i>
+
+        </button>
+
+        <div id="ymDialogContent"></div>
+
+    </dialog>
+
+</div>
+
 @section Scripts {
-    <script src="~/js/catalog.js" asp-append-version="true"></script>
+    <script src="~/js/ync-menu.js"
+            asp-append-version="true"></script>
+    <script src="~/js/ync-favourite.js"
+            asp-append-version="true"></script>
 }

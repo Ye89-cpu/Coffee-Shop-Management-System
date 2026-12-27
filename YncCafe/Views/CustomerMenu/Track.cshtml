@@ -7,6 +7,9 @@
     var isConfirmed = Model.Status == "Confirmed";
     var isCompleted = Model.Status == "Completed";
     var isCancelled = Model.Status == "Cancelled";
+    var isReward = Model.TotalAmount == 0m &&
+        Model.Items.Any(x =>
+            x.Name.Contains("Coffee Club - Free Reward"));
 
     var statusClass = isCompleted ? "is-completed"
         : isCancelled ? "is-cancelled"
@@ -23,6 +26,63 @@
     <meta name="theme-color" content="#2b1d18" />
     <title>Track Order #@Model.OrderId | Coffee House</title>
     <link rel="stylesheet" href="~/css/customer-order.css" asp-append-version="true" />
+    <style>
+        .reward-success-banner {
+            display: flex;
+            align-items: center;
+            gap: 22px;
+            padding: 28px;
+            margin: 22px 0;
+            border-radius: 22px;
+            background: radial-gradient( circle at top right, #96603e, transparent 60% ), linear-gradient( 135deg, #43281c, #241611 );
+            color: white;
+            box-shadow: 0 12px 30px #44261720;
+        }
+
+        .reward-gift {
+            font-size: 45px;
+        }
+
+        .reward-success-banner small {
+            color: #efc890;
+            letter-spacing: 3px;
+            font-size: 10px;
+        }
+
+        .reward-success-banner h2 {
+            font-family: Georgia, serif;
+            color: white;
+            margin: 8px 0;
+            font-size: 28px;
+        }
+
+        .reward-success-banner p {
+            color: #f1dfca;
+            margin: 0;
+            font-size: 14px;
+        }
+
+        .reward-free-label {
+            margin-left: auto;
+            background: #f0cc94;
+            color: #43291d;
+            padding: 12px 22px;
+            font-weight: 700;
+            border-radius: 30px;
+            letter-spacing: 2px;
+        }
+
+        @@media (max-width: 600px) {
+            .reward-success-banner {
+                flex-direction: column;
+                text-align: center;
+            }
+
+            .reward-free-label {
+                margin: auto;
+            }
+        }
+    </style>
 </head>
 <body class="customer-page tracking-page">
     <header class="customer-header">
@@ -44,11 +104,16 @@
     <main class="customer-container tracking-container"
           id="orderTracker"
           data-status-url="@Url.Action("TrackStatus", "CustomerMenu", new { id = Model.OrderId, requestId = Model.RequestId })"
-          data-current-status="@Model.Status">
+          data-current-status="@Model.Status"
+          data-is-reward="@(isReward ? "true" : "false")">
 
         <section class="tracking-intro">
             <p class="eyebrow">YOUR ORDER</p>
-            <h1>Thanks for ordering.</h1>
+            <h1>
+                @(isReward
+                    ? "Enjoy your free treat!"
+                    : "Thanks for ordering.")
+            </h1>
             <p>We’ll keep you updated as your order moves along.</p>
         </section>
 
@@ -68,15 +133,43 @@
             </div>
 
             <p id="orderStatusMessage" class="status-message">
-                @(isPending
-                    ? "Your order has been received and is waiting for cashier confirmation. We’ll update this page when its status changes."
-                    : isConfirmed
-                        ? "The cashier has accepted your order. Please complete payment at the counter."
-                        : isCompleted
-                            ? "Your payment has been recorded and your order is complete. Thank you!"
-                            : isCancelled
-                                ? "This order was cancelled or its ingredient reservation expired. Please contact a staff member if you need help."
-                                : "Your order status will appear here.")
+                @if (isReward)
+                {
+                    if (isCompleted)
+                    {
+                        <span>
+                            🎁 Your free reward has been redeemed
+                            successfully. Enjoy your treat!
+                            No payment is required.
+                        </span>
+                    }
+                    else if (isCancelled)
+                    {
+                        <span>
+                            Your reward order was cancelled.
+                            Please check your Coffee Club balance.
+                        </span>
+                    }
+                    else
+                    {
+                        <span>
+                            Your free reward order is waiting
+                            for cashier confirmation.
+                        </span>
+                    }
+                }
+                else
+                {
+                    @(isPending
+                        ? "Your order has been received and is waiting for cashier confirmation. We’ll update this page when its status changes."
+                        : isConfirmed
+                            ? "The cashier has accepted your order. Please complete payment at the counter."
+                            : isCompleted
+                                ? "Your payment has been recorded and your order is complete. Thank you!"
+                                : isCancelled
+                                    ? "This order was cancelled or its ingredient reservation expired. Please contact a staff member if you need help."
+                                    : "Your order status will appear here.")
+                }
             </p>
             <div class="live-indicator" id="liveIndicator">
                 <span class="live-dot"></span>
@@ -106,8 +199,16 @@
                  id="stepCompleted">
                 <span class="step-marker">3</span>
                 <div>
-                    <strong>Payment & completion</strong>
-                    <small>Pay at the counter</small>
+                    @if (isReward)
+                    {
+                        <strong>Reward redemption</strong>
+                        <small>No payment required</small>
+                    }
+                    else
+                    {
+                        <strong>Payment & completion</strong>
+                        <small>Pay at the counter</small>
+                    }
                 </div>
             </div>
         </section>
@@ -118,6 +219,30 @@
                 Ingredient reservation expires at
                 <strong>@Model.ReservedUntil.Value.ToString("dd MMM yyyy, hh:mm tt")</strong>.
             </p>
+        }
+
+        @if (isReward)
+        {
+            <section class="reward-success-banner">
+
+                <div class="reward-gift">🎁</div>
+
+                <div>
+                    <small>YNC CAFE MEMBERSHIP</small>
+
+                    <h2>Coffee Club Reward</h2>
+
+                    <p>
+                        A little thank you for being
+                        part of our coffee journey.
+                    </p>
+                </div>
+
+                <div class="reward-free-label">
+                    FREE
+                </div>
+
+            </section>
         }
 
         <section class="order-details-card">

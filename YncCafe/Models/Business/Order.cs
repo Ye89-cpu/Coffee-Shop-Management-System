@@ -10,6 +10,8 @@ public partial class Order
     public Guid? ClientRequestId { get; set; }
     public int? CreatedByUserId { get; set; }
 
+    public int? CustomerUserId { get; set; }
+
     public int? CafeTableId { get; set; }
 
     public DateTime OrderedAt { get; set; }

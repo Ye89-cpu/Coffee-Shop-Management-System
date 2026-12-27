@@ -33,14 +33,27 @@ namespace CoffeeShopTestDb.Services.Business
         }
 
         public async Task<CustomerOrderReceipt> PlaceOrderAsync(
-            CustomerCartRequest request) => await PlanAsync(request,false);
+            CustomerCartRequest request,
+            int? customerUserId = null,
+            bool redeem = false)
+        {
+            return await PlanAsync(
+                request,
+                false,
+                customerUserId,
+                redeem);
+        }
 
         public async Task CheckChoicesAsync(CustomerCartRequest request)
         {
-            await PlanAsync(request,true);
+            await PlanAsync(request, true);
         }
 
-        private async Task<CustomerOrderReceipt> PlanAsync(CustomerCartRequest request, bool preview)
+        private async Task<CustomerOrderReceipt> PlanAsync(
+            CustomerCartRequest request,
+            bool preview,
+            int? customerUserId = null,
+            bool redeem = false)
         {
             // =====================================
             // 1. VALIDATE CUSTOMER REQUEST
@@ -74,8 +87,8 @@ namespace CoffeeShopTestDb.Services.Business
                     "Select a valid number of menu items.");
             }
 
-            if (lines.GroupBy(l => new { l.MenuId, l.SizeId, Extras = string.Join(",",l.ExtraIds.Order()) })
-                .Any(g => g.Count() > 1) || lines.GroupBy(l=>l.MenuId).Any(g=>g.Sum(x=>x.Quantity)>1000))
+            if (lines.GroupBy(l => new { l.MenuId, l.SizeId, Extras = string.Join(",", l.ExtraIds.Order()) })
+                .Any(g => g.Count() > 1) || lines.GroupBy(l => l.MenuId).Any(g => g.Sum(x => x.Quantity) > 1000))
             {
                 throw new OrderReservationException(
                     "Combine identical selections and limit each menu to 1000.");
@@ -127,8 +140,9 @@ namespace CoffeeShopTestDb.Services.Business
 
             if (!preview && existingOrder != null)
             {
-                if (existingOrder.CafeTableId !=
-                    table.CafeTableId)
+                if (existingOrder.CafeTableId != table.CafeTableId ||
+                    existingOrder.CustomerUserId != customerUserId ||
+                    (existingOrder.TotalAmount == 0m) != redeem)
                 {
                     throw new OrderReservationException(
                         "Invalid order request.");
@@ -155,6 +169,28 @@ namespace CoffeeShopTestDb.Services.Business
                 };
             }
 
+            if (redeem)
+            {
+                if (preview || customerUserId == null)
+                {
+                    throw new OrderReservationException(
+                        "Please sign in to redeem a reward.");
+                }
+
+                if (lines.Count != 1 ||
+                    lines[0].Quantity != 1 ||
+                    lines[0].SizeId != 0 ||
+                    lines[0].ExtraIds.Count != 0)
+                {
+                    throw new OrderReservationException(
+                        "Select one standard menu item without extras.");
+                }
+
+                await LoyaltyService.ValidateRewardAsync(
+                    _context,
+                    customerUserId.Value);
+            }
+
             // =====================================
             // 5. LOAD MENUS AND RECIPES
             // =====================================
@@ -171,12 +207,12 @@ namespace CoffeeShopTestDb.Services.Business
                 .ThenInclude(r => r!.RecipeItems)
                 .ToDictionaryAsync(m => m.MenuId);
 
-            var selections = lines.SelectMany(l => l.ExtraIds.Append(l.SizeId)).Where(x=>x!=0).Distinct().ToList();
-            var options = selections.Count == 0 ? new Dictionary<int,MenuOption>() : await _context.MenuOptions.AsNoTracking()
-                .Include(o=>o.Parts).ThenInclude(p=>p.RawItem)
-                .Where(o=>o.Enabled && selections.Contains(o.MenuOptionId) && menuIds.Contains(o.MenuId))
-                .ToDictionaryAsync(o=>o.MenuOptionId);
-            var plans = new Dictionary<CustomerCartLine,ChoicePlan>();
+            var selections = lines.SelectMany(l => l.ExtraIds.Append(l.SizeId)).Where(x => x != 0).Distinct().ToList();
+            var options = selections.Count == 0 ? new Dictionary<int, MenuOption>() : await _context.MenuOptions.AsNoTracking()
+                .Include(o => o.Parts).ThenInclude(p => p.RawItem)
+                .Where(o => o.Enabled && selections.Contains(o.MenuOptionId) && menuIds.Contains(o.MenuId))
+                .ToDictionaryAsync(o => o.MenuOptionId);
+            var plans = new Dictionary<CustomerCartLine, ChoicePlan>();
 
             decimal totalAmount = 0m;
 
@@ -278,8 +314,54 @@ namespace CoffeeShopTestDb.Services.Business
                 else
                     throw new OrderReservationException("Unknown menu type.");
 
-                var plan = ChoicePlanner.Apply(menu,line,ingredients,options);
-                plans.Add(line,plan);
+                // ==========================================
+                // NORMAL ORDER AND FREE REWARD CALCULATION
+                // ==========================================
+
+                ChoicePlan plan;
+
+                if (redeem)
+                {
+                    if (preview ||
+                        customerUserId == null ||
+                        lines.Count != 1 ||
+                        line.Quantity != 1 ||
+                        line.SizeId != 0 ||
+                        line.ExtraIds.Count != 0)
+                    {
+                        throw new OrderReservationException(
+                            "Invalid reward selection.");
+                    }
+
+                    if (menu.SellingPrice <= 0)
+                    {
+                        throw new OrderReservationException(
+                            "Invalid menu price.");
+                    }
+
+                    await LoyaltyService.ValidateRewardAsync(
+                        _context,
+                        customerUserId.Value);
+
+                    // Free item with original stock requirements
+                    plan = new ChoicePlan(
+                        0m,
+                        "Coffee Club - Free Reward",
+                        ingredients
+                    );
+                }
+                else
+                {
+                    // Normal paid order
+                    plan = ChoicePlanner.Apply(
+                        menu,
+                        line,
+                        ingredients,
+                        options);
+                }
+
+                plans.Add(line, plan);
+
                 totalAmount += plan.Price * line.Quantity;
 
                 if (totalAmount > maxAmount)
@@ -329,6 +411,8 @@ namespace CoffeeShopTestDb.Services.Business
                 CafeTableId = table.CafeTableId,
 
                 CreatedByUserId = null,
+
+                CustomerUserId = customerUserId,
 
                 ClientRequestId = request.RequestId,
 
@@ -413,11 +497,21 @@ namespace CoffeeShopTestDb.Services.Business
             if (preview)
             {
                 await transaction.CommitAsync();
-                return new CustomerOrderReceipt { TotalAmount=totalAmount };
+                return new CustomerOrderReceipt { TotalAmount = totalAmount };
             }
             _context.Orders.Add(order);
 
             await _context.SaveChangesAsync();
+
+            if (redeem)
+            {
+                await LoyaltyService.RedeemAsync(
+                    _context,
+                    customerUserId!.Value,
+                    order.OrderId);
+
+                await _context.SaveChangesAsync();
+            }
 
             await transaction.CommitAsync();
 

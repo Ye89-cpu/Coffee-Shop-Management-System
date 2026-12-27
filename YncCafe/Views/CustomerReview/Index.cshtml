@@ -1,0 +1,458 @@
+﻿@model List<CoffeeShopTestDb.ViewModels.Customer.ReviewOrderViewModel>
+
+@{
+    Layout = "~/Views/Shared/_CustomerLayout.cshtml";
+
+    ViewData["Title"] = "My Reviews";
+
+    var reviewed = Model.Count(x => x.HasReview);
+
+    var remaining = Model.Count(x => !x.HasReview);
+
+    var approved = Model.Count(x =>
+        x.Status == "Approved");
+}
+
+@section Styles {
+
+    <link rel="stylesheet"
+          href="~/css/ync-review.css"
+          asp-append-version="true" />
+}
+
+<div class="yr-page">
+
+    <div class="yr-container">
+
+        <a asp-controller="CustomerAccount"
+           asp-action="MyAccount"
+           class="yr-back">
+
+            ← Back to My Account
+
+        </a>
+
+        <div class="yr-heading">
+
+            <small>YNC CAFE EXPERIENCE</small>
+
+            <h1>My Reviews</h1>
+
+            <p>
+                Share your experience and help us
+                make every cup a little better.
+            </p>
+
+        </div>
+
+        @if (TempData["ReviewSuccess"] != null)
+        {
+            <div class="alert alert-success">
+
+                @TempData["ReviewSuccess"]
+
+            </div>
+        }
+
+        @if (TempData["ReviewError"] != null)
+        {
+            <div class="alert alert-danger">
+
+                @TempData["ReviewError"]
+
+            </div>
+        }
+
+        <!-- STATISTICS -->
+
+        <div class="yr-stats">
+
+            <div>
+
+                <small>Completed Orders</small>
+
+                <strong>@Model.Count</strong>
+
+            </div>
+
+            <div>
+
+                <small>Reviews Submitted</small>
+
+                <strong>@reviewed</strong>
+
+            </div>
+
+            <div>
+
+                <small>Awaiting Your Review</small>
+
+                <strong>@remaining</strong>
+
+            </div>
+
+            <div>
+
+                <small>Published Reviews</small>
+
+                <strong>@approved</strong>
+
+            </div>
+
+        </div>
+
+        <!-- ORDER LIST -->
+        @foreach (var order in Model)
+        {
+            <article class="yr-order">
+
+                <div class="yr-order-top">
+
+                    <div>
+
+                        <h3>
+                            Order #@order.OrderId
+                        </h3>
+
+                        <small>
+
+                            @order.OrderedAt.ToString(
+                                "dd MMM yyyy · hh:mm tt")
+
+                        </small>
+
+                    </div>
+
+                    <strong>
+
+                        @order.TotalAmount.ToString("N0")
+                        MMK
+
+                    </strong>
+
+                </div>
+
+                <p class="yr-items">
+
+                    @string.Join(", ", order.MenuNames)
+
+                </p>
+
+                @if (order.HasReview)
+                {
+                    <div class="yr-review-box">
+
+                        <div class="yr-order-top">
+
+                            <div class="yr-stars">
+
+                                @for (int i = 1; i <= 5; i++)
+                                {
+                                    <span class="@(i <= order.Rating
+                                          ? "filled"
+                                          : "")">
+
+                                ★
+
+                            </span>
+                        }
+
+                    </div>
+
+                    <span class="yr-status @order.Status">
+
+                        @order.Status
+
+                    </span>
+
+                </div>
+
+                <p class="yr-review-text">@order.ReviewText</p>
+
+                <small>
+
+                    Submitted
+                    @(order.ReviewedAt?.ToString(
+                        "dd MMM yyyy"))
+
+                </small>
+
+                @if (!string.IsNullOrWhiteSpace(
+                    order.AdminReply))
+                {
+                    <div class="yr-admin-reply">
+
+                        <strong>
+                            ☕ YNC Cafe replied
+                        </strong>
+
+                        <p>@order.AdminReply</p>
+
+                    </div>
+                }
+
+            </div>
+        }
+                else
+        {
+            <button type="button"
+                    class="yr-button yr-open"
+                    data-order="@order.OrderId">
+
+                ★ Write a Review
+
+            </button>
+        }
+
+    </article>
+}
+
+@if (!Model.Any())
+{
+    <div class="yr-empty">
+
+        <h2>No completed orders yet</h2>
+
+        <p>
+            Complete your first order to share
+            your experience with us.
+        </p>
+
+        <a asp-controller="Home"
+           asp-action="PublicMenu"
+           class="yr-button">
+
+            Explore Menu
+
+        </a>
+
+    </div>
+}
+
+</div>
+
+<!-- REVIEW POPUP -->
+
+<dialog id="reviewDialog"
+        class="yr-dialog"
+        aria-labelledby="reviewDialogTitle">
+
+    <button type="button"
+            id="closeReview"
+            class="yr-close"
+            aria-label="Close">
+
+        ×
+
+    </button>
+
+    <div class="yr-dialog-body">
+
+        <small>YOUR EXPERIENCE MATTERS</small>
+
+        <h2 id="reviewDialogTitle">
+
+            How was your visit?
+
+        </h2>
+
+        <p id="reviewOrderNumber"></p>
+
+        <form asp-controller="CustomerReview"
+              asp-action="Submit"
+              asp-antiforgery="true"
+              method="post"
+              id="reviewForm">
+
+            <input type="hidden"
+                   name="OrderId"
+                   id="reviewOrderId" />
+
+            <fieldset class="yr-rating-field">
+
+                <legend>Rate your experience</legend>
+
+                <div class="yr-rating">
+
+                    @for (int i = 1; i <= 5; i++)
+                    {
+                        <label>
+
+                            <input type="radio"
+                                   name="Rating"
+                                   value="@i"
+                                   aria-label="@i stars"
+                                   required />
+
+                            <span>★</span>
+
+                        </label>
+                    }
+
+                </div>
+
+            </fieldset>
+
+            <div id="ratingText"
+                 class="yr-rating-text"
+                 aria-live="polite">
+
+                Select your rating
+
+            </div>
+
+            <label for="reviewText"
+                   class="yr-label">
+
+                Your Review
+
+            </label>
+
+            <textarea name="ReviewText"
+                      id="reviewText"
+                      rows="6"
+                      minlength="10"
+                      maxlength="2000"
+                      placeholder="Tell us about your coffee, food or service..."
+                      required></textarea>
+
+            <div class="yr-counter">
+
+                <small>
+                    Minimum 10 characters
+                </small>
+
+                <small id="reviewCounter">
+                    0 / 2000
+                </small>
+
+            </div>
+
+            <label class="yr-consent">
+
+                <input type="checkbox"
+                       name="ShowProfile"
+                       value="true" />
+
+                <span>
+                    Show my name and profile photo
+                    with my published review.
+                </span>
+
+            </label>
+
+            <p class="yr-note">
+                Approved reviews may appear publicly.
+                Leave the checkbox empty to display
+                your review as a Coffee Club Member.
+            </p>
+
+            <button type="submit"
+                    class="yr-button yr-submit">
+
+                Submit Review
+
+            </button>
+
+        </form>
+
+    </div>
+
+</dialog>
+
+</div>
+
+@section Scripts {
+
+    <script>
+
+        const reviewDialog =
+            document.getElementById("reviewDialog");
+
+        const reviewForm =
+            document.getElementById("reviewForm");
+
+        const reviewText =
+            document.getElementById("reviewText");
+
+        const reviewCounter =
+            document.getElementById("reviewCounter");
+
+        const ratingText =
+            document.getElementById("ratingText");
+
+        const ratingInputs =
+            reviewForm.querySelectorAll(
+                'input[name="Rating"]'
+            );
+
+        const ratingLabels = [
+            "Select your rating",
+            "Poor",
+            "Fair",
+            "Good",
+            "Very Good",
+            "Excellent"
+        ];
+
+        function updateStars(value) {
+
+            ratingInputs.forEach(input => {
+
+                input.parentElement.classList.toggle(
+                    "selected",
+                    Number(input.value) <= value
+                );
+            });
+
+            ratingText.textContent =
+                ratingLabels[value];
+        }
+
+        document.querySelectorAll(".yr-open")
+            .forEach(button => {
+
+                button.addEventListener("click", () => {
+
+                    reviewForm.reset();
+
+                    updateStars(0);
+
+                    reviewCounter.textContent =
+                        "0 / 2000";
+
+                    document.getElementById(
+                        "reviewOrderId"
+                    ).value = button.dataset.order;
+
+                    document.getElementById(
+                        "reviewOrderNumber"
+                    ).textContent =
+                        "Order #" + button.dataset.order;
+
+                    reviewDialog.showModal();
+                });
+            });
+
+        document.getElementById("closeReview")
+            .addEventListener("click", () => {
+
+                reviewDialog.close();
+            });
+
+        ratingInputs.forEach(input => {
+
+            input.addEventListener("change", () => {
+
+                updateStars(Number(input.value));
+            });
+        });
+
+        reviewText.addEventListener("input", () => {
+
+            reviewCounter.textContent =
+                `${reviewText.value.length} / 2000`;
+        });
+
+    </script>
+}

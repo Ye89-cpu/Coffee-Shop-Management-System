@@ -1,0 +1,627 @@
+﻿@model List<CoffeeShopTestDb.Models.Customer.CustomerLoyaltyTransaction>
+
+@{
+    ViewData["Title"] = "Reward History";
+
+    Layout = "~/Views/Shared/_CustomerLayout.cshtml";
+
+    int balance = Model.Sum(x => x.CupChange);
+
+    int earned = Model
+        .Where(x => x.TransactionType == "Earn")
+        .Sum(x => x.CupChange);
+
+    int redeemed = Model
+        .Count(x => x.TransactionType == "Redeem");
+
+    int availableRewards = Math.Max(0, balance / 20);
+
+    int stamps = Math.Max(0, balance) % 20;
+}
+
+@section Styles {
+
+    <style>
+
+        .rh-page {
+            background: #f8f5ef;
+            min-height: 100vh;
+            padding: 135px 24px 90px;
+            font-family: "Segoe UI", sans-serif;
+        }
+
+        .rh-container {
+            max-width: 1050px;
+            margin: 0 auto;
+        }
+
+        .rh-back {
+            color: #805338;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+            .rh-back:hover {
+                color: #40271b;
+            }
+
+        .rh-title {
+            font-family: Georgia, serif;
+            font-size: 44px;
+            color: #382318;
+            margin: 18px 0 10px;
+        }
+
+        .rh-subtitle {
+            color: #817367;
+            margin-bottom: 35px;
+        }
+
+        .rh-hero {
+            position: relative;
+            overflow: hidden;
+            border-radius: 26px;
+            padding: 38px;
+            background: radial-gradient( circle at top right, #a16c49, transparent 58% ), linear-gradient( 135deg, #482d20, #251711 );
+            color: white;
+            box-shadow: 0 15px 35px #41271b20;
+        }
+
+        .rh-hero-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+            .rh-hero-top small {
+                color: #efc88c;
+                letter-spacing: 4px;
+                font-size: 11px;
+            }
+
+            .rh-hero-top h2 {
+                font-family: Georgia, serif;
+                color: white;
+                font-size: 36px;
+                margin: 12px 0;
+            }
+
+        .rh-hero-icon {
+            font-size: 52px;
+            color: #efc88c;
+        }
+
+        .rh-stamps {
+            display: grid;
+            grid-template-columns: repeat(10, 1fr);
+            gap: 14px;
+            margin: 28px 0;
+        }
+
+        .rh-stamp {
+            aspect-ratio: 1;
+            border-radius: 50%;
+            border: 1px dashed #cba985;
+            display: grid;
+            place-items: center;
+            color: #eac59a;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+            .rh-stamp.earned {
+                background: #efc78e;
+                color: #43291b;
+                border: 1px solid #efc78e;
+            }
+
+        .rh-progress {
+            height: 8px;
+            background: #ffffff25;
+            border-radius: 20px;
+            overflow: hidden;
+        }
+
+        .rh-progress-fill {
+            height: 100%;
+            background: #efc78e;
+            border-radius: 20px;
+        }
+
+        .rh-progress-text {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 15px;
+            color: #f5dfc5;
+            font-size: 14px;
+        }
+
+        .rh-stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 18px;
+            margin: 25px 0;
+        }
+
+        .rh-stat {
+            background: white;
+            border: 1px solid #e9dfd5;
+            border-radius: 20px;
+            padding: 24px;
+            box-shadow: 0 5px 15px #40291a05;
+        }
+
+            .rh-stat small {
+                color: #827467;
+                font-size: 14px;
+            }
+
+            .rh-stat h3 {
+                font-size: 32px;
+                margin: 12px 0 0;
+                color: #74472d;
+                font-weight: 600;
+            }
+
+        .rh-history {
+            background: white;
+            border: 1px solid #e8dfd5;
+            border-radius: 24px;
+            padding: 30px;
+        }
+
+        .rh-history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+            .rh-history-header h2 {
+                font-family: Georgia, serif;
+                color: #3c2519;
+                margin: 0;
+                font-size: 28px;
+            }
+
+        .rh-filter {
+            border: 1px solid #e3d6c9;
+            padding: 11px 18px;
+            background: #faf7f3;
+            color: #69432d;
+            border-radius: 12px;
+            cursor: pointer;
+        }
+
+        .rh-row {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            padding: 24px 0;
+            border-bottom: 1px solid #eee6dd;
+        }
+
+            .rh-row[hidden] {
+                display: none;
+            }
+
+            .rh-row:last-child {
+                border-bottom: none;
+            }
+
+        .rh-icon {
+            width: 55px;
+            height: 55px;
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+            border-radius: 50%;
+            font-size: 21px;
+            background: #f5eadc;
+            color: #805338;
+        }
+
+            .rh-icon.Earn {
+                background: #e2f3e9;
+                color: #28754b;
+            }
+
+            .rh-icon.Redeem {
+                background: #fff0d3;
+                color: #ad722a;
+            }
+
+            .rh-icon.Restore {
+                background: #e1eefb;
+                color: #376a9d;
+            }
+
+            .rh-icon.Refund {
+                background: #fbe4e4;
+                color: #b44a4a;
+            }
+
+        .rh-info {
+            flex: 1;
+        }
+
+            .rh-info h3 {
+                color: #40281b;
+                font-size: 17px;
+                font-weight: 600;
+                margin: 0 0 6px;
+            }
+
+            .rh-info p {
+                color: #796c61;
+                margin: 4px 0;
+                font-size: 14px;
+            }
+
+            .rh-info small {
+                color: #96877a;
+                font-size: 13px;
+            }
+
+        .rh-amount {
+            text-align: right;
+        }
+
+        .rh-positive {
+            font-size: 24px;
+            font-weight: 700;
+            color: #28754b;
+        }
+
+        .rh-negative {
+            font-size: 24px;
+            font-weight: 700;
+            color: #b34c3d;
+        }
+
+        .rh-amount small {
+            display: block;
+            color: #8c7c6e;
+            font-size: 12px;
+        }
+
+        .rh-empty {
+            padding: 50px 20px;
+            text-align: center;
+            color: #8c7c6e;
+        }
+
+            .rh-empty i {
+                display: block;
+                font-size: 48px;
+                margin-bottom: 20px;
+                color: #b68a60;
+            }
+
+        @@media (max-width: 768px) {
+
+            .rh-stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .rh-stamps {
+                grid-template-columns: repeat(5, 1fr);
+            }
+
+            .rh-page {
+                padding: 110px 15px 60px;
+            }
+
+            .rh-title {
+                font-size: 34px;
+            }
+
+            .rh-hero {
+                padding: 24px;
+            }
+
+            .rh-history {
+                padding: 20px;
+            }
+
+            .rh-row {
+                gap: 12px;
+            }
+
+            .rh-icon {
+                width: 42px;
+                height: 42px;
+                font-size: 17px;
+            }
+
+            .rh-info h3 {
+                font-size: 15px;
+            }
+
+            .rh-stat {
+                padding: 18px;
+            }
+        }
+
+    </style>
+}
+
+<div class="rh-page">
+
+    <div class="rh-container">
+
+        <a asp-controller="CustomerAccount"
+           asp-action="MyAccount"
+           class="rh-back">
+
+            <i class="fa-solid fa-arrow-left"></i>
+            Back to My Account
+
+        </a>
+
+        <h1 class="rh-title">
+            Reward History
+        </h1>
+
+        <p class="rh-subtitle">
+            Every cup brings you closer to something special.
+        </p>
+
+        <!-- COFFEE CLUB CARD -->
+
+        <div class="rh-hero">
+
+            <div class="rh-hero-top">
+
+                <div>
+                    <small>YNC CAFE MEMBERSHIP</small>
+
+                    <h2>Coffee Club</h2>
+                </div>
+
+                <i class="fa-solid fa-mug-hot rh-hero-icon"></i>
+
+            </div>
+
+            <p>
+                Collect 20 drink stamps and enjoy
+                one free menu item.
+            </p>
+
+            <div class="rh-stamps">
+
+                @for (int i = 1; i <= 20; i++)
+                {
+                    <div class="rh-stamp @(i <= stamps ? "earned" : "")">
+
+                        @if (i <= stamps)
+                        {
+                            <i class="fa-solid fa-mug-hot"></i>
+                        }
+                        else if (i == 20)
+                        {
+                            <i class="fa-solid fa-gift"></i>
+                        }
+                        else
+                        {
+                            @i
+                        }
+
+                    </div>
+                }
+
+            </div>
+
+            <div class="rh-progress">
+
+                <div class="rh-progress-fill"
+                     style="width: @(stamps * 5)%">
+                </div>
+
+            </div>
+
+            <div class="rh-progress-text">
+
+                <strong>@stamps / 20 Stamps</strong>
+
+                <span>
+                    @(balance < 0 ? 20 - balance : 20 - stamps)
+                    cups to go
+                </span>
+
+            </div>
+
+        </div>
+
+        <!-- STATISTICS -->
+
+        <div class="rh-stats">
+
+            <div class="rh-stat">
+
+                <small>Lifetime Earned</small>
+
+                <h3>@earned</h3>
+
+            </div>
+
+            <div class="rh-stat">
+
+                <small>Stamp Balance</small>
+
+                <h3>@balance</h3>
+
+            </div>
+
+            <div class="rh-stat">
+
+                <small>Available Rewards</small>
+
+                <h3>@availableRewards</h3>
+
+            </div>
+
+            <div class="rh-stat">
+
+                <small>Redemptions</small>
+
+                <h3>@redeemed</h3>
+
+            </div>
+
+        </div>
+
+        <!-- TRANSACTION HISTORY -->
+
+        <div class="rh-history">
+
+            <div class="rh-history-header">
+
+                <h2>Recent Activity</h2>
+
+                <select id="rewardFilter"
+                        class="rh-filter"
+                        aria-label="Filter reward history">
+
+                    <option value="All">
+                        All Transactions
+                    </option>
+
+                    <option value="Earn">
+                        Earned
+                    </option>
+
+                    <option value="Redeem">
+                        Redeemed
+                    </option>
+
+                    <option value="Restore">
+                        Restored
+                    </option>
+
+                    <option value="Refund">
+                        Refunds
+                    </option>
+
+                </select>
+
+            </div>
+
+            @foreach (var item in Model)
+            {
+                var title = item.TransactionType switch
+                {
+                    "Earn" => "Stamps Earned",
+                    "Redeem" => "Free Reward Redeemed",
+                    "Restore" => "Reward Restored",
+                    "Refund" => "Refund Adjustment",
+                    _ => "Stamp Adjustment"
+                };
+
+                var icon = item.TransactionType switch
+                {
+                    "Earn" => "fa-mug-hot",
+                    "Redeem" => "fa-gift",
+                    "Restore" => "fa-rotate-left",
+                    "Refund" => "fa-receipt",
+                    _ => "fa-star"
+                };
+
+                <div class="rh-row"
+                     data-type="@item.TransactionType">
+
+                    <div class="rh-icon @item.TransactionType">
+
+                        <i class="fa-solid @icon"></i>
+
+                    </div>
+
+                    <div class="rh-info">
+
+                        <h3>@title</h3>
+
+                        @if (item.OrderId != null)
+                        {
+                            <p>Order #@item.OrderId</p>
+                        }
+
+                        <small>
+                            @item.CreatedAt.ToString(
+                                "dd MMM yyyy · hh:mm tt")
+                        </small>
+
+                    </div>
+
+                    <div class="rh-amount">
+
+                        <div class="@(item.CupChange > 0
+                             ? "rh-positive"
+                             : "rh-negative")">
+
+                            @item.CupChange.ToString("+0;-0;0")
+
+                        </div>
+
+                        <small>Stamps</small>
+
+                    </div>
+
+                </div>
+            }
+
+            <div class="rh-empty"
+                 id="rewardEmpty"
+                 hidden="@(Model.Count > 0)">
+
+                <i class="fa-solid fa-mug-hot"></i>
+
+                <h3>No transactions found</h3>
+
+                <p>Your reward activity will appear here.</p>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+@section Scripts {
+
+    <script>
+
+        const rewardFilter =
+            document.getElementById("rewardFilter");
+
+        const rewardRows =
+            document.querySelectorAll(".rh-row");
+
+        const rewardEmpty =
+            document.getElementById("rewardEmpty");
+
+        rewardFilter.addEventListener("change", function () {
+
+            let visibleCount = 0;
+
+            rewardRows.forEach(row => {
+
+                const visible =
+                    this.value === "All" ||
+                    row.dataset.type === this.value;
+
+                row.hidden = !visible;
+
+                if (visible) {
+                    visibleCount++;
+                }
+            });
+
+            rewardEmpty.hidden = visibleCount > 0;
+        });
+
+    </script>
+}

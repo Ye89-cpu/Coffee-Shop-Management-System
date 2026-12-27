@@ -1,0 +1,1108 @@
+﻿/* =========================================
+   YNC CAFE PREMIUM WEBSITE
+========================================= */
+
+.yp {
+    --espresso: #302019;
+    --coffee: #754b34;
+    --caramel: #b98252;
+    --cream: #faf7f2;
+    --sand: #eee2d2;
+    --paper: #fffdfa;
+    --muted: #776b61;
+    --line: #e9dfd3;
+    background: var(--cream);
+    color: var(--espresso);
+    font-family: "DM Sans", "Segoe UI", sans-serif;
+    overflow: hidden;
+}
+
+    .yp *,
+    .yp *::before,
+    .yp *::after {
+        box-sizing: border-box;
+    }
+
+    .yp a {
+        text-decoration: none;
+    }
+
+    .yp img {
+        display: block;
+        max-width: 100%;
+    }
+
+    .yp h1,
+    .yp h2,
+    .yp h3 {
+        font-family: "Playfair Display", Georgia, serif;
+        color: var(--espresso);
+        line-height: 1.2;
+        margin: 0;
+    }
+
+    .yp p {
+        line-height: 1.85;
+        color: var(--muted);
+        margin: 0;
+    }
+
+.yp-container {
+    width: min(1180px, 90%);
+    margin: 0 auto;
+}
+
+.yp-section {
+    padding: 100px 0;
+}
+
+.yp-white {
+    background: var(--paper);
+}
+
+.yp-sand {
+    background: #f1e8dc;
+}
+
+.yp-label {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    color: #99643d;
+    letter-spacing: 3.5px;
+    text-transform: uppercase;
+    margin-bottom: 18px;
+}
+
+.yp-heading {
+    text-align: center;
+    max-width: 710px;
+    margin: 0 auto 48px;
+}
+
+    .yp-heading h2,
+    .yp-copy h2 {
+        font-size: clamp(34px, 4vw, 52px);
+        margin-bottom: 20px;
+    }
+
+    .yp-heading p {
+        font-size: 16px;
+    }
+
+.yp h1 em,
+.yp h2 em {
+    color: var(--caramel);
+    font-weight: 400;
+}
+
+/* =========================================
+   BUTTONS
+========================================= */
+
+.yp-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-top: 32px;
+}
+
+.yp-btn {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 28px;
+    min-height: 54px;
+    border-radius: 50px;
+    font-weight: 600;
+    font-size: 15px;
+    transition: .3s ease;
+    cursor: pointer;
+    border: 1px solid transparent;
+}
+
+.yp-btn-dark {
+    background: var(--espresso);
+    color: white;
+}
+
+    .yp-btn-dark:hover {
+        background: var(--coffee);
+        color: white;
+        transform: translateY(-3px);
+    }
+
+.yp-btn-outline {
+    background: transparent;
+    border-color: var(--coffee);
+    color: var(--coffee);
+}
+
+    .yp-btn-outline:hover {
+        background: var(--coffee);
+        color: white;
+    }
+
+.yp-btn-gold {
+    background: #edc58b;
+    color: #352116;
+}
+
+    .yp-btn-gold:hover {
+        background: white;
+        color: #352116;
+        transform: translateY(-3px);
+    }
+
+.yp-link {
+    color: var(--coffee);
+    font-size: 15px;
+    font-weight: 700;
+    display: inline-flex;
+    gap: 10px;
+    align-items: center;
+}
+
+    .yp-link:hover {
+        color: #a66b40;
+    }
+
+/* =========================================
+   HOMEPAGE HERO
+========================================= */
+
+.yp-hero {
+    position: relative;
+    min-height: 88vh;
+    display: flex;
+    align-items: center;
+    margin-top: 85px;
+    background-color: #f4e9da;
+    background-image: linear-gradient( 90deg, transparent 30%, rgba(249,241,231,.23) 50%, rgba(250,243,234,.95) 76% ), url("../YncCafe/Photo/hero.jpeg");
+    background-size: cover;
+    background-position: left center;
+    background-repeat: no-repeat;
+}
+
+.yp-hero-inner {
+    display: flex;
+    justify-content: flex-end;
+    width: min(1260px, 90%);
+    margin: auto;
+    padding: 75px 0;
+}
+
+.yp-hero-content {
+    width: 45%;
+    position: relative;
+    z-index: 2;
+}
+
+    .yp-hero-content h1 {
+        font-size: clamp(52px, 5.7vw, 92px);
+        line-height: 1.12;
+        letter-spacing: -2px;
+        margin: 14px 0 25px;
+    }
+
+    .yp-hero-content p {
+        font-size: 18px;
+        color: #614d40;
+        max-width: 470px;
+    }
+
+.yp-hero-signature {
+    margin-top: 45px;
+    color: #916544;
+    font-family: Georgia, serif;
+    font-style: italic;
+    font-size: 17px;
+}
+
+.yp-scroll {
+    position: absolute;
+    bottom: 25px;
+    left: 50%;
+    transform: translateX(-50%);
+    border: 1px solid #805338;
+    color: #805338;
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+}
+
+/* =========================================
+   FEATURE STRIP
+========================================= */
+
+.yp-benefits {
+    background: #342219;
+    padding: 28px 0;
+}
+
+.yp-benefits-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+}
+
+.yp-benefit {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    color: white;
+}
+
+    .yp-benefit i {
+        color: #e9be84;
+        font-size: 25px;
+    }
+
+    .yp-benefit strong {
+        display: block;
+        font-size: 15px;
+        font-weight: 600;
+    }
+
+    .yp-benefit small {
+        color: #dbc6b2;
+        font-size: 12px;
+    }
+
+/* =========================================
+   MENU CARDS
+========================================= */
+
+.yp-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 25px;
+}
+
+.yp-card {
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 25px;
+    overflow: hidden;
+    transition: .35s;
+    box-shadow: 0 8px 25px #41291b06;
+}
+
+    .yp-card:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 20px 45px #41291b16;
+    }
+
+.yp-card-photo {
+    position: relative;
+    width: 100%;
+    height: 265px;
+    background: #eaddce;
+    overflow: hidden;
+}
+
+    .yp-card-photo img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform .6s ease;
+    }
+
+.yp-card:hover .yp-card-photo img {
+    transform: scale(1.07);
+}
+
+.yp-card-tag {
+    position: absolute;
+    top: 18px;
+    left: 18px;
+    background: #fffdf5ed;
+    color: #74492f;
+    padding: 9px 15px;
+    border-radius: 30px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.yp-card-body {
+    padding: 26px;
+}
+
+    .yp-card-body h3 {
+        font-size: 25px;
+        margin-bottom: 12px;
+        overflow-wrap: anywhere;
+    }
+
+    .yp-card-body p {
+        font-size: 15px;
+        line-height: 1.75;
+        margin-bottom: 18px;
+        overflow-wrap: anywhere;
+    }
+
+.yp-price {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    border-top: 1px solid #efe5dc;
+    padding-top: 18px;
+    margin-top: 20px;
+}
+
+    .yp-price strong {
+        color: var(--coffee);
+        font-size: 19px;
+    }
+
+.yp-round-link {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    color: white;
+    background: var(--coffee);
+    display: grid;
+    place-items: center;
+}
+
+    .yp-round-link:hover {
+        background: var(--espresso);
+        color: white;
+    }
+
+.yp-center {
+    text-align: center;
+    margin-top: 40px;
+}
+
+/* =========================================
+   TWO-COLUMN STORY
+========================================= */
+
+.yp-split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 75px;
+    align-items: center;
+}
+
+.yp-story-photo {
+    position: relative;
+}
+
+    .yp-story-photo img {
+        width: 100%;
+        height: 520px;
+        object-fit: cover;
+        border-radius: 28px;
+    }
+
+.yp-copy p {
+    margin-bottom: 20px;
+    font-size: 16px;
+}
+
+.yp-small-note {
+    color: var(--coffee);
+    border-left: 3px solid var(--caramel);
+    padding-left: 20px;
+    margin-top: 28px;
+    font-family: Georgia, serif;
+    font-style: italic;
+    font-size: 22px;
+    line-height: 1.6;
+}
+
+/* =========================================
+   COFFEE CLUB
+========================================= */
+
+.yp-club {
+    background: radial-gradient( circle at top right, #986341, transparent 55% ), linear-gradient( 135deg, #43291c, #241611 );
+    border-radius: 32px;
+    padding: 65px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 55px;
+}
+
+    .yp-club h2 {
+        color: white;
+        font-size: clamp(32px, 4vw, 49px);
+        margin-bottom: 20px;
+    }
+
+    .yp-club p {
+        color: #ead6c3;
+    }
+
+    .yp-club .yp-label {
+        color: #efc98f;
+    }
+
+.yp-ticket {
+    padding: 30px;
+    background: #ffffff0f;
+    border: 1px solid #ffffff38;
+    border-radius: 23px;
+}
+
+.yp-ticket-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: white;
+    font-size: 22px;
+    font-weight: 600;
+}
+
+    .yp-ticket-head i {
+        color: #efc78e;
+    }
+
+.yp-ticket-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px;
+    margin: 25px 0;
+}
+
+    .yp-ticket-grid span {
+        aspect-ratio: 1;
+        border: 1px dashed #d9b58e;
+        color: #efc88e;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        font-weight: 600;
+        font-size: 14px;
+    }
+
+    .yp-ticket-grid .yp-earned {
+        color: #382218;
+        background: #efc78e;
+        border-color: #efc78e;
+    }
+
+.yp-ticket-bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: #f2d7b3;
+    font-size: 14px;
+}
+
+/* =========================================
+   BLOG
+========================================= */
+
+.yp-blog-meta {
+    font-size: 12px;
+    color: #9a7452;
+    margin-bottom: 15px;
+}
+
+.yp-summary {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.yp-fallback {
+    height: 100%;
+    display: grid;
+    place-items: center;
+    background: linear-gradient( 135deg, #bd8a5d, #4a2d1c );
+    color: #f5dbb7;
+    font-size: 56px;
+}
+
+/* =========================================
+   ABOUT HERO
+========================================= */
+
+.yp-about-hero {
+    margin-top: 85px;
+    min-height: 580px;
+    background: linear-gradient( 90deg, rgba(28,17,10,.82), rgba(28,17,10,.3) ), url("../YncCafe/Photo/enjoy-slide10.jpg");
+    background-size: cover;
+    background-position: center;
+    display: flex;
+    align-items: center;
+}
+
+    .yp-about-hero h1 {
+        color: white;
+        font-size: clamp(48px, 6vw, 85px);
+        max-width: 780px;
+        margin: 15px 0 25px;
+    }
+
+    .yp-about-hero p {
+        color: #f4e8dc;
+        max-width: 580px;
+        font-size: 19px;
+    }
+
+    .yp-about-hero .yp-label {
+        color: #eac18b;
+    }
+
+/* =========================================
+   HISTORY TIMELINE
+========================================= */
+
+.yp-timeline {
+    max-width: 850px;
+    margin: auto;
+    position: relative;
+}
+
+    .yp-timeline::before {
+        content: "";
+        position: absolute;
+        top: 10px;
+        bottom: 10px;
+        left: 100px;
+        width: 1px;
+        background: #d7b995;
+    }
+
+.yp-year {
+    display: grid;
+    grid-template-columns: 75px 1fr;
+    gap: 60px;
+    position: relative;
+    padding-bottom: 45px;
+}
+
+    .yp-year::before {
+        content: "";
+        position: absolute;
+        top: 9px;
+        left: 93px;
+        width: 15px;
+        height: 15px;
+        border-radius: 50%;
+        background: #a06c44;
+        border: 3px solid #f5e6d3;
+    }
+
+    .yp-year strong {
+        font-family: Georgia, serif;
+        font-size: 25px;
+        color: var(--coffee);
+    }
+
+    .yp-year h3 {
+        font-size: 24px;
+        margin-bottom: 10px;
+    }
+
+    .yp-year p {
+        font-size: 15px;
+    }
+
+/* =========================================
+   VALUES
+========================================= */
+
+.yp-value {
+    padding: 38px;
+    background: white;
+    border: 1px solid #e8ded2;
+    border-radius: 24px;
+    transition: .3s;
+}
+
+    .yp-value:hover {
+        transform: translateY(-5px);
+    }
+
+    .yp-value i {
+        font-size: 32px;
+        color: var(--caramel);
+        margin-bottom: 24px;
+    }
+
+    .yp-value h3 {
+        font-size: 24px;
+        margin-bottom: 15px;
+    }
+
+/* =========================================
+   GALLERY
+========================================= */
+
+.yp-gallery {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+}
+
+    .yp-gallery img {
+        width: 100%;
+        height: 290px;
+        border-radius: 20px;
+        object-fit: cover;
+        transition: .35s;
+    }
+
+        .yp-gallery img:hover {
+            transform: scale(1.025);
+        }
+
+/* =========================================
+   VISIT
+========================================= */
+
+.yp-visit {
+    background: linear-gradient( rgba(35,21,12,.68), rgba(35,21,12,.68) ), url("../YncCafe/Photo/coffee-event-2.jpg");
+    background-position: center;
+    background-size: cover;
+    text-align: center;
+    padding: 110px 25px;
+}
+
+    .yp-visit h2 {
+        color: white;
+        font-size: clamp(36px, 5vw, 58px);
+        margin-bottom: 20px;
+    }
+
+    .yp-visit p {
+        color: #f3e4d7;
+    }
+
+    .yp-visit .yp-actions {
+        justify-content: center;
+    }
+
+/* =========================================
+   SCROLL ANIMATION
+========================================= */
+
+.yp-motion .yp-reveal {
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity .7s ease, transform .7s ease;
+}
+
+    .yp-motion .yp-reveal.yp-visible {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+/* =========================================
+   TABLET
+========================================= */
+
+@media (max-width: 960px) {
+
+    .yp-section {
+        padding: 70px 0;
+    }
+
+    .yp-grid {
+        grid-template-columns: repeat(2, minmax(0,1fr));
+    }
+
+    .yp-benefits-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .yp-split {
+        gap: 35px;
+    }
+
+    .yp-story-photo img {
+        height: 430px;
+    }
+
+    .yp-club {
+        padding: 40px;
+        gap: 30px;
+    }
+
+    .yp-hero-content {
+        width: 50%;
+        background: #faf3e8e8;
+        border-radius: 26px;
+        padding: 30px;
+    }
+
+        .yp-hero-content h1 {
+            font-size: 52px;
+        }
+}
+
+/* =========================================
+   MOBILE
+========================================= */
+
+@media (max-width: 700px) {
+
+    .yp-hero {
+        display: block;
+        min-height: auto;
+        margin-top: 75px;
+        background: #f7eee3;
+    }
+
+        .yp-hero::before {
+            content: "";
+            display: block;
+            height: 330px;
+            background: url("../YncCafe/Photo/hero.jpeg") left center / cover no-repeat;
+        }
+
+    .yp-hero-inner {
+        padding: 35px 0 60px;
+        width: 90%;
+    }
+
+    .yp-hero-content {
+        width: 100%;
+        padding: 0;
+        background: transparent;
+        text-align: center;
+    }
+
+        .yp-hero-content h1 {
+            font-size: 48px;
+            letter-spacing: -1px;
+        }
+
+        .yp-hero-content p {
+            font-size: 16px;
+            margin: auto;
+        }
+
+    .yp-actions {
+        justify-content: center;
+    }
+
+    .yp-btn {
+        padding: 14px 22px;
+        font-size: 14px;
+    }
+
+    .yp-scroll {
+        display: none;
+    }
+
+    .yp-section {
+        padding: 60px 0;
+    }
+
+    .yp-grid,
+    .yp-split,
+    .yp-club {
+        grid-template-columns: 1fr;
+    }
+
+    .yp-benefit {
+        flex-direction: column;
+        text-align: center;
+        gap: 8px;
+    }
+
+        .yp-benefit strong {
+            font-size: 13px;
+        }
+
+        .yp-benefit small {
+            font-size: 11px;
+        }
+
+        .yp-benefit i {
+            font-size: 22px;
+        }
+
+    .yp-story-photo img {
+        height: 340px;
+    }
+
+    .yp-card-photo {
+        height: 250px;
+    }
+
+    .yp-club {
+        padding: 28px 22px;
+    }
+
+    .yp-ticket {
+        padding: 20px;
+    }
+
+    .yp-ticket-grid {
+        gap: 9px;
+    }
+
+    .yp-gallery {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+    }
+
+        .yp-gallery img {
+            height: 180px;
+        }
+
+    .yp-about-hero {
+        margin-top: 75px;
+        min-height: 480px;
+    }
+
+        .yp-about-hero h1 {
+            font-size: 45px;
+        }
+
+        .yp-about-hero p {
+            font-size: 16px;
+        }
+
+    .yp-year {
+        grid-template-columns: 55px 1fr;
+        gap: 35px;
+    }
+
+        .yp-year strong {
+            font-size: 19px;
+        }
+
+    .yp-timeline::before {
+        left: 65px;
+    }
+
+    .yp-year::before {
+        left: 58px;
+        top: 5px;
+    }
+
+    .yp-year h3 {
+        font-size: 21px;
+    }
+
+    .yp-value {
+        padding: 28px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .yp *,
+    .yp-motion .yp-reveal {
+        transition: none !important;
+        opacity: 1;
+        transform: none;
+    }
+}
+/* =========================================
+   CUSTOMER REVIEWS
+========================================= */
+
+.yhr-section {
+    background: #f4ede3;
+    padding: 95px 25px;
+}
+
+.yhr-container {
+    width: min(1180px, 100%);
+    margin: auto;
+}
+
+.yhr-heading {
+    text-align: center;
+    margin-bottom: 45px;
+}
+
+    .yhr-heading > small {
+        color: #a06c45;
+        letter-spacing: 4px;
+        font-weight: 700;
+        font-size: 11px;
+    }
+
+    .yhr-heading h2 {
+        font-family: Georgia, serif;
+        font-size: clamp(34px, 4vw, 52px);
+        margin: 18px 0;
+        color: #392319;
+    }
+
+        .yhr-heading h2 em {
+            color: #ad7749;
+        }
+
+.yhr-average {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+    .yhr-average strong {
+        font-size: 27px;
+        color: #805338;
+    }
+
+    .yhr-average span {
+        font-size: 25px;
+        color: #dfa235;
+    }
+
+    .yhr-average small {
+        color: #827467;
+        font-size: 14px;
+    }
+
+.yhr-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 25px;
+    align-items: start;
+}
+
+.yhr-card {
+    background: white;
+    border: 1px solid #e8ddd0;
+    border-radius: 25px;
+    padding: 30px;
+    transition: .3s;
+    box-shadow: 0 8px 22px #3c271805;
+}
+
+    .yhr-card:hover {
+        transform: translateY(-6px);
+        box-shadow: 0 18px 40px #40271a12;
+    }
+
+.yhr-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+    .yhr-card-top > i {
+        font-size: 35px;
+        color: #e6d3bc;
+    }
+
+.yhr-stars {
+    display: flex;
+    gap: 3px;
+    color: #e1d9ce;
+    font-size: 23px;
+}
+
+    .yhr-stars .active {
+        color: #dfa235;
+    }
+
+.yhr-card .yhr-text {
+    margin: 25px 0;
+    color: #5e4d40;
+    line-height: 1.9;
+    font-size: 16px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.yhr-customer {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding-top: 20px;
+    border-top: 1px solid #eee5db;
+}
+
+.yhr-avatar {
+    width: 55px;
+    height: 55px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    flex-shrink: 0;
+    background: linear-gradient( 135deg, #bb885e, #603b26 );
+    color: white;
+    font-size: 23px;
+    font-weight: 700;
+}
+
+    .yhr-avatar img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+.yhr-customer strong {
+    color: #43291b;
+    display: block;
+    overflow-wrap: anywhere;
+}
+
+.yhr-customer small {
+    display: block;
+    color: #347650;
+    margin-top: 5px;
+    font-size: 12px;
+}
+
+.yhr-reply {
+    margin-top: 18px;
+    background: #faf6f0;
+    padding: 15px;
+    border-radius: 15px;
+}
+
+    .yhr-reply summary {
+        cursor: pointer;
+        color: #805338;
+        font-weight: 600;
+        font-size: 13px;
+    }
+
+    .yhr-reply p {
+        font-size: 14px;
+        margin-top: 12px;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+.yhr-date {
+    font-size: 12px;
+    color: #998a7b;
+    margin-top: 18px;
+}
+
+@media (max-width: 900px) {
+
+    .yhr-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+
+    .yhr-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .yhr-section {
+        padding: 60px 18px;
+    }
+
+    .yhr-card {
+        padding: 24px;
+    }
+}

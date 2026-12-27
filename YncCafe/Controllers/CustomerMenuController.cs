@@ -1,13 +1,13 @@
-
 using CoffeeShopTestDb.Data.Business;
 using CoffeeShopTestDb.Models.Business;
 using CoffeeShopTestDb.Services.Business;
 using CoffeeShopTestDb.ViewModels.Business;
-
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Data.SqlClient;
+using System.Security.Claims;
 
 namespace CoffeeShopTestDb.Controllers
 {
@@ -73,7 +73,7 @@ namespace CoffeeShopTestDb.Controllers
         public async Task<IActionResult> Check(
             [FromForm] CustomerCartRequest request)
         {
-            if (!ModelState.IsValid || request.Lines == null || request.Lines.Any(l=>l == null || l.ExtraIds == null))
+            if (!ModelState.IsValid || request.Lines == null || request.Lines.Any(l => l == null || l.ExtraIds == null))
             {
                 _logger.LogWarning("QR stock check failed form validation. Invalid field count {Count}", ModelState.ErrorCount);
                 return BadRequest(new { code = "FORM" });
@@ -81,24 +81,24 @@ namespace CoffeeShopTestDb.Controllers
             if (request.RequestId == Guid.Empty || string.IsNullOrWhiteSpace(request.Token))
                 return BadRequest(new { code = "SESSION" });
 
-            if (!request.Lines.Any(l=>l.Quantity>0))
-                return Json(new { canOrder=false, hasSelection=false, message="Choose an item to check stock." });
+            if (!request.Lines.Any(l => l.Quantity > 0))
+                return Json(new { canOrder = false, hasSelection = false, message = "Choose an item to check stock." });
 
             try
             {
                 // Reuse the checkout planner for both ordinary and customized selections.
                 // Preview validates table, prices and batch availability without saving an order.
                 await _reservationService.CheckChoicesAsync(request);
-                return Json(new { canOrder=true, hasSelection=true, message="Stock checked for this selection." });
+                return Json(new { canOrder = true, hasSelection = true, message = "Stock checked for this selection." });
             }
             catch (OrderReservationException ex)
             {
-                return Json(new { canOrder=false, hasSelection=true, message=ex.Message });
+                return Json(new { canOrder = false, hasSelection = true, message = ex.Message });
             }
             catch (Exception ex) when (ex is SqlException or InvalidOperationException or OverflowException)
             {
                 _logger.LogError(ex, "QR stock check failed. Reference {Reference}", HttpContext.TraceIdentifier);
-                return StatusCode(503,new { code="STOCK", reference=HttpContext.TraceIdentifier });
+                return StatusCode(503, new { code = "STOCK", reference = HttpContext.TraceIdentifier });
             }
         }
 
@@ -109,16 +109,50 @@ namespace CoffeeShopTestDb.Controllers
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> PlaceOrder(
-            [FromForm] CustomerCartRequest request)
+            CustomerCartRequest request,
+            [FromForm] bool redeem = false)
         {
             if (!ModelState.IsValid)
                 return BadRequest("Invalid cart.");
 
             try
             {
-                var receipt =
-                    await _reservationService
-                        .PlaceOrderAsync(request);
+                // Read authenticated customer account
+
+                int? customerUserId = null;
+
+                var customerAuth =
+                    await HttpContext.AuthenticateAsync(
+                        "CustomerScheme");
+
+                if (customerAuth.Succeeded &&
+                    customerAuth.Principal != null &&
+                    customerAuth.Principal.IsInRole("Customer"))
+                {
+                    var customerIdValue =
+                        customerAuth.Principal.FindFirstValue(
+                            ClaimTypes.NameIdentifier);
+
+                    if (int.TryParse(
+                        customerIdValue,
+                        out int customerId))
+                    {
+                        customerUserId = customerId;
+                    }
+                }
+
+                // Place QR order
+
+                _logger.LogInformation(
+                    "Reward order check: Redeem={Redeem}, CustomerId={CustomerId}",
+                    redeem,
+                    customerUserId);
+
+                var receipt = await _reservationService
+                    .PlaceOrderAsync(
+                        request,
+                        customerUserId,
+                        redeem);
 
                 return RedirectToAction(
                     nameof(Track),
@@ -142,11 +176,11 @@ namespace CoffeeShopTestDb.Controllers
                         ? Guid.NewGuid()
                         : request.RequestId);
 
-                if (request.Lines.Any(l=>l.Quantity>0 && (l.SizeId!=0 || l.ExtraIds.Count>0)) ||
-                request.Lines.Where(l=>l.Quantity>0).GroupBy(l=>l.MenuId).Any(g=>g.Count()>1))
+                if (request.Lines.Any(l => l.Quantity > 0 && (l.SizeId != 0 || l.ExtraIds.Count > 0)) ||
+                request.Lines.Where(l => l.Quantity > 0).GroupBy(l => l.MenuId).Any(g => g.Count() > 1))
                 {
                     ViewData["OrderError"] = ex.Message + " Cart reset. Please reselect your options.";
-                    return View("Index",model);
+                    return View("Index", model);
                 }
 
                 foreach (var line in request.Lines)

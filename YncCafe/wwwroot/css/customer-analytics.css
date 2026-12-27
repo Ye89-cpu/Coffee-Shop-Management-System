@@ -1,0 +1,487 @@
+﻿.ya-page {
+    --brown: #583727;
+    --gold: #bf895b;
+    --muted: #85776b;
+    --border: #ebe4dc;
+    --ink: #32251e;
+    max-width: 1600px;
+    margin: auto;
+    padding: 26px;
+    color: var(--ink);
+    font-family: "Segoe UI", sans-serif;
+}
+
+    .ya-page * {
+        box-sizing: border-box;
+    }
+
+.ya-heading,
+.ya-row,
+.ya-review-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.ya-heading {
+    margin-bottom: 20px;
+}
+
+    .ya-heading h1 {
+        font-size: clamp(28px, 3vw, 38px);
+        font-weight: 700;
+        letter-spacing: -1px;
+        margin: 10px 0;
+        color: var(--ink);
+    }
+
+.ya-eyebrow {
+    color: var(--gold);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2.5px;
+}
+
+.ya-heading p,
+.ya-panel > p {
+    color: var(--muted);
+    font-size: 14px;
+    margin: 6px 0 22px;
+    line-height: 1.7;
+}
+
+.ya-updated {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 24px;
+}
+
+.ya-button {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    padding: 13px 22px;
+    border-radius: 12px;
+    background: var(--brown);
+    color: white;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 600;
+    transition: .2s ease;
+}
+
+    .ya-button:hover {
+        background: #352116;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+.ya-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+    margin-bottom: 22px;
+}
+
+.ya-stat,
+.ya-panel {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    box-shadow: 0 5px 24px rgba(61, 39, 25, .045);
+    min-width: 0;
+}
+
+.ya-stat {
+    padding: 25px;
+    transition: .25s ease;
+}
+
+    .ya-stat:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 12px 30px rgba(61, 39, 25, .09);
+    }
+
+    .ya-stat span {
+        display: block;
+        color: var(--muted);
+        font-size: 14px;
+    }
+
+    .ya-stat strong {
+        display: block;
+        color: var(--ink);
+        font-size: clamp(24px, 2.2vw, 36px);
+        margin: 12px 0;
+        letter-spacing: -.7px;
+        overflow-wrap: anywhere;
+    }
+
+    .ya-stat small {
+        font-size: 12px;
+        color: var(--muted);
+    }
+
+.ya-green {
+    color: #25845b !important;
+}
+
+.ya-pink {
+    color: #c25066 !important;
+}
+
+.ya-dark {
+    background: linear-gradient( 135deg, #302017, #88593b );
+    border: none;
+}
+
+    .ya-dark strong {
+        color: white;
+    }
+
+    .ya-dark span,
+    .ya-dark small {
+        color: #f2d7b6;
+    }
+
+.ya-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px;
+    margin-bottom: 22px;
+}
+
+.ya-panel {
+    padding: 28px;
+}
+
+    .ya-panel h2 {
+        font-size: 21px;
+        font-weight: 650;
+        color: var(--ink);
+        margin: 0 0 8px;
+    }
+
+/* MONTHLY BAR CHART */
+
+.ya-chart {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 12px;
+    height: 290px;
+    padding: 22px 0 5px;
+    overflow-x: auto;
+    background: repeating-linear-gradient( to top, transparent, transparent 49px, #eee9e4 50px );
+}
+
+.ya-column {
+    flex: 1;
+    min-width: 65px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+    .ya-column strong {
+        font-size: 12px;
+        color: var(--brown);
+        font-weight: 650;
+        white-space: nowrap;
+    }
+
+    .ya-column small {
+        font-size: 11px;
+        color: var(--muted);
+        white-space: nowrap;
+    }
+
+.ya-bar-track {
+    position: relative;
+    flex: 1;
+    width: 65%;
+    max-width: 54px;
+    min-height: 0;
+    display: flex;
+    align-items: flex-end;
+    background: #f6f1eb;
+    border-radius: 10px 10px 0 0;
+}
+
+.ya-bar {
+    width: 100%;
+    background: linear-gradient( to top, #593726, #a77450 );
+    border-radius: 10px 10px 0 0;
+    transform-origin: bottom;
+    animation: yaGrow .75s ease;
+}
+
+@keyframes yaGrow {
+    from {
+        transform: scaleY(0);
+    }
+
+    to {
+        transform: scaleY(1);
+    }
+}
+
+/* HORIZONTAL CHARTS */
+
+.ya-horizontal {
+    margin-bottom: 20px;
+}
+
+.ya-row {
+    margin-bottom: 9px;
+    font-size: 14px;
+}
+
+    .ya-row span {
+        color: #67564a;
+    }
+
+.ya-track {
+    width: 100%;
+    height: 12px;
+    background: #f3eee8;
+    border-radius: 40px;
+    overflow: hidden;
+}
+
+.ya-fill {
+    height: 100%;
+    border-radius: 40px;
+    background: #865b3e;
+    transform-origin: left;
+    animation: yaFill .75s ease;
+}
+
+@keyframes yaFill {
+    from {
+        transform: scaleX(0);
+    }
+
+    to {
+        transform: scaleX(1);
+    }
+}
+
+.ya-gold-bar {
+    background: linear-gradient( 135deg, #bf884d, #edc68e );
+}
+
+.ya-green-bar {
+    background: linear-gradient( 135deg, #357a5a, #7abd98 );
+}
+
+.ya-pink-bar {
+    background: linear-gradient( 135deg, #bd536e, #e99aa9 );
+}
+
+/* CUSTOMER RATING */
+
+.ya-rating {
+    margin-bottom: 24px;
+}
+
+    .ya-rating strong {
+        font-size: 48px;
+        font-weight: 700;
+        color: #ae7638;
+    }
+
+    .ya-rating span {
+        color: var(--muted);
+    }
+
+.ya-review-summary {
+    padding: 18px 0;
+    margin: 20px 0;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+    color: var(--muted);
+}
+
+    .ya-review-summary b {
+        color: var(--brown);
+        margin-left: 4px;
+    }
+
+.ya-link {
+    color: var(--brown);
+    font-weight: 650;
+    text-decoration: none;
+    font-size: 14px;
+}
+
+    .ya-link:hover {
+        color: var(--gold);
+    }
+
+/* COFFEE CLUB */
+
+.ya-club {
+    background: radial-gradient( circle at 95% 10%, #a56b45, transparent 55% ), linear-gradient( 130deg, #41281b, #21140f );
+    color: white;
+    border: none;
+}
+
+    .ya-club .ya-eyebrow {
+        color: #edc489;
+    }
+
+    .ya-club h2 {
+        color: white;
+        font-family: Georgia, serif;
+        font-weight: 400;
+        font-size: 33px;
+        margin-top: 18px;
+    }
+
+    .ya-club > p {
+        color: #ead6c3;
+    }
+
+.ya-club-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: 30px;
+}
+
+    .ya-club-stats > div {
+        padding: 22px;
+        background: rgba(255,255,255,.08);
+        border: 1px solid rgba(255,255,255,.15);
+        border-radius: 17px;
+    }
+
+    .ya-club-stats span {
+        color: #f0d6b7;
+        font-size: 13px;
+    }
+
+    .ya-club-stats strong {
+        display: block;
+        font-size: 38px;
+        margin-top: 12px;
+        color: white;
+    }
+
+.ya-club-note {
+    border-top: 1px solid rgba(255,255,255,.2);
+    margin-top: 25px;
+    padding-top: 20px;
+    color: #f0cb99;
+    font-size: 14px;
+}
+
+/* TABLE */
+
+.ya-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.ya-table {
+    width: 100%;
+    border-collapse: collapse;
+    white-space: nowrap;
+    font-size: 14px;
+}
+
+    .ya-table th {
+        background: #f8f5f0;
+        padding: 16px;
+        text-align: left;
+        font-size: 12px;
+        color: #786557;
+    }
+
+    .ya-table td {
+        padding: 18px 16px;
+        border-bottom: 1px solid #eee8e2;
+    }
+
+    .ya-table tbody tr:hover {
+        background: #fcfaf7;
+    }
+
+.ya-rank {
+    background: #f5e6d1;
+    color: #835329;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-weight: 700;
+}
+
+.ya-empty {
+    padding: 50px 15px;
+    text-align: center;
+    color: var(--muted);
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 1100px) {
+    .ya-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .ya-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 600px) {
+    .ya-page {
+        padding: 12px;
+    }
+
+    .ya-stat,
+    .ya-panel {
+        padding: 18px;
+    }
+
+    .ya-stats {
+        gap: 12px;
+    }
+
+    .ya-stat strong {
+        font-size: 23px;
+    }
+
+    .ya-chart {
+        height: 240px;
+    }
+
+    .ya-club-stats {
+        grid-template-columns: 1fr;
+    }
+
+    .ya-heading h1 {
+        font-size: 27px;
+    }
+}
+
+@media (max-width: 400px) {
+    .ya-stats {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ya-bar,
+    .ya-fill {
+        animation: none;
+    }
+}

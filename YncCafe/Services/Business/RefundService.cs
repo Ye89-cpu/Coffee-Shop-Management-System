@@ -98,7 +98,19 @@ public class RefundService(CoffeeShopBusinessDbContext db)
         r.Status = "Completed"; r.RefundedAt = DateTime.Now; r.ProcessedByUserId = staffId; r.PayoutReference = reference;
         p.Status = completed + r.Amount == p.Amount ? "Refunded" : "PartiallyRefunded";
         // Keep Orders.Status = Completed; never undo preparation/consumption automatically.
-        await db.SaveChangesAsync(); await tx.CommitAsync();
+        await db.SaveChangesAsync();
+
+        // Reverse stamps when payment is fully refunded
+
+        if (p.Status == "Refunded")
+        {
+            await LoyaltyService.ReverseFullRefundAsync(
+                db,
+                p.PaymentId,
+                r.RefundId);
+        }
+
+        await tx.CommitAsync();
     }
 
     // Admin-only via controller. One return per refund/source; never return prepared drinks.
