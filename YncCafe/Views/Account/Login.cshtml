@@ -36,6 +36,15 @@
             box-shadow: 0 8px 30px rgba(0,0,0,.08);
         }
 
+        body { padding: 16px; }
+        .login-card { padding: 22px clamp(18px,5vw,40px) 36px; }
+        .yc-home {
+            display:inline-flex; gap:8px; align-items:center;
+            padding:9px 13px; margin:0 0 14px; border-radius:11px;
+            border:1px solid #eadfd5; color:#694737; font-size:14px;
+            font-weight:600; text-decoration:none; background:#fdfaf6;
+        }
+        .yc-home:hover,.yc-home:focus-visible { background:#f4ebe2; color:#472e21; }
         .brand {
             color: #795548;
             font-size: 28px;
@@ -58,6 +67,12 @@
 
     <div class="login-card">
 
+        <a class="yc-home" asp-area="" asp-controller="Home" asp-action="Index">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20 12H4m7-7-7 7 7 7"/>
+            </svg>
+            Back to Home
+        </a>
         <div class="text-center mb-4">
             <div class="brand">☕ Coffee Shop</div>
             <p class="text-muted">Management System</p>

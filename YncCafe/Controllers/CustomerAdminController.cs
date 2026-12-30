@@ -1,4 +1,6 @@
-﻿using CoffeeShopTestDb.Data;
+﻿using CoffeeShopTestDb.Services;
+using Microsoft.AspNetCore.DataProtection;
+using CoffeeShopTestDb.Data;
 using CoffeeShopTestDb.Data.Business;
 using CoffeeShopTestDb.ViewModels.Customer;
 using Microsoft.AspNetCore.Authorization;
@@ -20,10 +22,14 @@ namespace CoffeeShopTestDb.Controllers
 
         private const int PageSize = 10;
 
+        private readonly IDataProtectionProvider _links;
+
         public CustomerAdminController(
+            IDataProtectionProvider links,
             CoffeeShopDbContext auth,
             CoffeeShopBusinessDbContext db)
         {
+            _links = links;
             _auth = auth;
             _db = db;
         }
@@ -289,10 +295,13 @@ namespace CoffeeShopTestDb.Controllers
 
         [HttpGet]
         public async Task<IActionResult> Details(
-            int id,
+            string? key,
             string tab = "orders",
             int page = 1)
         {
+            if (!CustomerLink.TryRead(_links, key, out var id))
+                return NotFound();
+
             if (!await IsActiveAdminAsync())
             {
                 return Forbid();
@@ -420,8 +429,11 @@ namespace CoffeeShopTestDb.Controllers
         // ======================================
 
         [HttpGet]
-        public async Task<IActionResult> Photo(int id)
+        public async Task<IActionResult> Photo(string? key)
         {
+            if (!CustomerLink.TryRead(_links, key, out var id))
+                return NotFound();
+
             if (!await IsActiveAdminAsync())
             {
                 return Forbid();
@@ -483,10 +495,13 @@ namespace CoffeeShopTestDb.Controllers
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> SetStatus(
-            int id,
+            string? key,
             bool? active,
             int? version)
         {
+            if (!CustomerLink.TryRead(_links, key, out var id))
+                return NotFound();
+
             if (!await IsActiveAdminAsync())
             {
                 return Forbid();
@@ -532,7 +547,7 @@ namespace CoffeeShopTestDb.Controllers
 
             return RedirectToAction(
                 nameof(Details),
-                new { id });
+                new { key = CustomerLink.Encode(_links, id) });
         }
     }
 }

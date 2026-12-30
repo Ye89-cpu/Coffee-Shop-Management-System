@@ -1,4 +1,4 @@
-﻿document.addEventListener("DOMContentLoaded", function () {
+document.addEventListener("DOMContentLoaded", function () {
 
     const get = id => document.getElementById(id);
 
@@ -449,6 +449,9 @@
                     result.message,
                     "success"
                 );
+
+                // A table menu refreshes only the account panel so the cart stays intact.
+                if (!document.dispatchEvent(new Event("ync:customer-signed-in", { cancelable: true }))) return;
 
                 setTimeout(function () {
 

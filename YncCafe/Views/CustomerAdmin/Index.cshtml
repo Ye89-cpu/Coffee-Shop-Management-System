@@ -1,4 +1,6 @@
-﻿@model CoffeeShopTestDb.ViewModels.Customer.CustomerAdminIndexVM
+﻿@using CoffeeShopTestDb.Services
+@inject Microsoft.AspNetCore.DataProtection.IDataProtectionProvider YncLinks
+@model CoffeeShopTestDb.ViewModels.Customer.CustomerAdminIndexVM
 
 @{
     ViewData["Title"] = "Customer Management";
@@ -91,7 +93,7 @@
 
                     <a class="cm-leader"
                        asp-action="Details"
-                       asp-route-id="@customer.UserId">
+                       asp-route-key="@CustomerLink.Encode(YncLinks, customer.UserId)">
 
                         <span class="cm-rank">
                             #@(i + 1)
@@ -234,7 +236,7 @@
                                             <img src="@Url.Action(
                                                  "Photo",
                                                  "CustomerAdmin",
-                                                 new { id = item.UserId })"
+                                                 new { key = CustomerLink.Encode(YncLinks, item.UserId) })"
                                                  alt=""
                                                  loading="lazy" />
                                         }
@@ -286,7 +288,7 @@
 
                             <td>
                                 <a asp-action="Details"
-                                   asp-route-id="@item.UserId"
+                                   asp-route-key="@CustomerLink.Encode(YncLinks, item.UserId)"
                                    class="cm-view">
                                     View Details →
                                 </a>

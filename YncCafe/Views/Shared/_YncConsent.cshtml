@@ -1,0 +1,12 @@
+<section id="ycConsent" class="yc-consent" hidden aria-labelledby="ycConsentTitle">
+    <div><strong id="ycConsentTitle">Your cookie choices</strong>
+        <p>We use essential cookies for sign-in and security. With your permission, we’ll also remember how you sort the menu. <a href="@Url.Content("~/Help/cookies")">Cookie policy</a></p>
+        <small data-choice-message></small>
+    </div>
+    <div class="yc-actions">
+        <button type="button" data-consent="essential">Essential only</button>
+        <button type="button" data-consent="all">Accept all</button>
+    </div>
+</section>
+<div id="ycConsentNotice" role="status" hidden></div>
+<script src="~/js/ync-consent.js" asp-append-version="true" defer></script>

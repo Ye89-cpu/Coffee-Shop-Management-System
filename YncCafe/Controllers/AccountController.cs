@@ -51,6 +51,7 @@ namespace CoffeeShopTestDb.Controllers
         [HttpPost]
         [AllowAnonymous]
         [ValidateAntiForgeryToken]
+        [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("CustomerAuthLimit")]
         public async Task<IActionResult> Login(
             LoginViewModel model)
         {
@@ -69,7 +70,7 @@ namespace CoffeeShopTestDb.Controllers
             {
                 ModelState.AddModelError(
                     string.Empty,
-                    "Invalid email or password."
+                    LoginGuard.Message
                 );
 
                 return View(model);

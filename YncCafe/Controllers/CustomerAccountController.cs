@@ -1,4 +1,5 @@
-﻿using CoffeeShopTestDb.Data;
+﻿using CoffeeShopTestDb.Services;
+using CoffeeShopTestDb.Data;
 using CoffeeShopTestDb.Data.Business;
 using CoffeeShopTestDb.Models;
 using CoffeeShopTestDb.Models.Customer;
@@ -281,11 +282,7 @@ namespace CoffeeShopTestDb.Controllers
             }
 
             var result =
-                _passwordHasher.VerifyHashedPassword(
-                    user,
-                    user.PasswordHash,
-                    model.Password
-                );
+                LoginGuard.Verify(_passwordHasher, user, model.Password);
 
             if (result ==
                 PasswordVerificationResult.Failed)
@@ -557,7 +554,7 @@ namespace CoffeeShopTestDb.Controllers
                 success = false,
 
                 message =
-                    "Incorrect Gmail or password."
+                    LoginGuard.Message
             });
         }
 

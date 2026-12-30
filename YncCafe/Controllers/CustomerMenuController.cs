@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.DataProtection;
+using System.Security.Cryptography;
 using CoffeeShopTestDb.Data.Business;
 using CoffeeShopTestDb.Models.Business;
 using CoffeeShopTestDb.Services.Business;
@@ -28,12 +30,48 @@ namespace CoffeeShopTestDb.Controllers
         private readonly ILogger<CustomerMenuController>
             _logger;
 
+        private readonly ITimeLimitedDataProtector _tracking;
+        private readonly IDataProtector _checkout;
+
+        private string IssueTicket(int id, Guid requestId)
+            => _tracking.Protect($"{id}:{requestId:N}", TimeSpan.FromHours(24));
+
+        private bool TryTicket(string? ticket, out int id, out Guid requestId)
+        {
+            id = 0;
+            requestId = default;
+            Response.Headers["Referrer-Policy"] = "no-referrer";
+            if (string.IsNullOrWhiteSpace(ticket) || ticket.Length > 1024) return false;
+            try
+            {
+                var parts = _tracking.Unprotect(ticket).Split(':');
+                return parts.Length == 2 && int.TryParse(parts[0], out id) && id > 0
+                    && Guid.TryParseExact(parts[1], "N", out requestId) && requestId != Guid.Empty;
+            }
+            catch (Exception e) when (e is CryptographicException or FormatException)
+            {
+                return false;
+            }
+        }
+
+        private async Task<int?> TrackingCustomerAsync()
+        {
+            var auth = await HttpContext.AuthenticateAsync("CustomerScheme");
+            if (auth.Succeeded && auth.Principal?.IsInRole("Customer") == true &&
+                int.TryParse(auth.Principal.FindFirstValue(ClaimTypes.NameIdentifier), out var id))
+                return id;
+            return null;
+        }
+
         public CustomerMenuController(
+            IDataProtectionProvider protection,
             CoffeeShopBusinessDbContext context,
             MenuAvailabilityService availabilityService,
             OrderReservationService reservationService,
             ILogger<CustomerMenuController> logger)
         {
+            _checkout = protection.CreateProtector("YncCafe.QrCheckout.v1");
+            _tracking = protection.CreateProtector("YncCafe.OrderTracking.v1").ToTimeLimitedDataProtector();
             _context = context;
             _availabilityService = availabilityService;
             _reservationService = reservationService;
@@ -110,6 +148,7 @@ namespace CoffeeShopTestDb.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> PlaceOrder(
             CustomerCartRequest request,
+            [FromForm] string? checkoutProof,
             [FromForm] bool redeem = false)
         {
             if (!ModelState.IsValid)
@@ -117,28 +156,28 @@ namespace CoffeeShopTestDb.Controllers
 
             try
             {
-                // Read authenticated customer account
-
-                int? customerUserId = null;
-
-                var customerAuth =
-                    await HttpContext.AuthenticateAsync(
-                        "CustomerScheme");
-
-                if (customerAuth.Succeeded &&
-                    customerAuth.Principal != null &&
-                    customerAuth.Principal.IsInRole("Customer"))
+                // Only the authenticated customer cookie determines order ownership.
+                var customerUserId = await TrackingCustomerAsync();
+                var owner = customerUserId?.ToString() ?? "guest";
+                bool matches = false;
+                if (!string.IsNullOrWhiteSpace(checkoutProof) && checkoutProof.Length <= 2048)
                 {
-                    var customerIdValue =
-                        customerAuth.Principal.FindFirstValue(
-                            ClaimTypes.NameIdentifier);
-
-                    if (int.TryParse(
-                        customerIdValue,
-                        out int customerId))
+                    try
                     {
-                        customerUserId = customerId;
+                        matches = _checkout.Unprotect(checkoutProof) ==
+                            $"{request.RequestId:N}|{owner}|{request.Token}";
                     }
+                    catch (Exception e) when (e is CryptographicException or FormatException)
+                    {
+                        matches = false;
+                    }
+                }
+                if (!matches || (redeem && customerUserId == null))
+                {
+                    var table = await FindTableAsync(request.Token);
+                    if (table == null) return NotFound();
+                    ViewData["OrderError"] = "Your sign-in changed. No order was sent. Check your account and select your items again.";
+                    return View("Index", await BuildMenuAsync(table, Guid.NewGuid()));
                 }
 
                 // Place QR order
@@ -154,13 +193,8 @@ namespace CoffeeShopTestDb.Controllers
                         customerUserId,
                         redeem);
 
-                return RedirectToAction(
-                    nameof(Track),
-                    new
-                    {
-                        id = receipt.OrderId,
-                        requestId = receipt.RequestId
-                    });
+                return RedirectToAction(nameof(Track),
+                    new { ticket = IssueTicket(receipt.OrderId, receipt.RequestId) });
             }
             catch (OrderReservationException ex)
             {
@@ -227,11 +261,12 @@ namespace CoffeeShopTestDb.Controllers
 
         [HttpGet]
         public async Task<IActionResult> Track(
-            int id,
-            Guid requestId)
+            string? ticket)
         {
-            if (id <= 0 || requestId == Guid.Empty)
+            if (!TryTicket(ticket, out var id, out var requestId))
                 return NotFound();
+
+            var viewer = await TrackingCustomerAsync();
 
             var order = await _context.Orders
                 .AsNoTracking()
@@ -243,7 +278,8 @@ namespace CoffeeShopTestDb.Controllers
                 .AsSplitQuery()
                 .FirstOrDefaultAsync(o =>
                     o.OrderId == id &&
-                    o.ClientRequestId == requestId);
+                    o.ClientRequestId == requestId &&
+                    (o.CustomerUserId == null || o.CustomerUserId == viewer));
 
             if (order == null || order.CafeTable == null)
                 return NotFound();
@@ -274,6 +310,8 @@ namespace CoffeeShopTestDb.Controllers
                     .ToList()
             };
 
+            ViewData["MemberOrder"] = order.CustomerUserId.HasValue;
+            ViewData["TrackingTicket"] = ticket;
             return View("Track", model);
         }
 
@@ -283,17 +321,19 @@ namespace CoffeeShopTestDb.Controllers
 
         [HttpGet]
         public async Task<IActionResult> TrackStatus(
-            int id,
-            Guid requestId)
+            string? ticket)
         {
-            if (id <= 0 || requestId == Guid.Empty)
+            if (!TryTicket(ticket, out var id, out var requestId))
                 return NotFound();
+
+            var viewer = await TrackingCustomerAsync();
 
             var order = await _context.Orders
                 .AsNoTracking()
                 .Where(o =>
                     o.OrderId == id &&
-                    o.ClientRequestId == requestId)
+                    o.ClientRequestId == requestId &&
+                    (o.CustomerUserId == null || o.CustomerUserId == viewer))
                 .Select(o => new
                 {
                     o.Status,

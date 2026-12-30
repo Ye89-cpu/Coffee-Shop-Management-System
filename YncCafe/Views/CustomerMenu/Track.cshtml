@@ -24,7 +24,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="referrer" content="no-referrer" />
     <meta name="theme-color" content="#2b1d18" />
-    <title>Track Order #@Model.OrderId | Coffee House</title>
+    <title>Track Order #@Model.OrderId | Y’NC Cafe</title>
     <link rel="stylesheet" href="~/css/customer-order.css" asp-append-version="true" />
     <style>
         .reward-success-banner {
@@ -87,10 +87,10 @@
 <body class="customer-page tracking-page">
     <header class="customer-header">
         <div class="header-inner">
-            <a class="brand" href="#" aria-label="Coffee House">
+            <a class="brand" href="#" aria-label="Y’NC Cafe">
                 <span class="brand-mark" aria-hidden="true">☕</span>
                 <span>
-                    <strong>Coffee House</strong>
+                    <strong>Y’NC Cafe</strong>
                     <small>Freshly made for you</small>
                 </span>
             </a>
@@ -103,7 +103,7 @@
 
     <main class="customer-container tracking-container"
           id="orderTracker"
-          data-status-url="@Url.Action("TrackStatus", "CustomerMenu", new { id = Model.OrderId, requestId = Model.RequestId })"
+          data-status-url="@Url.Action("TrackStatus", "CustomerMenu", new { ticket = ViewData["TrackingTicket"] })"
           data-current-status="@Model.Status"
           data-is-reward="@(isReward ? "true" : "false")">
 
@@ -273,13 +273,18 @@
             </div>
         </section>
 
+        @if (ViewData["MemberOrder"] is true)
+        {
+            <p class="tracking-help">Saved to your account</p>
+            <a class="primary-button" style="text-decoration:none" asp-controller="CustomerAccount" asp-action="OrderHistory">View my orders →</a>
+        }
         <p class="tracking-help">
             Need help? Show order <strong>#@Model.OrderId</strong> to a staff member.
         </p>
     </main>
 
     <footer class="customer-footer">
-        <strong>Coffee House</strong>
+        <strong>Y’NC Cafe</strong>
         <span>Thank you for choosing us. Enjoy every sip.</span>
     </footer>
 

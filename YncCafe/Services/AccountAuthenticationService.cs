@@ -48,17 +48,14 @@ namespace CoffeeShopTestDb.Services
             }
 
             // Check role status
-            if (user.Role == null || !user.Role.IsActive)
+            if (user.Role == null || !user.Role.IsActive ||
+                user.Role.RoleName is not ("Admin" or "Cashier"))
             {
                 return null;
             }
 
             // Verify password hash
-            var result = _passwordHasher.VerifyHashedPassword(
-                user,
-                user.PasswordHash,
-                password
-            );
+            var result = LoginGuard.Verify(_passwordHasher, user, password);
 
             if (result == PasswordVerificationResult.Failed)
             {

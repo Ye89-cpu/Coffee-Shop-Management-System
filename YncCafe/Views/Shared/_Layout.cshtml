@@ -1,4 +1,4 @@
-﻿@{
+@{
     var isAdmin = User.IsInRole("Admin");
     var isCashier = User.IsInRole("Cashier");
 
@@ -19,49 +19,83 @@
     var roleName =
         isAdmin ? "Administrator" : "Cashier";
 
+    var menuIcons = new System.Collections.Generic.Dictionary<string,string>
+    {
+        ["Sales"] = "fa-solid fa-cash-register",
+        ["Menu & tables"] = "fa-solid fa-mug-saucer",
+        ["Inventory"] = "fa-solid fa-warehouse",
+        ["Purchases"] = "fa-solid fa-cart-shopping",
+        ["Customers"] = "fa-solid fa-users",
+        ["Reports"] = "fa-solid fa-chart-line",
+        ["Administration"] = "fa-solid fa-gears",
+        ["Orders"] = "fa-solid fa-receipt",
+        ["Collect payment"] = "fa-solid fa-money-bill-wave",
+        ["Payment history"] = "fa-solid fa-clock-rotate-left",
+        ["Refunds"] = "fa-solid fa-rotate-left",
+        ["Menu items"] = "fa-solid fa-mug-hot",
+        ["Availability"] = "fa-solid fa-clipboard-check",
+        ["Tables & QR"] = "fa-solid fa-qrcode",
+        ["Categories"] = "fa-solid fa-tags",
+        ["Stock overview"] = "fa-solid fa-boxes-stacked",
+        ["Stock movements"] = "fa-solid fa-right-left",
+        ["Expiry dates"] = "fa-solid fa-calendar-days",
+        ["Ingredients"] = "fa-solid fa-leaf",
+        ["Ingredient types"] = "fa-solid fa-layer-group",
+        ["Unit conversion"] = "fa-solid fa-scale-balanced",
+        ["Production"] = "fa-solid fa-industry",
+        ["Production recipes"] = "fa-solid fa-book-open",
+        ["Receive delivery"] = "fa-solid fa-truck-ramp-box",
+        ["Delivery history"] = "fa-solid fa-clock",
+        ["Suppliers"] = "fa-solid fa-truck",
+        ["Price approvals"] = "fa-solid fa-circle-check",
+        ["Customer accounts"] = "fa-solid fa-user-group",
+        ["Customer analytics"] = "fa-solid fa-chart-pie",
+        ["Messages"] = "fa-solid fa-envelope",
+        ["Reviews"] = "fa-solid fa-star",
+        ["Business analytics"] = "fa-solid fa-chart-column",
+        ["Order audit"] = "fa-solid fa-clipboard-list",
+        ["Cost check"] = "fa-solid fa-calculator",
+        ["User accounts"] = "fa-solid fa-user-gear",
+        ["Blog posts"] = "fa-solid fa-pen-to-square",
+    };
+
     var navigation = new (
         string Title,
         string Controller,
         string Action,
-        string Icon,
         string Group,
         bool AdminOnly
     )[]
     {
-        ("Dashboard", dashboardController, "Index", "⌂", "Overview", false),
-        ("Business Analytics", "Reports", "Index", "📊", "Overview", true),
-
-        ("Customer Orders", "CashierOrder", "Index", "🛒", "Daily Operations", false),
-        ("Payments", "Payment", "Index", "💳", "Daily Operations", false),
-        ("Payment History", "Payment", "History", "🧾", "Daily Operations", false),
-        ("Refund Management", "Refund", "Index", "↩", "Daily Operations", false),
-
-        ("Suppliers", "Supplier", "Index", "🚚", "Inventory", true),
-        ("Supplier Delivery", "SupplierDelivery", "Create", "📦", "Inventory", false),
-        ("Inventory Management", "Inventory", "Index", "▦", "Inventory", false),
-        ("Raw Items", "RawItem", "Index", "🥛", "Inventory", true),
-        ("Raw Item Categories", "RawItemType", "Index", "📁", "Inventory", true),
-        ("Price Change Approval", "PriceChange", "Index", "📈", "Inventory", true),
-        ("Unit Conversion", "UnitConversion", "Index", "📐", "Inventory", false),
-
-        ("Menu Management", "Menu", "Index", "☕", "Cafe Management", false),
-        ("Menu Stock Availability", "MenuAvailability", "Index", "📋", "Cafe Management", false),
-        ("Cafe Tables & QR", "CafeTable", "Index", "▦", "Cafe Management", false),
-        ("Menu Categories", "MenuCategory", "Index", "📁", "Cafe Management", true),
-        ("Production Recipes", "ProductionRecipe", "Index", "📋", "Cafe Management", true),
-        ("Production Management", "Production", "Index", "🏭", "Cafe Management", true),
-
-        ("User Management", "Admin", "Users", "👥", "Administration", true),
-        ("Customer Management", "CustomerAdmin", "Index",
-    "☕", "Administration", true),
-    ("Customer Analytics", "CustomerAnalytics", "Index",
-    "📊", "Administration", true),
-        ("Blog Management", "BlogAdmin",
-    "Index", "📝", "Content Management", true),
-    ("Customer Messages", "ContactAdmin",
-    "Index", "📩", "Content Management", true),
-    ("Customer Reviews", "ReviewAdmin",
-    "Index", "⭐", "Content Management", true),
+        ("Orders", "CashierOrder", "Index", "Sales", false),
+        ("Collect payment", "Payment", "Index", "Sales", false),
+        ("Payment history", "Payment", "History", "Sales", false),
+        ("Refunds", "Refund", "Index", "Sales", false),
+        ("Menu items", "Menu", "Index", "Menu & tables", false),
+        ("Availability", "MenuAvailability", "Index", "Menu & tables", false),
+        ("Tables & QR", "CafeTable", "Index", "Menu & tables", false),
+        ("Categories", "MenuCategory", "Index", "Menu & tables", true),
+        ("Stock overview", "Inventory", "Index", "Inventory", false),
+        ("Stock movements", "Inventory", "History", "Inventory", false),
+        ("Expiry dates", "Inventory", "Expiry", "Inventory", false),
+        ("Ingredients", "RawItem", "Index", "Inventory", true),
+        ("Ingredient types", "RawItemType", "Index", "Inventory", true),
+        ("Unit conversion", "UnitConversion", "Index", "Inventory", false),
+        ("Production", "Production", "Index", "Inventory", true),
+        ("Production recipes", "ProductionRecipe", "Index", "Inventory", true),
+        ("Receive delivery", "SupplierDelivery", "Create", "Purchases", false),
+        ("Delivery history", "SupplierDelivery", "Index", "Purchases", false),
+        ("Suppliers", "Supplier", "Index", "Purchases", true),
+        ("Price approvals", "PriceChange", "Index", "Purchases", true),
+        ("Customer accounts", "CustomerAdmin", "Index", "Customers", true),
+        ("Customer analytics", "CustomerAnalytics", "Index", "Customers", true),
+        ("Messages", "ContactAdmin", "Index", "Customers", true),
+        ("Reviews", "ReviewAdmin", "Index", "Customers", true),
+        ("Business analytics", "Reports", "Index", "Reports", true),
+        ("Order audit", "Operations", "Index", "Reports", true),
+        ("Cost check", "CostCheck", "Index", "Reports", true),
+        ("User accounts", "Admin", "Users", "Administration", true),
+        ("Blog posts", "BlogAdmin", "Index", "Administration", true),
     };
 
     var isHomeIndex =
@@ -86,6 +120,19 @@
     <link rel="stylesheet" href="~/css/coffee-layout.css" asp-append-version="true" />
 
     @await RenderSectionAsync("Styles", required: false)
+    @if (isStaff)
+    {
+        <link rel="stylesheet" href="~/YncCafe/Font-asnw/css/all.css" asp-append-version="true" />
+        <style>
+            #staffNavigation .yc-symbol {width:17px; flex:0 0 17px; text-align:center; color:#ebc7a5; font-size:14px}
+            #staffNavigation summary {justify-content:flex-start; gap:10px}
+            #staffNavigation summary::after {margin-left:auto}
+            #staffNavigation .staff-nav-link {display:flex;align-items:center;gap:10px}
+            #staffNavigation .yc-group a .yc-symbol {font-size:12px}
+            #staffNavigation .active .yc-symbol {color:white}
+        </style>
+        <link rel="stylesheet" href="~/css/ync-work.css" asp-append-version="true" />
+    }
 </head>
 <body class="@(isStaff ? "coffee-staff coffee-shell" : "coffee-public")">
 
@@ -123,29 +170,21 @@
                 <nav class="staff-navigation"
                      id="staffNavigation"
                      aria-label="Staff navigation">
-                    @foreach (var group in navigation
-                        .Where(m => !m.AdminOnly || isAdmin)
-                        .GroupBy(m => m.Group))
+                    <a class="staff-nav-link @(currentController == dashboardController && currentAction == "Index" ? "active" : "")"
+                       asp-controller="@dashboardController" asp-action="Index"><i class="yc-symbol fa-solid fa-table-columns" aria-hidden="true"></i>Dashboard</a>
+                    @foreach (var group in navigation.Where(x => !x.AdminOnly || isAdmin).GroupBy(x => x.Group))
                     {
-                        <div class="staff-nav-group">
-                            <div class="staff-nav-title">@group.Key</div>
-
+                        bool expanded = group.Any(x => x.Controller == currentController && (currentController != "Admin" || currentAction != "Index"))
+                            || (group.Key == "Menu & tables" && (currentController == "MenuOptions" || currentController == "Recipe"));
+                        <details class="yc-group" open="@expanded">
+                            <summary><i class="yc-symbol @menuIcons[group.Key]" aria-hidden="true"></i>@group.Key</summary>
                             @foreach (var item in group)
                             {
-                                bool active =
-                                    string.Equals(currentController, item.Controller, StringComparison.OrdinalIgnoreCase) &&
-                                    string.Equals(currentAction, item.Action, StringComparison.OrdinalIgnoreCase);
-
-                                <a asp-area=""
-                                   asp-controller="@item.Controller"
-                                   asp-action="@item.Action"
-                                   class="staff-nav-link @(active ? "active" : "")"
-                                   aria-current="@(active ? "page" : null)">
-                                    <span class="staff-nav-icon" aria-hidden="true">@item.Icon</span>
-                                    <span>@item.Title</span>
-                                </a>
+                                bool active = currentController == item.Controller && currentAction == item.Action;
+                                <a asp-area="" asp-controller="@item.Controller" asp-action="@item.Action"
+                                   class="staff-nav-link @(active ? "active" : "")" aria-current="@(active ? "page" : null)"><i class="yc-symbol @menuIcons[item.Title]" aria-hidden="true"></i>@item.Title</a>
                             }
-                        </div>
+                        </details>
                     }
                 </nav>
 

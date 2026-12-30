@@ -55,13 +55,42 @@
     // FILTER MENU
     // =====================================
 
+    let limit = 10;
+    const more = document.createElement("button");
+    more.type = "button";
+    more.style.cssText = "margin:20px auto;padding:12px 24px;border:0;border-radius:24px;background:#523425;color:white;cursor:pointer";
+    more.setAttribute("aria-controls", grid.id);
+    grid.after(more);
+    function expand() {
+        if (more.hidden) return;
+        limit += 10;
+        render();
+    }
+    more.addEventListener("click", expand);
+    if ("IntersectionObserver" in window) {
+        const observer = new IntersectionObserver(entries => {
+            if (entries.some(e => e.isIntersecting)) expand();
+        }, {rootMargin:"0px 0px 150px 0px"});
+        observer.observe(more);
+    }
+    function updateMore(count) {
+        more.hidden = count <= limit;
+        more.style.display = more.hidden ? "none" : "block";
+        more.textContent = "Show " + Math.max(0, Math.min(count - limit, 10)) + " more items";
+    }
+
     function filterMenu() {
+        limit = 10;
+        render();
+    }
+
+    function render() {
 
         const keyword = normalize(search ? search.value : "");
 
         let visibleCount = 0;
 
-        cards.forEach(card => {
+        grid.querySelectorAll(".ym-card").forEach(card => {
 
             const category = card.dataset.category;
 
@@ -89,15 +118,16 @@
                 matchCategory &&
                 matchStock;
 
-            card.hidden = !show;
+            card.hidden = !show || visibleCount >= limit;
 
             if (show) visibleCount++;
         });
 
+        updateMore(visibleCount);
         if (resultCount) {
 
             resultCount.textContent =
-                `Showing ${visibleCount} of ${cards.length} items`;
+                `Showing ${Math.min(limit, visibleCount)} of ${visibleCount} matches`;
         }
 
         if (empty) {

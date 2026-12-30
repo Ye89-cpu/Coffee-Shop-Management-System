@@ -3,16 +3,20 @@
     ViewData["Title"] = "Business Analytics";
     var purchaseTotal = Model.Suppliers.Sum(s => s.Total);
     var deliveryCount = Model.Suppliers.Sum(s => s.Deliveries);
-    var peak = Math.Max(1m, Model.Days.Max(d => Math.Max(d.Gross, d.Refunds)));
+    var peak = Math.Max(1m, Model.Days.Select(d => d.Gross).DefaultIfEmpty().Max());
     var peakCups = Math.Max(1L, Model.Menus.Select(m => m.Cups).DefaultIfEmpty().Max());
+    var best = Model.Days.Where(d => d.Gross != 0 || d.Refunds != 0).OrderByDescending(d => d.Net).FirstOrDefault();
+    var units = Model.Menus.Sum(m => m.Cups);
+    int rank = 0;
     string Money(decimal value) => value.ToString("N2");
     string Percent(decimal value, decimal max) => (Math.Max(0m, value) / max * 100m).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + "%";
 }
 <link rel="stylesheet" href="~/css/coffee-reports.css" asp-append-version="true" />
+<script src="~/js/ync-report-pages.js" asp-append-version="true" defer></script>
 <div class="coffee-reports container-fluid py-4">
     <header class="report-hero mb-4">
         <div><small>COFFEE SHOP / ADMIN</small><h1>Business Analytics</h1><p>Sales, refunds, ingredients and inventory performance.</p></div>
-        <a asp-controller="Admin" asp-action="Index" class="btn btn-light">Back to Dashboard</a>
+        <nav class="yc-links d-print-none"><a href="#daily">Daily sales</a><a href="#popular">Top items</a><a href="#supplier-purchases">Purchases</a><a href="#stock">Live stock</a></nav>
     </header>
     <form method="get" asp-action="Index" class="report-panel mb-4">
         <div class="row g-3 align-items-end">
@@ -27,6 +31,40 @@
         </div>
         <small class="text-muted d-block mt-2">Financial dates use server local time. Maximum 366 days. Inventory is current, not historical.</small>
     </form>
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3 report-actions">
+        <strong class="me-auto">Applied period · @Model.From.ToString("dd MMM yyyy") – @Model.To.ToString("dd MMM yyyy")</strong>
+        <button type="button" id="printRange" class="btn report-primary">Print / Save as PDF</button>
+        <button type="button" id="downloadRange" class="btn btn-outline-secondary"
+                data-file="YncCafe-@(Model.From.ToString("yyyyMMdd"))-@(Model.To.ToString("yyyyMMdd")).csv">Download daily CSV</button>
+    </div>
+    <p class="small text-muted d-print-none">Apply changes first. Exports use the period above and exclude live stock. CSV includes daily collections, refunds and net cash flow in MMK.</p>
+    <div id="dailyExport" hidden>
+        @foreach (var day in Model.Days)
+        {
+            <span data-row="@(FormattableString.Invariant($"{day.Day:yyyy-MM-dd},{day.Gross:0.00},{day.Refunds:0.00},{day.Net:0.00}"))"></span>
+        }
+    </div>
+    <script src="~/js/ync-report-export.js" asp-append-version="true" defer></script>
+    <style>
+        @@media print {
+            @@page { margin: 13mm; }
+            .staff-sidebar, .staff-topbar, .staff-footer, .yc-module-header, .yc-module-tabs,
+            .coffee-reports form, .coffee-reports button, .coffee-reports a.btn, .live-only,
+            .coffee-reports a[asp-controller] { display:none !important; }
+            body, .staff-layout, .staff-main, .staff-content, .coffee-reports, .coffee-reports .row,
+            .coffee-reports .row > *, .coffee-reports .report-trend, .coffee-reports .table-responsive {
+                display:block !important; height:auto !important; max-height:none !important; width:100% !important;
+                margin:0 !important; padding:0 !important; overflow:visible !important;
+            }
+            .coffee-reports * { color:#222 !important; box-shadow:none !important; }
+            .coffee-reports .report-hero, .coffee-reports .report-panel, .coffee-reports .report-kpi {
+                background:white !important; height:auto !important; padding:6pt !important;
+            }
+            .coffee-reports tr, .trend-row, .report-kpi { break-inside:avoid; }
+            .coffee-reports h2 { break-after:avoid; }
+            .coffee-reports .report-track { print-color-adjust:exact; }
+        }
+    </style>
     <div class="row g-3 mb-4">
         <div class="col-6 col-xxl"><div class="report-kpi"><small>Gross collected</small><strong>@Money(Model.Gross)</strong><span>MMK · @Model.PaidOrders paid orders</span></div></div>
         <div class="col-6 col-xxl"><div class="report-kpi"><small>Refund outflow</small><strong class="text-danger">@Money(Model.Refunds)</strong><span>MMK · @Model.RefundCount refunds</span></div></div>
@@ -40,54 +78,61 @@
             </div>
         </div>
     </div>
-    <section id="supplier-purchases" class="report-panel mb-4" style="scroll-margin-top: 6rem">
-        <h2>Supplier purchases</h2><p class="text-muted small">Value of deliveries received during the selected dates. Payment dates do not affect this total.</p><div class="table-responsive">
-        <table class="table align-middle">
-            <thead><tr><th>Supplier</th><th>Deliveries</th><th>Purchase value (MMK)</th></tr></thead>
-            <tbody>
-                @foreach (var s in Model.Suppliers)
-                {
-                    <tr><td>@s.Name</td><td>@s.Deliveries</td><td>@Money(s.Total)</td></tr>
-                }
-                @if (!Model.Suppliers.Any())
-                {
-                    <tr><td colspan="3" class="text-muted">No deliveries in this period.</td></tr>
-                }
-            </tbody>
-            <tfoot><tr><th>Total</th><th>@deliveryCount</th><th>@Money(purchaseTotal)</th></tr></tfoot>
-        </table>
-    </div>
+<div class="yc-pair mb-4">
+<section id="daily" class="report-panel">
+    <h2>Daily collection trend</h2>
+    <p class="yc-note">Net is the amount collected after refunds. Bars compare gross collections in MMK.</p>
+    @if (best != null)
+    {
+        <p class="yc-insight">Highest net on an active day · @best.Day.ToString("dd MMM yyyy") <b>@Money(best.Net) MMK</b></p>
+    }
+    else { <p class="yc-insight">No payments or refunds in this period.</p> }
+    <div class="table-responsive"><table class="table yc-numbers">
+        <thead><tr><th>Day</th><th>Collected</th><th>Refunded</th><th>Net</th></tr></thead>
+        <tbody>
+        @foreach (var d in Model.Days.OrderByDescending(x => x.Day))
+        {
+            <tr><td>@d.Day.ToString("dd MMM yy")</td>
+            <td>@Money(d.Gross)<div class="report-track"><div class="gross" style="width:@Percent(d.Gross,peak)"></div></div></td>
+            <td>@Money(d.Refunds)</td><td class="@(d.Net < 0 ? "text-danger" : "fw-bold")">@Money(d.Net)</td></tr>
+        }
+        </tbody>
+    </table></div>
 </section>
-<div class="row g-3 mb-4">
-    <div class="col-lg-7">
-        <section class="report-panel h-100">
-            <h2>Daily collection trend</h2><p class="text-muted small">Gross payments and refund outflow by actual movement date.</p>
-            <div class="d-flex gap-3 small mb-3"><span><i class="report-dot gross"></i> Gross</span><span><i class="report-dot refund"></i> Refund</span></div>
-            <div class="report-trend">
-                @foreach (var d in Model.Days)
-                {
-                    <div class="trend-row">
-                        <div class="d-flex justify-content-between flex-wrap gap-1 small"><b>@d.Day.ToString("dd MMM yyyy")</b><span>Gross @Money(d.Gross) · Refund @Money(d.Refunds)</span></div>
-                        <div class="report-track"><div class="gross" style="width:@Percent(d.Gross, peak)"></div></div><div class="report-track"><div class="refund" style="width:@Percent(d.Refunds, peak)"></div></div>
-                    </div>
-                }
-            </div>
-        </section>
-    </div>
-    <div class="col-lg-5">
-        <section class="report-panel h-100">
-            <h2>Top menu items</h2><p class="text-muted small">Gross cups sold on paid orders; refunds are not allocated to individual items.</p>
-            @foreach (var m in Model.Menus.Take(10))
-            {
-                <div class="mb-3"><div class="d-flex justify-content-between"><b>@m.Name</b><span>@m.Cups cups</span></div><div class="report-track mt-1"><div class="gross" style="width:@Percent(m.Cups, peakCups)"></div></div><small class="text-muted">@Money(m.Gross) MMK gross</small></div>
-            }
-            @if (!Model.Menus.Any())
-            {
-                <p class="text-muted">No paid menu sales in this period.</p>
-            }
-        </section>
-    </div>
+<section id="popular" class="report-panel">
+    <h2>Top menu items</h2>
+    <p class="yc-note">Ranked by quantity on paid orders. Sales are before refunds. Bars compare units sold.</p>
+    <p class="yc-insight">@Model.Menus.Count different items <b>@units.ToString("N0") units sold</b></p>
+    <div class="table-responsive"><table class="table yc-numbers">
+        <thead><tr><th>Rank &amp; item</th><th>Units</th><th>Sales (MMK)</th></tr></thead>
+        <tbody>
+        @foreach (var m in Model.Menus.OrderByDescending(x => x.Cups).ThenBy(x => x.Name))
+        {
+            rank++;
+            <tr><td><b>@(rank).</b> @m.Name<div class="report-track"><div class="gross" style="width:@Percent(m.Cups,peakCups)"></div></div></td>
+                <td>@m.Cups</td><td>@Money(m.Gross)</td></tr>
+        }
+        @if (units == 0 && !Model.Menus.Any()) { <tr><td colspan="3">No items sold yet.</td></tr> }
+        </tbody>
+    </table></div>
+</section>
 </div>
+<section id="supplier-purchases" class="report-panel mb-4">
+    <h2>Supplier purchases</h2>
+    <p class="yc-note">Based on delivery dates. Share shows how much of the total purchase value came from each supplier.</p>
+    <p class="yc-insight">@Model.Suppliers.Count suppliers · @deliveryCount deliveries <b>@Money(purchaseTotal) MMK total</b></p>
+    <div class="table-responsive"><table class="table yc-numbers">
+        <thead><tr><th>Supplier</th><th>Deliveries</th><th>Average / delivery (MMK)</th><th>Total (MMK)</th><th>Share</th></tr></thead>
+        <tbody>
+        @foreach (var s in Model.Suppliers.OrderByDescending(x => x.Total))
+        {
+            <tr><td>@s.Name</td><td>@s.Deliveries</td><td>@(s.Deliveries > 0 ? Money(s.Total/s.Deliveries) : "—")</td>
+            <td><b>@Money(s.Total)</b></td><td>@(purchaseTotal > 0 ? Percent(s.Total,purchaseTotal) : "—")</td></tr>
+        }
+        @if (!Model.Suppliers.Any()) { <tr><td colspan="5">No deliveries in this period.</td></tr> }
+        </tbody>
+    </table></div>
+</section>
 <div class="row g-3 mb-4">
     <div class="col-lg-7">
         <section class="report-panel h-100">
@@ -121,7 +166,7 @@
 </div>
 </div>
 <section class="report-panel mb-4">
-    <h2>Completed refund history</h2><p class="text-muted small">Latest 100 completed refunds in the selected period. <a asp-controller="Refund" asp-action="Index">Open Refund Management</a></p><div class="table-responsive">
+    <h2>Completed refund history</h2><p class="text-muted small">Latest 100 completed refunds in the selected period. <a class="d-print-none" asp-controller="Refund" asp-action="Index">Open Refund Management</a></p><div class="table-responsive">
     <table class="table align-middle">
         <thead><tr><th>Refund</th><th>Payment</th><th>Method</th><th>Amount (MMK)</th><th>Refunded at</th></tr></thead>
         <tbody>
@@ -137,44 +182,37 @@
     </table>
 </div>
 </section>
-<section class="report-panel mb-4">
-    <h2>Current inventory</h2><p class="text-muted small">Available = non-expired batch stock minus active reservations on usable batches. Expiry date itself is treated as usable, matching the existing project rule.</p>
-    <div class="d-flex flex-wrap gap-3 mb-3"><span class="report-pill">@Model.Inventory.Count(x => x.Low) low stock</span><span class="report-pill">@Model.Inventory.Count(x => !x.Matched) stock mismatches</span><span class="report-pill">@Model.ExpiredCount expired batches</span><span class="report-pill">@Model.ExpiringCount expiring within 3 days</span></div>
-    <div class="table-responsive">
-        <table class="table table-hover align-middle">
-            <thead><tr><th>Raw item</th><th>Unit</th><th>Physical</th><th>Batch total</th><th>Usable</th><th>Reserved</th><th>Available</th><th>Reorder</th><th>Status</th></tr></thead>
-            <tbody>
-                @foreach (var i in Model.Inventory)
-                {
-                    <tr><td>@i.Name</td><td>@i.Unit</td><td>@i.Physical.ToString("N3")</td><td>@i.Batch.ToString("N3")</td><td>@i.Usable.ToString("N3")</td><td>@i.Reserved.ToString("N3")</td><td>@i.Available.ToString("N3")</td><td>@i.Reorder.ToString("N3")</td><td>@if(!i.Matched){
-                        <span class="text-danger fw-bold">Mismatch </span>
-                    }
-                    @if (!i.Active)
-                    {
-                        <span class="text-muted">Inactive</span>
-                    }
-                    else if (i.Low)
-                    {
-
-                        <span class="text-danger">Low stock</span>
-                    }
-                    else if (i.Matched)
-                    {
-
-                        <span class="text-success">Matched</span>
-                    }
-                </td></tr>
-        }
-        @if (!Model.Inventory.Any())
+<div class="live-only">
+<section id="stock" class="report-panel mb-4">
+    <h2>Current inventory</h2>
+    <p class="yc-note">Live stock is independent of the report dates. Available = usable stock less reservations. Low stock includes active items at or below the reorder level.</p>
+    <p class="yc-note">Matched means physical and batch totals agree, with no negative balances. A matched item can still be low.</p>
+    <div class="yc-filterbar" data-stock hidden>
+        <input type="search" placeholder="Find an ingredient" aria-label="Find an ingredient" />
+        @foreach (var f in new[] { ("all","All"),("low","Low stock"),("match","Matched"),("issue","Mismatch"),("inactive","Inactive") })
         {
-            <tr><td colspan="9" class="text-muted">No raw items.</td></tr>
+            <button type="button" data-status="@f.Item1">@f.Item2 <span></span></button>
         }
-    </tbody>
-</table>
-</div>
+    </div>
+    <div class="table-responsive"><table class="table align-middle">
+        <thead><tr><th>Ingredient</th><th>Available</th><th>Reorder at</th><th>Stock level</th><th>Stock check</th><th>Details</th></tr></thead>
+        <tbody>
+        @foreach (var i in Model.Inventory.OrderBy(x => x.Matched).ThenByDescending(x => x.Low).ThenBy(x => x.Name))
+        {
+            var flags = (i.Matched ? "match" : "issue") + (!i.Active ? " inactive" : i.Low ? " low" : "");
+            <tr data-flags="@flags"><td>@i.Name</td><td><b>@i.Available.ToString("N3") @i.Unit</b></td><td>@i.Reorder.ToString("N3")</td>
+            <td><span class="yc-badge @(!i.Active ? "" : i.Low ? "warn" : "good")">@(!i.Active ? "Inactive" : i.Low ? "Low stock" : "Above reorder")</span></td>
+            <td><span class="yc-badge @(i.Matched ? "good" : "bad")">@(i.Matched ? "Matched" : "Mismatch")</span></td>
+            <td><details><summary>Breakdown</summary>
+                Physical @i.Physical.ToString("N3") @i.Unit<br/>Batch @i.Batch.ToString("N3") @i.Unit<br/>
+                Usable @i.Usable.ToString("N3") @i.Unit<br/>Reserved @i.Reserved.ToString("N3") @i.Unit
+            </details></td></tr>
+        }
+        </tbody>
+    </table></div>
 </section>
 <section class="report-panel mb-4">
-    <h2>Expiry watch</h2><p class="text-muted small">Positive remaining stock, expired or due within 3 days. Showing first 100 batches.</p><div class="table-responsive">
+    <h2>Expiry watch</h2><p class="yc-insight">@Model.ExpiredCount expired batches · @Model.ExpiringCount due within 3 days</p><p class="text-muted small">Positive remaining stock, expired or due within 3 days. Showing first 100 batches.</p><div class="table-responsive">
     <table class="table align-middle">
         <thead><tr><th>Item</th><th>Batch</th><th>Remaining</th><th>Expiry date</th><th>Days left</th></tr></thead>
         <tbody>
@@ -192,4 +230,6 @@
 </section>
 
 <p class="text-muted small mt-3">Live read-only report. Concurrent updates may change balances between queries; refresh before investigating a mismatch.</p>
+</div>
+
 </div>

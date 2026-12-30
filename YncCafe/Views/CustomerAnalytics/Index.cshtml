@@ -1,4 +1,6 @@
-﻿@using System.Globalization
+﻿@using CoffeeShopTestDb.Services
+@inject Microsoft.AspNetCore.DataProtection.IDataProtectionProvider YncLinks
+@using System.Globalization
 
 @model CoffeeShopTestDb.ViewModels.Customer.CustomerAnalyticsViewModel
 
@@ -567,7 +569,7 @@
 
                                 <a asp-controller="CustomerAdmin"
                                    asp-action="Details"
-                                   asp-route-id="@customer.UserId"
+                                   asp-route-key="@CustomerLink.Encode(YncLinks, customer.UserId)"
                                    class="ya-link">
 
                                     View Profile →

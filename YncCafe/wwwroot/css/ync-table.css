@@ -1,0 +1,83 @@
+.qr-page{--roast:#4a2c20;--toast:#895435;--milk:#fffdf9;--edge:#e7d9ca;-webkit-text-size-adjust:100%;font-family:system-ui,sans-serif}
+.qr-page .customer-header{position:sticky;top:0;z-index:12;background:#fffdf9f7;backdrop-filter:blur(16px);border-bottom:1px solid var(--edge);padding:12px 16px}
+.qr-page .brand,.qr-page .table-pill strong{color:var(--roast)}
+.qr-page .brand strong{font:700 18px Georgia,serif}
+.qr-page .brand small{color:#745e50;margin-top:2px}
+.qr-logo{width:43px;height:43px;background:#fff url('../YncCafe/Photo/ync-logo.webp') center/cover no-repeat;border-radius:14px;border:1px solid var(--edge);color:transparent}
+.qr-page .table-pill{border:1px solid var(--edge);background:#f8eee2;color:var(--roast);padding:8px 13px;max-width:45%;overflow-wrap:anywhere}
+.qr-page .table-dot{background:#438259;box-shadow:0 0 0 3px #43825918;flex:none}
+.qr-page .customer-container{padding-top:16px}
+.qr-welcome{border-radius:24px;background:linear-gradient(90deg,#301d15 0%,#42271bfa 38%,#3b2119a8 68%,#341f1438),url('../YncCafe/Photo/ice-coffee.jpg') right 47%/max(60%,260px) auto no-repeat,#42271b;color:white;padding:clamp(20px,4vw,42px);box-shadow:0 9px 21px #4e2a1119}
+.qr-welcome small,.qr-page .eyebrow{font-size:10px;font-weight:750;letter-spacing:1.7px}
+.qr-welcome small{color:#f6ca97}
+.qr-welcome h1{margin:7px 0;font:500 clamp(28px,6.6vw,46px)/1.12 Georgia,serif;max-width:85%;overflow-wrap:anywhere}
+.qr-welcome p{font-size:14px;line-height:1.5;color:#fff5e8;margin:7px 0 15px;max-width:min(75%,370px)}
+.qr-actions{display:flex;gap:8px;flex-wrap:wrap}
+.qr-actions>*,#qrIdentity button{display:inline-flex;align-items:center;justify-content:center;color:var(--roast);text-decoration:none;background:#fff3df;border:1px solid transparent;font-weight:700;font-size:14px;border-radius:13px;min-height:44px;padding:10px 16px;cursor:pointer}
+.qr-actions>:last-child{background:#301b16a8;color:white;border-color:#fff6}
+.ync-reward-card,#qrIdentity{padding:16px 18px;background:var(--milk);border-radius:18px;border:1px solid var(--edge);margin-top:12px;font-size:14px;color:var(--roast)}
+.qr-balance{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.ync-reward-card progress{width:100%;height:9px;accent-color:var(--toast);border:0;margin:10px 0 0}
+.ync-reward-card progress::-webkit-progress-bar{background:#f0e3d6;border-radius:8px}
+.ync-reward-card progress::-webkit-progress-value{background:#b37042;border-radius:8px}
+.ync-reward-message,.ync-reward-unlocked small{font-size:13px;color:#715944;margin:5px 0 0}
+.ync-reward-select,.ync-redeem-button{display:block;width:100%;border:1px solid var(--edge);border-radius:12px;background:#fff;padding:12px;margin:10px 0;font-size:16px}
+.ync-redeem-button{background:var(--roast);color:white}
+.qr-page .section-heading{margin:25px 0 0}
+.qr-page .section-heading h2{font-size:clamp(26px,5vw,34px);letter-spacing:-.6px}
+.qr-page .yc-chips{scrollbar-width:none;padding:12px 0 6px}
+.qr-page .yc-chips button{min-height:42px;font-size:14px;font-weight:600}
+.qr-page .yc-chips button[aria-pressed=true]{background:var(--roast)}
+.qr-page .yc-meta{font-size:13px}
+.qr-page .yc-filter{padding-bottom:9px}
+.qr-page .menu-card{border-radius:21px;box-shadow:0 5px 13px #44281008}
+.qr-page .qr-picked{border-color:#bb8052;box-shadow:0 0 0 1px #bb8052}
+.qr-page .menu-card h3{font:600 21px/1.18 Georgia,serif}
+.qr-page .menu-card-content{min-height:0;padding:9px 0}
+.qr-page .menu-price{font-size:16px;color:var(--toast)}
+.qr-page .yc-photo{aspect-ratio:16/10}
+.qr-page .quantity-button{height:44px;min-width:44px;border-radius:14px}
+.qr-page [data-step="1"]{background:var(--roast);color:white}
+.qr-page .quantity-input,.qr-page .ca-dialog input,.qr-page .ca-dialog select{font-size:16px;height:44px}
+.qr-page .ca-dialog input[type=checkbox]{height:auto}
+.qr-options{margin:6px 0 10px}
+.qr-options summary{font-size:14px;color:var(--toast);cursor:pointer;font-weight:650;padding:10px 0}
+.qr-options .yc-choices{margin:0}
+.qr-page .primary-button{background:var(--roast);font-size:15px;min-height:48px}
+.qr-page .cart-summary{position:static}
+.qr-page.qr-filled .cart-summary{position:sticky;bottom:max(8px,env(safe-area-inset-bottom));z-index:9;box-shadow:0 6px 35px #40220e30;padding:13px 16px}
+.qr-filled .cart-summary-heading>div,.qr-filled .cart-summary .helper-text,.qr-filled #cartStatus.success,.qr-review #tableAccount{display:none}
+.qr-filled .cart-summary-heading{float:left;margin:0 12px 0 0}
+.qr-filled .cart-total-row{border:0;padding:0;margin:0 0 10px;min-height:28px;flex-wrap:wrap}
+.qr-filled .cart-total-row strong{font-size:18px}
+.qr-page .helper-text,.qr-page .review-heading p,.qr-page .notice{font-size:13px}
+.qr-page .page-notice{margin:0 0 12px}
+#qrIdentity{overflow-wrap:anywhere;background:#faf2e8;border:0}
+#qrIdentity p{margin:6px 0;line-height:1.5}
+#qrIdentity button{background:white;border:1px solid var(--edge);margin:4px 0}
+.qr-page [data-menu-card],.qr-page #menuSection,.qr-page #qrFeedback{scroll-margin-top:82px;scroll-margin-bottom:170px}
+.qr-page .review-line{flex-wrap:wrap;overflow-wrap:anywhere}
+.qr-page .review-line-name{font-size:15px}
+.qr-page .ca-dialog{max-height:90dvh}
+@media(max-width:700px){
+.qr-page .menu-grid{grid-template-columns:1fr;gap:13px}
+.qr-page .menu-card{display:grid;grid-template-columns:clamp(80px,25vw,132px) minmax(0,1fr);gap:0 14px;padding:13px}
+.qr-page .yc-photo{grid-row:1/3;grid-column:1;width:100%;aspect-ratio:4/5;align-self:start;margin:0}
+.qr-page .menu-card-top,.qr-page .menu-card-content{grid-column:2}
+.qr-page .menu-card-top{gap:4px;flex-wrap:wrap}
+.qr-page .yc-category{font-size:12px}
+.qr-page .availability{padding:5px 7px;font-size:11px}
+.qr-page .menu-card .yc-copy{font-size:13px;line-height:1.42;margin:5px 0}
+.qr-page .menu-card h3{font-size:20px}
+.qr-page .qr-options,.qr-page .quantity-control,.qr-page .yc-another{grid-column:1/-1}
+.qr-page .quantity-control{margin:8px 0 0;gap:6px}
+.qr-page .quantity-input{background:#f8f2eb;border-color:transparent}
+.qr-page .qr-options{margin:4px 0 0;border-top:1px solid var(--edge)}
+.qr-page .yc-another{padding:10px 0 0;min-height:38px}
+.qr-filled .cart-total-row>span{display:none}
+.qr-filled .cart-total-row{justify-content:flex-end}
+.qr-page .ca-dialog{margin:auto auto 0;border-radius:24px 24px 0 0;width:100%;max-width:100%;padding-bottom:env(safe-area-inset-bottom)}
+.qr-page .ca-wrapper{padding:26px 20px}
+.qr-page .review-panel{padding:16px}
+}
+@media(max-width:360px){.qr-actions>*{padding:10px}.qr-welcome p{max-width:94%}.qr-page .header-inner{gap:6px}.qr-page .brand{gap:6px}}

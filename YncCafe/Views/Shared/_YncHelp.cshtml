@@ -1,0 +1,66 @@
+@model string
+@{
+    var topics = new[] { ("faq","Help centre"), ("ordering","Orders & payments"), ("rewards","Coffee Club"), ("privacy","Privacy policy"), ("cookies","Cookie policy"), ("terms","Terms of use") };
+    ViewData["Title"] = topics.First(t => t.Item1 == Model).Item2;
+}
+<div class="yc-help">
+    <small>YNC CAFE &nbsp; / &nbsp; HELP &amp; LEGAL</small>
+    <h1>@ViewData["Title"]</h1>
+    <div class="yc-help-grid">
+        <nav aria-label="Help and legal topics">
+            @foreach (var topic in topics)
+            {
+                <a href="@Url.Content("~/Help/" + topic.Item1)" aria-current="@(Model == topic.Item1 ? "page" : null)">@topic.Item2</a>
+            }
+        </nav>
+        <article>
+            @if (Model == "faq")
+            {
+                <h2>Frequently asked questions</h2>
+                <details open><summary>How do I order at my table?</summary><p>Scan the table QR code with your phone. Check the table number, choose your items and send your order. Keep the confirmation page open for updates.</p></details>
+                <details><summary>Why is my order missing from My Account?</summary><p>Orders are linked to the account signed in when you place them. Use the same browser to sign in and scan the QR code. Guest orders do not appear in your account.</p></details>
+                <details><summary>How do I save a favourite?</summary><p>Sign in, open the menu and tap the heart on an item. Tap it again to remove the item.</p></details>
+                <details><summary>What if I have a food allergy?</summary><p>Ask staff about ingredients and preparation before ordering. A menu description may not list every ingredient.</p></details>
+                <details><summary>My order page closed. What should I do?</summary><p>Check your order history if you signed in. Otherwise, ask the cashier to check your table before submitting a second order.</p></details>
+            }
+            else if (Model == "ordering")
+            {
+                <h2>Ordering at the café</h2>
+                <ol><li>Scan the QR code on your table and confirm the table number. Sign in first to earn stamps.</li>
+                <li>Choose the size, extras and quantity. Check the total in MMK before sending.</li>
+                <li>Wait for staff confirmation. If the price or availability changes, review your cart before trying again.</li>
+                <li>Show your order number at the counter and pay the amount due. Keep your receipt.</li></ol>
+                <h2>Changes and refunds</h2><p>For a wrong item, duplicate charge or cancellation, speak to the cashier as soon as possible. Give your order number and receipt so staff can check the payment and review the request.</p>
+            }
+            else if (Model == "rewards")
+            {
+                <h2>20 stamps earn one free standard item</h2>
+                <p>Sign in before you order. Each eligible paid drink earns one stamp. Check your balance and reward history in My Account.</p>
+                <h2>Use a reward</h2><p>Open the table menu while signed in and choose an available standard item from the reward section. Check the reward and any remaining charges before confirming.</p>
+                <p>For example, after 24 eligible drinks and no redemptions, you have one reward and four stamps toward your next one.</p>
+            }
+            else if (Model == "privacy")
+            {
+                <h2>Information we use</h2>
+                <p>YNC Cafe uses your account name, email and profile information to provide sign-in and account features. We use orders, payment records and reward transactions to prepare orders, track payments and calculate stamps.</p>
+                <h2>Reviews and messages</h2>
+                <p>Approved reviews may appear publicly. Check your profile visibility choice before submitting. Contact details and messages help staff respond to enquiries. Avoid including passwords or payment credentials.</p>
+                <h2>Your choices</h2>
+                <p>You can edit your profile, manage favourites and change cookie settings. Use the contact form to ask about access, correction, retention or deletion of your information.</p>
+            }
+            else if (Model == "cookies")
+            {
+                <h2>Essential cookies</h2><p>These support signed-in sessions and help protect forms. We store your cookie choice for up to 180 days. Clearing site data resets it.</p>
+                <h2>Optional menu preferences</h2><p>Accept all lets this browser remember your public menu sort order for up to 30 days after you change it. Choosing Essential only removes that preference. Your account favourites are stored separately.</p>
+                <button type="button" data-yc-settings>Change cookie settings</button>
+            }
+            else
+            {
+                <h2>Using your account</h2><p>Keep your login details private. Sign out on shared devices and use your own account when ordering or redeeming rewards.</p>
+                <h2>Orders and pricing</h2><p>Check your table, selections and total before submitting. Staff confirm availability. If a price changes, check the updated menu and ask staff about any discrepancy before payment.</p>
+                <h2>Community reviews</h2><p>Share your own experience and respect other customers’ privacy. Reviews may be moderated before publication.</p>
+            }
+            <aside>Still need help? <a href="@Url.Content("~/Contact")">Contact the café →</a></aside>
+        </article>
+    </div>
+</div>
