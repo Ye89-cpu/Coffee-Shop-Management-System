@@ -1,3 +1,5 @@
+@using CoffeeShopTestDb.Services
+@inject CounterAccess Grants
 @model CoffeeShopTestDb.Models.Business.Payment
 
 @{
@@ -267,6 +269,12 @@
         <div class="center">
 
             <h3>@Model.Status.ToUpperInvariant()</h3>
+            @{ var returnedAmount = Model.Refunds.Where(x => x.Status == "Completed").Sum(x => x.Amount); }
+            @if (returnedAmount > 0)
+            {
+                <p>Refunded: @returnedAmount.ToString("N2") MMK</p>
+                <strong>Net paid: @((Model.Amount - returnedAmount).ToString("N2")) MMK</strong>
+            }
 
             <p>
                 Thank you for visiting!
@@ -288,21 +296,27 @@
 
         </button>
 
-        <a asp-controller="Payment"
+        @if (User.IsInRole("Admin") || Grants.Allows("Payment", "History"))
+            {
+            <a asp-controller="Payment"
            asp-action="History"
            class="button-link">
 
             Payment History
 
         </a>
+            }
 
-        <a asp-controller="Payment"
-           asp-action="Index"
+        @if (User.IsInRole("Admin") || Grants.Has(CounterAccess.Orders))
+            {
+            <a asp-controller="CashierOrder"
+           asp-action="Index" asp-route-status="Completed"
            class="button-link">
 
-            Back to Payments
+            Back to Orders
 
         </a>
+            }
 
     </div>
 

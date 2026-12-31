@@ -1,4 +1,4 @@
-﻿@model CoffeeShopTestDb.ViewModels.Customer.CustomerAccountViewModel
+@model CoffeeShopTestDb.ViewModels.Customer.CustomerAccountViewModel
 <link rel="stylesheet"
       href="~/css/ync-favourite.css"
       asp-append-version="true" />
@@ -669,6 +669,66 @@
             font-family: inherit;
         }
 
+
+        /* Y'NC Cafe customer account refresh */
+        .account-page { background: radial-gradient(circle at 8% 5%, #efe2d2 0, transparent 28%), linear-gradient(180deg,#fbf8f3 0%,#f4eee6 100%); padding-top: clamp(105px, 12vw, 140px); }
+        .account-container { max-width: 1160px; }
+        .account-heading { position: relative; padding: 8px 0 22px; }
+        .account-heading small { display:inline-flex; align-items:center; gap:9px; color:#9a704d; letter-spacing: .24em; }
+        .account-heading small::before { content:""; width:24px; height:1px; background:#b88a62; }
+        .account-heading h1 { font-size: clamp(34px,4vw,48px); letter-spacing:-.035em; }
+        .account-heading p { max-width:560px; line-height:1.7; }
+        .account-grid { grid-template-columns: minmax(270px,330px) minmax(0,1fr); gap:24px; }
+        .profile-card { border-radius:26px; box-shadow:0 18px 48px rgba(65,42,27,.09); }
+        .profile-cover { height:154px; position:relative; }
+        .profile-cover::after { content:"Y'NC CAFE  •  MEMBER"; position:absolute; left:22px; bottom:16px; color:#fff2df; font-size:10px; letter-spacing:.22em; font-weight:700; text-shadow:0 1px 8px #24150f; }
+        .profile-avatar { width:124px; height:124px; margin-top:-63px; box-shadow:0 8px 24px rgba(51,31,20,.18); }
+        .profile-card h2 { font-size:29px; letter-spacing:-.02em; }
+        .member-badge { box-shadow: inset 0 0 0 1px rgba(145,97,56,.08); }
+        .profile-details { padding:4px 0; }
+        .profile-row { align-items:center; padding:13px 0; }
+        .profile-row strong { text-align:right; overflow-wrap:anywhere; }
+        .profile-edit-button,.profile-history-button,.account-menu-btn { min-height:46px; border-radius:14px; }
+        .profile-edit-button { background:#f3e5d7; }
+        .profile-history-button { background:#eef3ed; }
+        .account-menu-btn { background:linear-gradient(110deg,#80543b,#583522); box-shadow:0 8px 18px rgba(80,49,31,.15); }
+        .loyalty-card { position:relative; overflow:hidden; border:1px solid rgba(255,231,197,.16); background:radial-gradient(circle at 90% 10%,rgba(202,151,96,.4),transparent 35%),linear-gradient(135deg,#4b3022,#24170f); }
+        .loyalty-card::after { content:""; position:absolute; width:180px;height:180px;border:1px solid rgba(255,236,211,.1);border-radius:50%;right:-70px;bottom:-105px;pointer-events:none; }
+        .loyalty-header h2 { letter-spacing:-.025em; }
+        .stamp-grid { gap:10px; }
+        .coffee-stamp { min-width:0; font-size:12px; }
+        .coffee-stamp.earned { box-shadow:0 3px 9px rgba(0,0,0,.12); }
+        .ticket-progress { height:9px; }
+        .account-stat,.reward-guide { border-radius:20px; box-shadow:0 10px 28px rgba(65,42,27,.055); }
+        .account-stat h3 { letter-spacing:-.03em; }
+        .reward-guide { padding:28px; }
+        .reward-guide h3 { font-size:24px; }
+        .reward-guide ol { padding-left:22px; }
+        .yf-account-link { display:flex; align-items:center; justify-content:center; gap:9px; width:calc(100% - 50px); margin:12px auto; padding:14px; border-radius:13px; text-decoration:none; background:#edf3ed; color:#305c45; font-weight:600; }
+        .yf-account-link:hover { color:#234b38; transform:translateY(-1px); }
+        .account-logout { padding:8px 16px; border-radius:10px; }
+        .account-logout:hover { background:#fff1ed; }
+        @@media(max-width:900px) {
+            .account-grid { grid-template-columns:1fr; max-width:680px; margin:auto; }
+            .account-heading { max-width:680px; margin:0 auto 20px; }
+            .profile-card { max-width:100%; }
+        }
+        @@media(max-width:576px) {
+            .account-page { padding:104px 12px 38px; }
+            .account-heading h1 { font-size:34px; }
+            .profile-cover { height:125px; }
+            .profile-avatar { width:108px;height:108px;margin-top:-55px; }
+            .loyalty-card { padding:20px 16px; border-radius:22px; }
+            .loyalty-header h2 { font-size:29px; }
+            .stamp-grid { gap:7px; }
+            .coffee-stamp { font-size:10px; }
+            .ticket-bottom { font-size:12px; }
+            .account-stats { gap:10px; }
+            .account-stat { padding:16px 13px; }
+            .account-stat h3 { font-size:28px; }
+            .reward-guide { padding:20px; }
+        }
+
     </style>
 }
 
@@ -862,7 +922,7 @@
 
                 <form asp-controller="CustomerAccount"
                       asp-action="Logout"
-                      method="post">
+                      method="get" asp-antiforgery="false" data-customer-logout="true">
 
                     <button type="submit"
                             class="account-logout">
@@ -957,6 +1017,7 @@
                         <small>Stamp Balance</small>
 
                         <h3>@Model.TotalCupBalance</h3>
+                        @if (Model.TotalCupBalance < 0) { <small>Refund adjustment: future earned stamps first offset this balance.</small> }
 
                     </div>
 

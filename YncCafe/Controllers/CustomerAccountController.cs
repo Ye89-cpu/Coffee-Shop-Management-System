@@ -1,10 +1,11 @@
-﻿using CoffeeShopTestDb.Services;
+using CoffeeShopTestDb.Services;
 using CoffeeShopTestDb.Data;
 using CoffeeShopTestDb.Data.Business;
 using CoffeeShopTestDb.Models;
 using CoffeeShopTestDb.Models.Customer;
 using CoffeeShopTestDb.ViewModels.Customer;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -325,18 +326,35 @@ namespace CoffeeShopTestDb.Controllers
         // 3. CUSTOMER LOGOUT
         // ==========================================
 
+        // GET only prepares a customer-bound anti-forgery token or shows
+        // the accessible confirmation screen. It never signs anyone out.
+        [HttpGet]
+        [ActionName(nameof(Logout))]
+        [Authorize(AuthenticationSchemes = CustomerScheme, Roles = "Customer")]
+        public IActionResult ConfirmLogout(
+            [FromServices] IAntiforgery antiforgery,
+            bool prepare = false)
+        {
+            if (!prepare)
+                return View("LogoutConfirmation");
+
+            var tokens = antiforgery.GetAndStoreTokens(HttpContext);
+            return Json(new
+            {
+                fieldName = tokens.FormFieldName,
+                requestToken = tokens.RequestToken
+            });
+        }
+
+        // Authorization selects the same CustomerScheme before MVC validates
+        // the request token. The staff cookie and its identity stay separate.
         [HttpPost]
-        [AllowAnonymous]
+        [Authorize(AuthenticationSchemes = CustomerScheme, Roles = "Customer")]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Logout()
         {
-            await HttpContext.SignOutAsync(
-                CustomerScheme
-            );
-
-            return RedirectToAction(
-                "Index",
-                "Home"
-            );
+            await HttpContext.SignOutAsync(CustomerScheme);
+            return RedirectToAction("Index", "Home");
         }
 
         // ==========================================

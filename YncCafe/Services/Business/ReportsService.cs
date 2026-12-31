@@ -19,7 +19,7 @@ public sealed class ReportsService(CoffeeShopBusinessDbContext db)
         var paid = db.Payments.AsNoTracking().Where(p =>
             p.Status == "Paid" || p.Status == "PartiallyRefunded" || p.Status == "Refunded");
         var cohort = paid.Where(p => p.PaidAt >= from && p.PaidAt < end);
-        var payments = await cohort.Select(p => new { p.PaymentId, p.OrderId, p.Amount, p.Method, p.PaidAt }).ToListAsync(ct);
+        var payments = await cohort.Select(p => new { p.PaymentId, p.OrderId, p.Amount, p.Method, p.BankingProvider, p.PaidAt }).ToListAsync(ct);
 
         var refundQuery = db.Refunds
             .AsNoTracking()
@@ -38,16 +38,18 @@ public sealed class ReportsService(CoffeeShopBusinessDbContext db)
                     r.RefundId,
                     r.PaymentId,
                     r.Amount,
-                    p.Method,
+                    p.Method, p.BankingProvider,
                     r.RefundedAt
                 })
             .ToListAsync(ct);
 
-        var methods = payments.Select(p => p.Method).Concat(refundMovements.Select(r => r.Method)).Distinct()
+        static string Channel(string method,string? provider) =>
+            method=="MobileBanking" ? (string.IsNullOrWhiteSpace(provider) ? "Mobile banking" : "Mobile · "+provider.Trim()) : method;
+        var methods = payments.Select(p => Channel(p.Method,p.BankingProvider)).Concat(refundMovements.Select(r => Channel(r.Method,r.BankingProvider))).Distinct()
             .OrderBy(x => x).Select(m => new MethodReport(m,
-                payments.Where(p => p.Method == m).Sum(p => p.Amount),
-                refundMovements.Where(r => r.Method == m).Sum(r => r.Amount),
-                payments.Count(p => p.Method == m))).ToList();
+                payments.Where(p => Channel(p.Method,p.BankingProvider) == m).Sum(p => p.Amount),
+                refundMovements.Where(r => Channel(r.Method,r.BankingProvider) == m).Sum(r => r.Amount),
+                payments.Count(p => Channel(p.Method,p.BankingProvider) == m))).ToList();
         // Both dates were constrained to non-null by the SQL predicates.
         var grossDays = payments.GroupBy(p => Convert.ToDateTime(p.PaidAt).Date).ToDictionary(g => g.Key, g => g.Sum(p => p.Amount));
         var refundDays = refundMovements.GroupBy(r => Convert.ToDateTime(r.RefundedAt).Date).ToDictionary(g => g.Key, g => g.Sum(r => r.Amount));
@@ -55,28 +57,61 @@ public sealed class ReportsService(CoffeeShopBusinessDbContext db)
             .Select(d => new DailyReport(d, grossDays.GetValueOrDefault(d), refundDays.GetValueOrDefault(d))).ToList();
 
         // Order-cohort margin: payments in range, related refunds and costs before end.
-        var cohortRefunds = await (from r in refundQuery
+        var linked = await (from r in refundQuery
             join p in cohort on r.PaymentId equals p.PaymentId
             where r.RefundedAt < end
-            select (decimal?)r.Amount).SumAsync(ct) ?? 0m;
+            select new { p.OrderId, p.PaymentId, r.Amount, r.RefundScope, r.OrderItemId }).ToListAsync(ct);
+        var cohortRefunds = linked.Sum(r=>r.Amount);
         var orderIds = cohort.Select(p => p.OrderId).Distinct();
         var costRows = await db.InventoryTransactions.AsNoTracking()
             .Where(t => t.OrderId.HasValue && orderIds.Contains(t.OrderId.Value) && t.CreatedAt < end &&
                 (t.TransactionType == "OrderConsumption" || t.TransactionType == "RefundRestock"))
-            .Select(t => new { t.OrderId, t.TransactionType, t.QuantityChange, t.UnitCost }).ToListAsync(ct);
-        var costs = costRows.ToLookup(t => t.OrderId);
-        var missing = payments.Select(p => p.OrderId).Distinct().Count(id =>
-            !costs[id].Any(t => t.TransactionType == "OrderConsumption") ||
-            costs[id].Any(t => t.UnitCost == null || t.UnitCost < 0 ||
-                (t.TransactionType == "OrderConsumption" && t.QuantityChange >= 0) ||
-                (t.TransactionType == "RefundRestock" && t.QuantityChange <= 0)) ||
-            costs[id].Sum(t => -t.QuantityChange * (t.UnitCost ?? 0m)) < 0m);
-        decimal? cohortCost = missing == 0 ? costRows.Sum(t => -t.QuantityChange * (t.UnitCost ?? 0m)) : null;
-        var menuRows = await db.OrderItems.AsNoTracking().Where(i => orderIds.Contains(i.OrderId))
-            .GroupBy(i => new { i.MenuId, i.Menu.Name })
-            .Select(g => new { g.Key.Name, Cups = g.Sum(i => (long)i.Quantity), Gross = g.Sum(i => i.Quantity * i.UnitPrice) })
-            .OrderByDescending(x => x.Cups).ThenBy(x => x.Name).ToListAsync(ct);
-        var menus = menuRows.Select(x => new MenuReport(x.Name, x.Cups, x.Gross)).ToList();
+            .Select(t => new { t.OrderId, t.OrderItemId, t.TransactionType, t.QuantityChange, t.UnitCost }).ToListAsync(ct);
+        var lines = await db.OrderItems.AsNoTracking().Where(i=>orderIds.Contains(i.OrderId))
+            .Select(i=>new { i.OrderId, i.OrderItemId, i.MenuId, i.Menu.Name, i.Quantity,
+                Sales=i.Subtotal ?? i.Quantity*i.UnitPrice }).ToListAsync(ct);
+        var byOrder=lines.ToLookup(i=>i.OrderId);
+        var movements=costRows.ToLookup(t=>t.OrderId);
+        var byLine=costRows.ToLookup(t=>t.OrderItemId);
+        var backs=linked.ToLookup(r=>r.OrderId);
+        var paidByOrder=payments.ToLookup(p=>p.OrderId);
+        var invalidCost=new HashSet<int>();
+        var invalidSplit=new HashSet<int>();
+        foreach(var group in paidByOrder)
+        {
+            int id=group.Key;
+            var items=byOrder[id].ToDictionary(i=>i.OrderItemId);
+            if (group.Count()!=1 || items.Count==0 ||
+                movements[id].Any(t=>!t.OrderItemId.HasValue || !items.ContainsKey(t.OrderItemId.Value) ||
+                    t.UnitCost==null || t.UnitCost<0 ||
+                    (t.TransactionType=="OrderConsumption" ? t.QuantityChange>=0 : t.QuantityChange<=0)) ||
+                items.Keys.Any(k=>!byLine[k].Any(t=>t.TransactionType=="OrderConsumption") ||
+                    byLine[k].Sum(t=>-t.QuantityChange*(t.UnitCost??0m))<0))
+                invalidCost.Add(id);
+
+            // Only split an exact full-order refund or an exact menu-line refund.
+            var total=items.Values.Sum(i=>i.Sales);
+            if (group.Count()!=1 || total!=group.Sum(p=>p.Amount) || backs[id].Count()>1 ||
+                backs[id].Any(r=>r.RefundScope=="FullOrder" ? r.Amount!=total || r.OrderItemId.HasValue :
+                    r.RefundScope!="MenuItem" || !r.OrderItemId.HasValue ||
+                    !items.TryGetValue(r.OrderItemId.Value,out var line) || line.Sales!=r.Amount))
+                invalidSplit.Add(id);
+        }
+        int missing=invalidCost.Count;
+        decimal? cohortCost=missing==0 ? costRows.Sum(t=>-t.QuantityChange*(t.UnitCost??0m)) : null;
+        var collections=payments.OrderBy(p=>p.PaidAt).ThenBy(p=>p.PaymentId).Select(p=>new CollectionRow(
+            p.PaymentId,p.OrderId,p.PaidAt!.Value,p.Method,p.BankingProvider,p.Amount,
+            backs[p.OrderId].Where(r=>r.PaymentId==p.PaymentId).Sum(r=>r.Amount),
+            invalidCost.Contains(p.OrderId) ? null : movements[p.OrderId].Sum(t=>-t.QuantityChange*(t.UnitCost??0m)))).ToList();
+        var profits=lines.GroupBy(i=>new { i.MenuId,i.Name }).Select(g=>new MenuProfit(
+            g.Key.MenuId,g.Key.Name,g.Sum(i=>(long)i.Quantity),g.Sum(i=>i.Sales),
+            g.Any(i=>invalidSplit.Contains(i.OrderId)) ? null :
+                g.Sum(i=>backs[i.OrderId].Any(r=>r.RefundScope=="FullOrder" || r.OrderItemId==i.OrderItemId) ? i.Sales : 0m),
+            g.Any(i=>invalidCost.Contains(i.OrderId)) ? null :
+                g.Sum(i=>byLine[i.OrderItemId].Sum(t=>-t.QuantityChange*(t.UnitCost??0m)))))
+            .OrderByDescending(x=>x.Profit).ThenBy(x=>x.Name).ToList();
+        var menus=profits.OrderByDescending(x=>x.Units).ThenBy(x=>x.Name)
+            .Select(x=>new MenuReport(x.Name,x.Units,x.Sales)).ToList();
 
         var raw = await db.RawItems.AsNoTracking().Select(r => new { r.RawItemId, r.Name, r.BaseUnit, r.ReorderLevel, r.IsActive,
             Physical = r.Inventory == null ? 0m : r.Inventory.QuantityOnHand }).OrderBy(r => r.Name).ToListAsync(ct);
@@ -112,8 +147,11 @@ public sealed class ReportsService(CoffeeShopBusinessDbContext db)
             .GroupBy(b => new { b.SupplierDelivery.SupplierId, b.SupplierDelivery.Supplier.Name })
             .Select(g => new { g.Key.Name, Deliveries = g.Select(b => b.SupplierDeliveryId).Distinct().Count(),
                 Total = g.Sum(b => b.LineTotal ?? b.QuantityReceived * b.UnitCost) }).ToListAsync(ct);
+        var refundList=refundMovements.OrderByDescending(r=>r.RefundedAt).ThenByDescending(r=>r.RefundId)
+            .Select(r=>new RefundReport(r.RefundId,r.PaymentId,Channel(r.Method,r.BankingProvider),r.Amount,Convert.ToDateTime(r.RefundedAt))).ToList();
         return new ReportsViewModel { From = from, To = to, Days = days, Methods = methods, Menus = menus,
-            RefundCount = refundMovements.Count, RecentRefunds = refundMovements.OrderByDescending(r => r.RefundedAt).ThenByDescending(r => r.RefundId).Take(100).Select(r => new RefundReport(r.RefundId, r.PaymentId, r.Method, r.Amount, Convert.ToDateTime(r.RefundedAt))).ToList(), CohortRefunds = cohortRefunds, CohortCost = cohortCost, MissingCostOrders = missing,
+            Profits=profits, Collections=collections, AllRefunds=refundList,
+            RefundCount=refundList.Count, RecentRefunds=refundList.Take(100).ToList(), CohortRefunds = cohortRefunds, CohortCost = cohortCost, MissingCostOrders = missing,
             Inventory = inventory, Expiring = expiring, ExpiredCount = expiry.Count(b => b.ExpiryDate!.Value < today),
             ExpiringCount = expiry.Count(b => b.ExpiryDate!.Value >= today),
             Suppliers = purchaseRows.OrderByDescending(x => x.Total).Select(x => new SupplierReport(x.Name, x.Deliveries, x.Total)).ToList() };

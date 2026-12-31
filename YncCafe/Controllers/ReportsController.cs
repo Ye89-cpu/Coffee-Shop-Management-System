@@ -9,7 +9,7 @@ namespace CoffeeShopTestDb.Controllers;
 public sealed class ReportsController(ReportsService reports) : Controller
 {
     [HttpGet]
-    public async Task<IActionResult> Index(DateTime? from, DateTime? to, CancellationToken ct)
+    public async Task<IActionResult> Index(DateTime? from, DateTime? to, CancellationToken ct, bool excel = false)
     {
         if (!ModelState.IsValid) return BadRequest("Invalid date.");
         var today = DateTime.Today;
@@ -17,6 +17,10 @@ public sealed class ReportsController(ReportsService reports) : Controller
         var finish = (to ?? today).Date;
         if (start > finish || finish > today || (finish - start).Days > 365)
             return BadRequest("Choose a valid date range of up to 366 days, ending no later than today.");
-        return View(await reports.GetAsync(start, finish, ct));
+        var report=await reports.GetAsync(start,finish,ct);
+        if (excel) return File(ReportWorkbook.Export(report),
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            $"YNC-{start:yyyyMMdd}-{finish:yyyyMMdd}.xlsx");
+        return View(report);
     }
 }

@@ -95,7 +95,7 @@
 
             <div class="table-responsive">
 
-                <table class="table table-hover align-middle">
+                <table data-admin-list="" class="table table-hover align-middle">
 
                     <thead class="table-light">
 
@@ -126,7 +126,7 @@
                             decimal stock =
                                 item.Inventory?.QuantityOnHand ?? 0m;
 
-                            <tr>
+                            <tr data-tag="@(item.IsActive ? "Active" : "Inactive")">
 
                                 <td>@item.RawItemId</td>
 

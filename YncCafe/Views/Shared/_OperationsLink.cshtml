@@ -1,7 +1,11 @@
+@inject Microsoft.Extensions.Configuration.IConfiguration YncConfig
 @if (User.IsInRole("Admin"))
 {
     <a asp-controller="Operations" asp-action="Index" class="btn btn-outline-primary my-3">
         Production, profit &amp; stock checks
     </a>
+    if (YncConfig["ShowCostCheck"] == "true")
+    {
     <a asp-controller="CostCheck" asp-action="Index" class="btn btn-outline-secondary my-3">Delivery cost check</a>
+    }
 }

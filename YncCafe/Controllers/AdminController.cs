@@ -1,4 +1,6 @@
-﻿
+using System.Security.Claims;
+using CoffeeShopTestDb.Services;
+
 using CoffeeShopTestDb.Data;
 using CoffeeShopTestDb.Models;
 using CoffeeShopTestDb.ViewModels;
@@ -56,6 +58,7 @@ namespace CoffeeShopTestDb.Controllers
         [HttpGet]
         public IActionResult CreateCashier()
         {
+            ViewData["Rights"] = CounterAccess.Orders;
             return View(new CreateCashierViewModel());
         }
 
@@ -66,8 +69,11 @@ namespace CoffeeShopTestDb.Controllers
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> CreateCashier(
-            CreateCashierViewModel model)
+            CreateCashierViewModel model, [FromForm] int[]? rights)
         {
+            if (!CounterAccess.TryMask(rights, out int mask)) return BadRequest();
+            if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out int editor)) return Forbid();
+            ViewData["Rights"] = mask;
             if (!ModelState.IsValid)
             {
                 return View(model);
@@ -134,7 +140,10 @@ namespace CoffeeShopTestDb.Controllers
 
             try
             {
+                await using var tx = await _context.Database.BeginTransactionAsync();
                 await _context.SaveChangesAsync();
+                await CounterAccess.SaveAsync(_context, cashier.UserId, mask, editor);
+                await tx.CommitAsync();
             }
             catch (DbUpdateException)
             {
@@ -149,6 +158,41 @@ namespace CoffeeShopTestDb.Controllers
             TempData["SuccessMessage"] =
                 "Cashier account created successfully.";
 
+            return RedirectToAction(nameof(Users));
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> Permissions(int id)
+        {
+            var user = await _context.Users.AsNoTracking()
+                .SingleOrDefaultAsync(u => u.UserId == id && u.Role.RoleName == "Cashier");
+            if (user == null) return NotFound();
+            ViewData["Rights"] = await CounterAccess.ReadAsync(_context,id);
+            return View(user);
+        }
+
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> Permissions(int id, [FromForm] int[]? rights,
+            [FromServices] CoffeeShopTestDb.Data.Business.CoffeeShopBusinessDbContext store)
+        {
+            if (!ModelState.IsValid || !CounterAccess.TryMask(rights,out int mask)) return BadRequest();
+            if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out int editor)) return Forbid();
+            await using var tx = await _context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+            var user = await _context.Users.AsNoTracking()
+                .SingleOrDefaultAsync(u => u.UserId == id && u.Role.RoleName == "Cashier");
+            if (user == null) return NotFound();
+            // Lock this grant until the assigned-payout check and commit finish.
+            await CounterAccess.SaveAsync(_context,id,mask,editor);
+            if ((mask & CounterAccess.Payout) == 0 && await store.Refunds.AnyAsync(r =>
+                    r.Status == "Approved" && r.PayoutStartedByUserId == id))
+            {
+                await tx.RollbackAsync();
+                ModelState.AddModelError("", "This cashier has an assigned payout. Reconcile it before removing payout access.");
+                ViewData["Rights"] = await CounterAccess.ReadAsync(_context,id);
+                return View(user);
+            }
+            await tx.CommitAsync();
+            TempData["SuccessMessage"] = "Permissions updated for " + user.FullName + ".";
             return RedirectToAction(nameof(Users));
         }
     }

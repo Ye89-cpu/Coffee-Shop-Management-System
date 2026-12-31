@@ -51,8 +51,20 @@ namespace CoffeeShopTestDb.Controllers
         [HttpGet]
         public async Task<IActionResult> History(
             string? search,
-            string? type)
+            string? type, DateTime? fromDate, DateTime? toDate, string? period, int pageNumber=1)
         {
+            var today = DateTime.Today;
+            if (period is "today" or "yesterday" or "week" or "month")
+            {
+                toDate = period == "yesterday" ? today.AddDays(-1) : today;
+                fromDate = period switch { "week"=>today.AddDays(-6), "month"=>today.AddDays(1-today.Day), _=>toDate };
+            }
+            if (!ModelState.IsValid || fromDate > toDate || toDate?.Date == DateTime.MaxValue.Date)
+                return BadRequest("Check the dates and filter values.");
+            ViewData["StartDay"] = fromDate?.ToString("yyyy-MM-dd");
+            ViewData["EndDay"] = toDate?.ToString("yyyy-MM-dd");
+            ViewData["Term"] = search;
+            ViewData["Kind"] = type;
             var model = new InventoryHistoryViewModel
             {
                 Search = search,
@@ -94,12 +106,17 @@ namespace CoffeeShopTestDb.Controllers
                     t.TransactionType == type);
             }
 
-            // Latest 200 matching records
+            if (fromDate.HasValue) query=query.Where(t=>t.CreatedAt>=fromDate.Value.Date);
+            if (toDate.HasValue) query=query.Where(t=>t.CreatedAt<toDate.Value.Date.AddDays(1));
+            var count = await query.CountAsync();
+            int pages = Math.Max(1,(count+9)/10);
+            pageNumber = Math.Clamp(pageNumber,1,pages);
+            ViewData["PageInfo"] = (pageNumber,pages,count);
             model.Transactions = await query
                 .OrderByDescending(t => t.CreatedAt)
                 .ThenByDescending(t =>
                     t.InventoryTransactionId)
-                .Take(200)
+                .Skip((pageNumber-1)*10).Take(10)
                 .ToListAsync();
 
             // Get staff IDs

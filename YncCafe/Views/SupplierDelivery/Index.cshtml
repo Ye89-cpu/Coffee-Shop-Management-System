@@ -1,4 +1,6 @@
-﻿@model IEnumerable<CoffeeShopTestDb.Models.Business.SupplierDelivery>
+@using CoffeeShopTestDb.Services
+@inject CounterAccess Grants
+@model IEnumerable<CoffeeShopTestDb.Models.Business.SupplierDelivery>
 
 @{
     ViewData["Title"] = "Supplier Delivery History";
@@ -15,7 +17,7 @@
             </p>
         </div>
 
-        @if (User.IsInRole("Admin") || User.IsInRole("Cashier"))
+        @if (User.IsInRole("Admin") || Grants.Allows("SupplierDelivery", "Create"))
         {
             <a asp-action="Create"
                class="btn btn-success">
@@ -34,13 +36,14 @@
                   method="get"
                   class="row g-3">
 
+
                 <div class="col-md-4">
                     <label class="form-label">Search</label>
 
                     <input name="search"
                            value="@(ViewData["Search"])"
                            class="form-control"
-                           placeholder="Supplier or batch number..." />
+                           placeholder="Supplier, driver or batch..." />
                 </div>
 
                 <div class="col-md-3">
@@ -75,6 +78,13 @@
 
                 </div>
 
+                <div class="col-12 d-flex flex-wrap gap-2 align-items-end">
+                <label>Delivery ID<input type="number" min="1" name="deliveryId" class="form-control" value="@ViewData["DeliveryId"]" /></label>
+                <button name="period" value="today" class="btn btn-outline-dark">Today</button>
+                <button name="period" value="yesterday" class="btn btn-outline-dark">Yesterday</button>
+                <button name="period" value="week" class="btn btn-outline-dark">Last 7 days</button>
+                <button name="period" value="month" class="btn btn-outline-dark">This month</button>
+                </div>
             </form>
 
         </div>
@@ -107,7 +117,7 @@
                         {
                             decimal total =
                                 delivery.SupplierDeliveryItems
-                                    .Sum(i => i.LineTotal ?? 0m);
+                                    .Sum(i => i.LineTotal ?? i.QuantityReceived * i.UnitCost);
 
                             <tr>
                                 <td>#@delivery.SupplierDeliveryId</td>
@@ -156,19 +166,28 @@
 
             </div>
 
-            <small class="text-muted">
-                Showing up to 200 latest matching deliveries.
-            </small>
+            @{
+                var (current, pages, count) = ((int,int,int))ViewData["PageInfo"]!;
+                string? ListPage(int n) => Url.Action("Index",new { pageNumber=n, search=ViewData["Term"], fromDate=ViewData["StartDay"], toDate=ViewData["EndDay"], deliveryId=ViewData["DeliveryId"], type=ViewData["Kind"] });
+            }
+            <nav class="d-flex align-items-center gap-2 flex-wrap">
+                <span class="me-auto">@count results · Page @current of @pages</span>
+                @if (current>1) { <a class="btn btn-outline-dark" href="@ListPage(current-1)">Previous</a> }
+                @if (current<pages) { <a class="btn btn-dark" href="@ListPage(current+1)">Next</a> }
+            </nav>
 
         </div>
     </div>
 
-    <a asp-controller="Inventory"
+    @if (User.IsInRole("Admin") || Grants.Allows("Inventory", "Index"))
+            {
+            <a asp-controller="Inventory"
        asp-action="Index"
        class="btn btn-secondary mt-3">
 
         Back to Inventory
 
     </a>
+            }
 
 </div>

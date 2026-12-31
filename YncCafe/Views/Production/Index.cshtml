@@ -31,12 +31,6 @@
 
         <div class="d-flex gap-2">
 
-            <a asp-controller="ProductionRecipe"
-               asp-action="Index"
-               class="btn btn-outline-secondary">
-                Production Recipes
-            </a>
-
             <a asp-action="Create"
                class="btn btn-primary">
                 + New Production
@@ -164,7 +158,7 @@
 
             <div class="table-responsive">
 
-                <table class="table table-hover align-middle">
+                <table data-admin-list="" class="table table-hover align-middle">
 
                     <thead class="table-light">
 
@@ -201,7 +195,7 @@
                         {
                             var lot = item.FinishedProductBatch;
 
-                            <tr>
+                            <tr data-tag="@item.Status">
 
                                 <td>
                                     <small class="fw-semibold text-break">

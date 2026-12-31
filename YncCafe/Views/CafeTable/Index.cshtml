@@ -35,6 +35,11 @@
         </div>
     }
 
+    @if (TempData["QrWarning"] is string warning)
+    {
+        <div class="alert alert-warning" role="alert">@warning</div>
+    }
+
     <!-- SUMMARY -->
 
     <div class="row g-3 mb-4">
@@ -74,6 +79,7 @@
 
         @foreach (var table in Model)
         {
+            var deleted = table.Qrtoken.StartsWith("revoked-", System.StringComparison.OrdinalIgnoreCase);
             <div class="col-sm-6 col-lg-4">
 
                 <div class="card shadow-sm h-100">
@@ -92,7 +98,7 @@
 
                         </span>
 
-                        @if (table.IsActive)
+                        @if (table.IsActive && !deleted)
                         {
                             <div class="my-3">
 
@@ -103,7 +109,7 @@
 
                             </div>
 
-                            <div class="d-flex justify-content-center gap-2">
+                            <div class="d-flex justify-content-center flex-wrap gap-2">
 
                                 <a asp-controller="CafeTable"
                                    asp-action="Print"
@@ -132,7 +138,7 @@
                         else
                         {
                             <p class="text-muted my-4">
-                                QR ordering is disabled.
+                                @(deleted ? "QR deleted. The old code is invalid." : "QR ordering is disabled.")
                             </p>
                         }
 
@@ -140,7 +146,7 @@
                         {
                             <hr />
 
-                            <div class="d-flex justify-content-center gap-2">
+                            <div class="d-flex justify-content-center flex-wrap gap-2">
 
                                 <a asp-controller="CafeTable"
                                    asp-action="Edit"
@@ -151,25 +157,28 @@
 
                                 </a>
 
-                                <form asp-controller="CafeTable"
-                                      asp-action="SetStatus"
-                                      asp-route-id="@table.CafeTableId"
-                                      method="post">
-
-                                    <input type="hidden"
-                                           name="isActive"
-                                           value="@((!table.IsActive).ToString().ToLowerInvariant())" />
-
-                                    <button type="submit"
-                                            class="btn btn-sm btn-outline-dark">
-
-                                        @(table.IsActive
-                                            ? "Disable"
-                                            : "Enable")
-
-                                    </button>
-
-                                </form>
+                                @if (deleted)
+                                {
+                                    <form asp-controller="CafeTable" asp-action="GenerateNewQr"
+                                          asp-route-id="@table.CafeTableId" method="post">
+                                        <input type="hidden" name="expectedToken" value="@table.Qrtoken" />
+                                        <button type="submit" class="btn btn-sm btn-success">Generate New QR</button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <form asp-controller="CafeTable" asp-action="SetStatus"
+                                          asp-route-id="@table.CafeTableId" method="post">
+                                        <input type="hidden" name="isActive" value="@((!table.IsActive).ToString().ToLowerInvariant())" />
+                                        <button type="submit" class="btn btn-sm btn-outline-dark">
+                                            @(table.IsActive ? "Disable" : "Enable")
+                                        </button>
+                                    </form>
+                                    <a asp-controller="CafeTable" asp-action="ConfirmDeleteQr"
+                                       asp-route-id="@table.CafeTableId" class="btn btn-sm btn-outline-danger">
+                                        Delete QR
+                                    </a>
+                                }
 
                             </div>
                         }

@@ -1,6 +1,7 @@
-﻿
+
 using System.Security.Claims;
 using CoffeeShopTestDb.Data;
+using CoffeeShopTestDb.Services;
 using CoffeeShopTestDb.Data.Business;
 using CoffeeShopTestDb.Services.Business;
 using CoffeeShopTestDb.ViewModels.Business;
@@ -93,7 +94,7 @@ namespace CoffeeShopTestDb.Controllers
                 TempData["ErrorMessage"] =
                     "This order is not ready for payment.";
 
-                return RedirectToAction(nameof(Index));
+                return RedirectToAction("Index", "CashierOrder", new { status = "Confirmed" });
             }
 
             var model = new PaymentFormViewModel
@@ -200,18 +201,12 @@ namespace CoffeeShopTestDb.Controllers
         // =====================================
 
         [HttpGet]
-        public async Task<IActionResult> History()
+        public async Task<IActionResult> History(DateTime? from, DateTime? to,
+            int pageNumber = 1, string? filter = null, int? number = null)
         {
-            var payments = await _context.Payments
-                .AsNoTracking()
-                .Include(p => p.Order)
-                    .ThenInclude(o => o.CafeTable)
-                .OrderByDescending(p => p.PaidAt)
-                .ThenByDescending(p => p.PaymentId)
-                .Take(200)
-                .ToListAsync();
-
-            return View(payments);
+            if (!ModelState.IsValid || !PaymentList.Valid(from,to,filter,number))
+                return BadRequest("Check the date range, record number and filter.");
+            return View(await PaymentList.LoadAsync(_context,from,to,pageNumber,filter,number,false));
         }
 
         // =====================================
@@ -219,10 +214,12 @@ namespace CoffeeShopTestDb.Controllers
         // =====================================
 
         [HttpGet]
-        public async Task<IActionResult> Receipt(int id)
+        public async Task<IActionResult> Receipt(int id, [FromServices] CounterAccess access)
         {
             var payment = await _context.Payments
                 .AsNoTracking()
+                .Include(p => p.Refunds)
+                .AsSplitQuery()
                 .Include(p => p.Order)
                     .ThenInclude(o => o.CafeTable)
                 .Include(p => p.Order)
@@ -233,6 +230,10 @@ namespace CoffeeShopTestDb.Controllers
 
             if (payment == null)
                 return NotFound();
+
+            if (!User.IsInRole("Admin") && !access.Has(CounterAccess.History) &&
+                (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out int staff) ||
+                 payment.ReceivedByUserId != staff)) return Forbid();
 
             if (payment.ReceivedByUserId.HasValue)
             {

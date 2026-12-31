@@ -1,4 +1,4 @@
-﻿@model CoffeeShopTestDb.ViewModels.CreateCashierViewModel
+@model CoffeeShopTestDb.ViewModels.CreateCashierViewModel
 
 @{
     ViewData["Title"] = "Create Cashier";
@@ -98,6 +98,7 @@
                     Account Status: <strong>Active</strong>
                 </div>
 
+                <partial name="_CounterRights" />
                 <button type="submit"
                         class="btn btn-primary w-100">
                     Create Cashier Account

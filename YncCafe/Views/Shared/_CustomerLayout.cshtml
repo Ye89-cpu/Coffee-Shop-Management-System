@@ -1,3 +1,10 @@
+@{
+    var cafeShareUrl = Url.Action("PublicMenu", "Home", null, Context.Request.Scheme) ?? "/PublicMenu";
+    var encodedCafeShareUrl = Uri.EscapeDataString(cafeShareUrl);
+    var encodedCafeShareText = Uri.EscapeDataString("Discover Y'NC Cafe");
+    var encodedWhatsappText = Uri.EscapeDataString("Discover YNC Cafe: " + cafeShareUrl);
+    var encodedEmailBody = Uri.EscapeDataString("Discover YNC Cafe: " + cafeShareUrl);
+}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -33,6 +40,14 @@
     @await RenderSectionAsync("Styles", required: false)
 
     <link rel="stylesheet" href="~/css/ync-customer-shell.css" asp-append-version="true" />
+    <style>
+        .yc-socials{margin-top:22px;padding-top:16px;border-top:1px solid rgba(255,255,255,.09)}
+        .yc-socials>small{display:block;color:#d9a875;font-size:10px;font-weight:800;letter-spacing:.18em;margin-bottom:11px}
+        .yc-social-links{display:flex;flex-wrap:wrap;gap:9px}
+        .yc-social-links a,.yc-social-links button{width:38px;height:38px;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.14);border-radius:12px;background:rgba(255,255,255,.06);color:#f4d2ac;text-decoration:none;font-size:16px;transition:transform .2s,background .2s,color .2s;cursor:pointer}
+        .yc-social-links a:hover,.yc-social-links button:hover{transform:translateY(-3px);background:#e7b77e;color:#2b1b13}
+        @@media(max-width:700px){.yc-social-links a,.yc-social-links button{width:42px;height:42px}}
+    </style>
 </head>
 
 <body>
@@ -121,7 +136,7 @@
 
                             <form asp-controller="CustomerAccount"
                                   asp-action="Logout"
-                                  method="post">
+                                  method="get" asp-antiforgery="false" data-customer-logout="true">
 
                                 <button type="submit"
                                         class="ca-logout-btn"
@@ -165,6 +180,20 @@
                         <a asp-controller="Home" asp-action="PublicMenu" asp-route-search="Tea">Tea</a>
                         <a asp-controller="Home" asp-action="PublicMenu" asp-route-search="Juice">Juice</a>
                     </div>
+                    <div class="yc-socials" aria-label="Share Y'NC Cafe">
+                        <small>SHARE Y'NC CAFE</small>
+                        <div class="yc-social-links">
+                            <a href="https://www.facebook.com/sharer/sharer.php?u=@encodedCafeShareUrl"
+                               target="_blank" rel="noopener noreferrer" aria-label="Share on Facebook" title="Share on Facebook"><i class="fa-brands fa-facebook-f"></i></a>
+                            <a href="https://t.me/share/url?url=@encodedCafeShareUrl&amp;text=@encodedCafeShareText"
+                               target="_blank" rel="noopener noreferrer" aria-label="Share on Telegram" title="Share on Telegram"><i class="fa-brands fa-telegram"></i></a>
+                            <a href="https://wa.me/?text=@encodedWhatsappText"
+                               target="_blank" rel="noopener noreferrer" aria-label="Share on WhatsApp" title="Share on WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>
+                            <a href="mailto:?subject=Y%27NC%20Cafe&amp;body=@encodedEmailBody"
+                               aria-label="Share by email" title="Share by email"><i class="fa-regular fa-envelope"></i></a>
+                            <button type="button" class="yc-copy-link" data-copy-cafe-link="@cafeShareUrl" aria-label="Copy public menu link" title="Copy public menu link"><i class="fa-solid fa-link"></i></button>
+                        </div>
+                    </div>
                 </section>
                 <section><h2>Explore</h2>
                     <a asp-controller="Home" asp-action="Index">Home</a>
@@ -202,12 +231,27 @@
                     <a asp-controller="Account" asp-action="Login"><i class="fa-solid fa-user-lock"></i>Staff login</a>
                 </section>
             </div>
-            <div class="yc-end"><span>© @DateTime.Now.Year Y’NC CAFE. All rights reserved.</span>
+            <div class="yc-end"><span>© @(Math.Max(2027, DateTime.Now.Year)) Y’NC CAFE. All rights reserved.</span>
                 <a href="#ycStart">Back to top ↑</a></div>
         </div>
     </footer>
     <partial name="_YncConsent" />
     <script src="~/js/ync-shell.js" asp-append-version="true" defer></script>
+    <script>
+        document.addEventListener("click", async function (event) {
+            const button = event.target.closest("[data-copy-cafe-link]");
+            if (!button) return;
+            const original = button.innerHTML;
+            try {
+                await navigator.clipboard.writeText(button.dataset.copyCafeLink);
+                button.innerHTML = '<i class="fa-solid fa-check"></i>';
+                button.setAttribute("title", "Link copied");
+            } catch {
+                window.prompt("Copy this link:", button.dataset.copyCafeLink);
+            }
+            window.setTimeout(() => { button.innerHTML = original; }, 1800);
+        });
+    </script>
 
     <!-- JAVASCRIPT -->
 
@@ -228,5 +272,6 @@
     }
     @await RenderSectionAsync("Scripts", required: false)
 
+    <script src="~/js/ync-customer-logout.js" asp-append-version="true" defer></script>
 </body>
 </html>

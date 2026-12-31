@@ -1,7 +1,9 @@
-﻿@model IEnumerable<CoffeeShopTestDb.Models.Business.Order>
+@using CoffeeShopTestDb.Services
+@inject CounterAccess Grants
+@model IEnumerable<CoffeeShopTestDb.Models.Business.Order>
 
 @{
-    ViewData["Title"] = "Payment Management";
+    ViewData["Title"] = "Collect payment";
 
     var orders = Model?.ToList()
         ?? new List<CoffeeShopTestDb.Models.Business.Order>();
@@ -13,19 +15,22 @@
         align-items-center mb-4">
 
         <div>
-            <h2>Payment Management</h2>
+            <h2>Collect payment</h2>
 
             <p class="text-muted">
                 Collect cash and mobile banking payments.
             </p>
         </div>
 
-        <a asp-action="History"
+        @if (User.IsInRole("Admin") || Grants.Allows("Payment", "History"))
+            {
+            <a asp-action="History"
            class="btn btn-dark">
 
             Payment History
 
         </a>
+            }
 
     </div>
 
@@ -51,12 +56,11 @@
         <div class="col-md-6">
             <div class="card p-3 shadow-sm">
 
-                <small>Outstanding Amount</small>
+                <small>Total due</small>
 
                 <h2 class="text-success">
 
-                    @orders.Sum(o => o.TotalAmount)
-                    .ToString("N2") MMK
+                    @orders.Sum(o => o.TotalAmount).ToString("N2") MMK
 
                 </h2>
 
@@ -73,7 +77,7 @@
 
         <div class="card-body table-responsive">
 
-            <table class="table align-middle">
+            <table data-admin-list="Order or table" class="table align-middle">
 
                 <thead>
                     <tr>

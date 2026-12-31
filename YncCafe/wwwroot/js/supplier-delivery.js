@@ -1,4 +1,4 @@
-﻿
+
 // @ts-nocheck
 
 document.addEventListener("DOMContentLoaded", function () {
@@ -152,17 +152,51 @@ document.addEventListener("DOMContentLoaded", function () {
                     excelButton.dataset.importUrl,
                     {
                         method: "POST",
-                        body: formData
+                        headers: {
+                            "X-Requested-With": "XMLHttpRequest",
+                            "Accept": "application/json"
+                        },
+                        body: formData,
+                        credentials: "same-origin"
                     }
                 );
+
+                const contentType =
+                    response.headers.get("content-type") || "";
+
+                // Do not parse HTML login/access-denied/error pages as JSON.
+                if (!contentType.toLowerCase().includes("application/json")) {
+                    const responseText = await response.text();
+
+                    if (response.status === 401) {
+                        throw new Error("Your session has expired. Please log in again.");
+                    }
+
+                    if (response.status === 403) {
+                        throw new Error("You do not have permission to import Excel files. Ask an administrator to enable the 'Receive deliveries and import Excel files' permission.");
+                    }
+
+                    if (response.redirected || responseText.trimStart().startsWith("<")) {
+                        throw new Error("The server returned a page instead of an Excel import response. Please refresh the page and try again. If the problem continues, contact the administrator.");
+                    }
+
+                    throw new Error(
+                        `Unexpected server response (HTTP ${response.status}). Please try again.`
+                    );
+                }
+
                 const result = await response.json();
 
                 if (!response.ok) {
                     throw new Error(
                         Array.isArray(result.errors)
-                            ? result.errors.join("\n")
-                            : "The Excel file could not be imported."
+                            ? result.errors.join("\\n")
+                            : (result.message || "The Excel file could not be imported.")
                     );
+                }
+
+                if (!Array.isArray(result.items)) {
+                    throw new Error("The server response did not contain a valid list of imported items.");
                 }
 
                 result.items.forEach(addImportedItem);

@@ -1,0 +1,12 @@
+@model CoffeeShopTestDb.Models.User
+@{ ViewData["Title"]="Cashier permissions"; }
+<div class="card shadow-sm p-4 mx-auto my-4" style="max-width:650px">
+    <h2>@Model.FullName</h2>
+    <p>@Model.Email</p>
+    <form asp-action="Permissions" asp-route-id="@Model.UserId" method="post">
+        <div asp-validation-summary="All" class="text-danger"></div>
+        <partial name="_CounterRights" />
+        <button class="btn btn-dark" type="submit">Save permissions</button>
+        <a asp-action="Users" class="btn btn-outline-secondary">Cancel</a>
+    </form>
+</div>

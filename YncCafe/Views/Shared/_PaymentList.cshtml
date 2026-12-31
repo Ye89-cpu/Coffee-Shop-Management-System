@@ -1,0 +1,108 @@
+@using CoffeeShopTestDb.Services
+@model PaymentList
+@inject CounterAccess Grants
+@{
+    var today = DateTime.Today;
+    var controller = Model.RefundMode ? "Refund" : "Payment";
+    var action = Model.RefundMode ? "Index" : "History";
+    string? Iso(DateTime? value) => value?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+    string? PageUrl(DateTime? start, DateTime? end, int current = 1) =>
+        Url.Action(action,controller,new { from=Iso(start), to=Iso(end), filter=Model.Filter, number=Model.Number, pageNumber=current });
+    var shortcuts = new (string Text, DateTime? Start, DateTime? End)[] {
+        ("Today",today,today), ("Yesterday",today.AddDays(-1),today.AddDays(-1)),
+        ("Last 7 days",today.AddDays(-6),today), ("Last 30 days",today.AddDays(-29),today),
+        ("This month",today.AddDays(1-today.Day),today), ("All dates",null,null)
+    };
+    var filters = new (string Key,string Label)[] {
+        ("Pending","Awaiting review"), ("Approved","Ready to claim"), ("Claimed","Payout assigned"),
+        ("Rejected","Has rejected request"), ("Paid","Paid"), ("PartiallyRefunded","Partially refunded"), ("Refunded","Fully refunded")
+    };
+    bool refundAccess=Grants.Has(CounterAccess.Request | CounterAccess.Payout);
+}
+<div class="container-fluid py-4">
+    <header class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <h2 class="me-auto mb-0">@ViewData["Title"]</h2>
+        @if (User.IsInRole("Admin")) { <a asp-controller="Payment" asp-action="Index" class="btn btn-outline-dark">Collect payment</a> }
+        @if (Model.RefundMode && Grants.Has(CounterAccess.History)) {
+            <a asp-controller="Payment" asp-action="History" class="btn btn-outline-dark">Payment history</a>
+        }
+        @if (!Model.RefundMode && refundAccess) {
+            <a asp-controller="Refund" asp-action="Index" class="btn btn-outline-dark">Refunds</a>
+        }
+    </header>
+    <section class="card shadow-sm p-3 mb-3">
+        <div class="d-flex flex-wrap gap-2 mb-3">
+            @foreach (var period in shortcuts)
+            {
+                var active = Model.From?.Date == period.Start && Model.To?.Date == period.End;
+                <a href="@PageUrl(period.Start,period.End)" class="btn btn-sm @(active ? "btn-dark" : "btn-outline-secondary")">@period.Text</a>
+            }
+        </div>
+        <form method="get" action="@Url.Action(action,controller)" class="d-flex align-items-end flex-wrap gap-2">
+            <label>Paid from<input class="form-control" type="date" name="from" value="@Iso(Model.From)" /></label>
+            <label>Through<input class="form-control" type="date" name="to" value="@Iso(Model.To)" /></label>
+            <label>Status<select name="filter" class="form-select">
+                <option value="">All statuses</option>
+                @foreach (var f in filters) { <option value="@f.Key" selected="@(Model.Filter == f.Key)">@f.Label</option> }
+            </select></label>
+            <label>Payment or order ID<input class="form-control" name="number" type="number" min="1" value="@Model.Number" /></label>
+            <button class="btn btn-dark">Apply</button>
+            <a class="btn btn-outline-secondary" href="@Url.Action(action,controller)">Reset</a>
+        </form>
+        <small class="mt-2 text-muted">Dates include the full payment day. Refunds show the latest status even if paid out later. All amounts in MMK.</small>
+    </section>
+    @if (Model.RefundMode) { <p>Open requests appear first. Claim an approved payout before returning money. Record it only after verifying the return.</p> }
+    <section class="card shadow-sm p-3">
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead><tr><th>Payment / Order</th><th>Paid at</th><th>Method</th><th class="text-end">Paid</th>
+                    <th class="text-end">Refunded</th><th class="text-end">Net paid</th><th class="text-end">On hold</th>
+                    <th class="text-end">Available</th><th>Status</th><th>Actions</th></tr></thead>
+                <tbody>
+                @foreach (var p in Model.Rows)
+                {
+                    var completed = p.Refunds.Where(r=>r.Status=="Completed").Sum(r=>r.Amount);
+                    var held = p.Refunds.Where(r=>r.Status=="Pending" || r.Status=="Approved").Sum(r=>r.Amount);
+                    var net = p.Amount - completed;
+                    var eligible = p.Order.Status=="Completed" && (p.Status=="Paid" || p.Status=="PartiallyRefunded")
+                        && (p.Method=="Cash" || p.Method=="MobileBanking");
+                    var available = RefundWindow.Open(p,DateTime.Now) && !p.Refunds.Any(r=>r.Status is "Pending" or "Approved" or "Completed") && eligible && ((p.Status=="Paid" && completed==0) || (p.Status=="PartiallyRefunded" && completed>0)) ? Math.Max(0m,net-held) : 0m;
+                    <tr>
+                        <td><b>#@p.PaymentId</b> / #@p.OrderId<small class="d-block text-muted">@(p.Order.CafeTable?.TableNumber ?? "Counter")</small></td>
+                        <td>@(p.PaidAt?.ToString("dd MMM yyyy HH:mm") ?? "—")</td>
+                        <td>@p.Method<small class="d-block">@p.BankingProvider</small></td>
+                        <td class="text-end">@p.Amount.ToString("N2")</td>
+                        <td class="text-end">@completed.ToString("N2")</td>
+                        <td class="text-end fw-bold">@net.ToString("N2")</td>
+                        <td class="text-end">@held.ToString("N2")</td>
+                        <td class="text-end">@available.ToString("N2")
+                        @if(available>0){<small class="d-block">Before @(RefundWindow.Deadline(p)?.ToString("HH:mm:ss"))</small>}
+                        </td>
+                        <td>
+                            @if (net < held || (p.Status=="Refunded" && net!=0) || (p.Status=="Paid" && completed!=0) ||
+                                 (p.Status=="PartiallyRefunded" && (completed<=0 || net<=0)))
+                            { <small class="d-block text-danger">Check totals before payout</small> }
+                            <b>@(p.Status=="PartiallyRefunded" ? "Partially refunded" : p.Status)</b>
+                            @if (p.Refunds.Any(r=>r.Status=="Pending")) { <small class="d-block text-warning-emphasis">Awaiting review</small> }
+                            @if (p.Refunds.Any(r=>r.Status=="Approved" && !r.PayoutStartedByUserId.HasValue)) { <small class="d-block">Ready to claim</small> }
+                            @if (p.Refunds.Any(r=>r.Status=="Approved" && r.PayoutStartedByUserId.HasValue)) { <small class="d-block">Payout assigned</small> }
+                            @if (p.Refunds.Any(r=>r.Status=="Rejected")) { <small class="d-block text-muted">Has rejection</small> }
+                        </td>
+                        <td><div class="d-flex flex-wrap gap-1">
+                            @if (Grants.Has(CounterAccess.History)) { <a asp-controller="Payment" asp-action="Receipt" asp-route-id="@p.PaymentId" class="btn btn-sm btn-outline-dark">Receipt</a> }
+                            @if (refundAccess && (!User.IsInRole("Admin") || p.Refunds.Any())) { <a asp-controller="Refund" asp-action="Details" asp-route-id="@p.PaymentId" class="btn btn-sm btn-dark">Refunds</a> }
+                        </div></td>
+                    </tr>
+                }
+                @if (!Model.Rows.Any()) { <tr><td colspan="10" class="text-center py-4">No matching payments. Try another date or reset filters.</td></tr> }
+                </tbody>
+            </table>
+        </div>
+        <small>Net paid = paid minus completed refunds. New requests close @RefundWindow.Minutes minutes after payment or at midnight on the order date, whichever comes first. One full order or one menu line only.</small>
+        <nav class="d-flex align-items-center gap-2 flex-wrap mt-3" aria-label="Payment pages">
+            <span class="me-auto">@Model.Count results · Page @Model.PageNumber of @Model.Pages</span>
+            @if (Model.PageNumber > 1) { <a class="btn btn-outline-dark" href="@PageUrl(Model.From, Model.To, Model.PageNumber-1)">Previous</a> }
+            @if (Model.PageNumber < Model.Pages) { <a class="btn btn-dark" href="@PageUrl(Model.From, Model.To, Model.PageNumber+1)">Next</a> }
+        </nav>
+    </section>
+</div>

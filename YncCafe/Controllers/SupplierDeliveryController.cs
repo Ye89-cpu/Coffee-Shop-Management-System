@@ -1,4 +1,4 @@
-﻿using CoffeeShopTestDb.Data;
+using CoffeeShopTestDb.Data;
 using System.Security.Claims;
 
 using CoffeeShopTestDb.Data.Business;
@@ -114,7 +114,6 @@ namespace CoffeeShopTestDb.Controllers
         }
 
         [HttpPost]
-        [Authorize(Roles = "Cashier")]
         [ValidateAntiForgeryToken]
         [RequestSizeLimit(6 * 1024 * 1024)]
         public async Task<IActionResult> ImportExcel(
@@ -147,7 +146,6 @@ namespace CoffeeShopTestDb.Controllers
         }
 
         [HttpGet]
-        [Authorize(Roles = "Cashier")]
         public IActionResult DownloadExcelTemplate()
         {
             byte[] template = _service.CreateExcelTemplate();
@@ -190,16 +188,27 @@ namespace CoffeeShopTestDb.Controllers
         [HttpGet]
         public async Task<IActionResult> Index(
             string? search,
-            DateTime? fromDate,
-            DateTime? toDate)
+            int? deliveryId, DateTime? fromDate, DateTime? toDate, string? period, int pageNumber=1)
         {
+            var today = DateTime.Today;
+            if (period is "today" or "yesterday" or "week" or "month")
+            {
+                toDate = period == "yesterday" ? today.AddDays(-1) : today;
+                fromDate = period switch { "week"=>today.AddDays(-6), "month"=>today.AddDays(1-today.Day), _=>toDate };
+            }
+            if (!ModelState.IsValid || fromDate > toDate || toDate?.Date == DateTime.MaxValue.Date)
+                return BadRequest("Check the dates and filter values.");
+            ViewData["StartDay"] = fromDate?.ToString("yyyy-MM-dd");
+            ViewData["EndDay"] = toDate?.ToString("yyyy-MM-dd");
+            ViewData["Term"] = search;
+            ViewData["DeliveryId"] = deliveryId;
             var query = _context.SupplierDeliveries
                 .Include(d => d.Supplier)
                 .Include(d => d.SupplierDeliveryItems)
                 .AsNoTracking()
                 .AsQueryable();
 
-            // Search supplier or batch
+            if (deliveryId.HasValue) query=query.Where(d=>d.SupplierDeliveryId==deliveryId);
             if (!string.IsNullOrWhiteSpace(search))
             {
                 string keyword = search.Trim();
@@ -233,10 +242,14 @@ namespace CoffeeShopTestDb.Controllers
             ViewData["ToDate"] =
                 toDate?.ToString("yyyy-MM-dd");
 
+            var count = await query.CountAsync();
+            int pages = Math.Max(1,(count+9)/10);
+            pageNumber = Math.Clamp(pageNumber,1,pages);
+            ViewData["PageInfo"] = (pageNumber,pages,count);
             var deliveries = await query
                 .OrderByDescending(d => d.DeliveredAt)
                 .ThenByDescending(d => d.SupplierDeliveryId)
-                .Take(200)
+                .Skip((pageNumber-1)*10).Take(10)
                 .ToListAsync();
 
             return View(deliveries);

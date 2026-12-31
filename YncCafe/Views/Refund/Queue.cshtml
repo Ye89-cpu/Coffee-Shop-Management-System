@@ -1,0 +1,41 @@
+@model CoffeeShopTestDb.Controllers.RefundQueue
+@{
+    ViewData["Title"]="Cashier refund requests";
+    var start=Model.From?.ToString("yyyy-MM-dd");
+    var finish=Model.To?.ToString("yyyy-MM-dd");
+    string? LinkTo(string? status,int n=1)=>Url.Action("Index",new {from=start,to=finish,number=Model.Number,filter=status,pageNumber=n});
+}
+<section class="container-fluid py-4">
+<h2>Cashier refund requests</h2>
+<p>Pending requests come first. Open a request to check the original order and decide whether to approve it.</p>
+<div class="card p-3 shadow-sm">
+<nav class="d-flex gap-2 flex-wrap">
+@foreach(var (key,label) in new[]{("","All"),("Pending","Needs review"),("Approved","Ready for payout"),("Claimed","Assigned"),("Completed","Returned"),("Rejected","Rejected")})
+{
+    <a href="@LinkTo(key)" class="btn btn-sm @((Model.Filter??"")==key ? "btn-dark":"btn-outline-secondary")">@label</a>
+}
+</nav>
+<form method="get" class="d-flex gap-2 flex-wrap align-items-end my-3">
+<input type="hidden" name="filter" value="@Model.Filter"/>
+<label>Requested from<input class="form-control" name="from" type="date" value="@start"/></label>
+<label>Through<input class="form-control" name="to" type="date" value="@finish"/></label>
+<label>Order or payment ID<input class="form-control" type="number" name="number" min="1" value="@Model.Number"/></label>
+<button class="btn btn-dark">Apply</button><a asp-action="Index" class="btn btn-outline-secondary">Reset</a>
+</form>
+<div class="table-responsive"><table class="table align-middle">
+<thead><tr><th>Request</th><th>Cashier</th><th>Order</th><th>Reason</th><th>Amount (MMK)</th><th>Status</th><th></th></tr></thead>
+<tbody>
+@foreach(var r in Model.Rows)
+{
+    <tr><td>#@r.RefundId <small class="d-block">@r.RequestedAt.ToString("dd MMM yyyy HH:mm")</small></td>
+    <td>@Model.People[r.RequestedByUserId.GetValueOrDefault()]</td><td>#@r.Payment.OrderId <small class="d-block">@(r.RefundScope=="FullOrder"?"Whole order":r.RefundScope=="MenuItem"?"One menu line":"Legacy")</small></td>
+    <td class="text-break">@r.Reason</td><td>@r.Amount.ToString("N2")</td>
+    <td>@(r.Status=="Approved" && r.PayoutStartedByUserId.HasValue ? "Assigned":r.Status)</td>
+    <td><a class="btn btn-sm btn-dark" asp-action="Details" asp-route-id="@r.PaymentId">@(r.Status=="Pending"?"Review":"Details")</a></td></tr>
+}
+@if(Model.Count==0){<tr><td colspan="7">No cashier requests match these filters.</td></tr>}
+</tbody></table></div>
+<nav class="d-flex gap-2 align-items-center"><span class="me-auto">@Model.Count requests · Page @Model.Current of @Model.Pages</span>
+@if(Model.Current>1){<a class="btn btn-outline-dark" href="@LinkTo(Model.Filter,Model.Current-1)">Previous</a>}
+@if(Model.Current<Model.Pages){<a class="btn btn-dark" href="@LinkTo(Model.Filter,Model.Current+1)">Next</a>}
+</nav></div></section>

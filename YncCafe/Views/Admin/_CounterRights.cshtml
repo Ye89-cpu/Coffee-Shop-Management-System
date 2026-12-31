@@ -1,0 +1,17 @@
+@using CoffeeShopTestDb.Services
+@{
+    var rights = ViewData["Rights"] is int bits ? bits : 0;
+}
+<fieldset class="mb-4">
+    <legend class="h5">Cashier permissions</legend>
+    <p class="text-muted small">Select only the duties assigned to this person. Leave all unchecked for dashboard access only.</p>
+    @foreach (var option in CounterAccess.Options)
+    {
+        <label class="d-flex align-items-start gap-2 border-bottom py-2">
+            <input type="checkbox" class="form-check-input flex-shrink-0" name="rights"
+                   value="@option.Key" checked="@((rights & option.Key) != 0)" />
+            <span>@option.Label</span>
+        </label>
+    }
+    <small class="d-block mt-3">Only an admin can approve or reject refunds and verify stock returns. Finish assigned payouts before removing payout access.</small>
+</fieldset>

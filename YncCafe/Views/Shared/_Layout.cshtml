@@ -1,3 +1,6 @@
+@using CoffeeShopTestDb.Services
+@inject CounterAccess Grants
+@inject Microsoft.Extensions.Configuration.IConfiguration YncConfig
 @{
     var isAdmin = User.IsInRole("Admin");
     var isCashier = User.IsInRole("Cashier");
@@ -68,7 +71,6 @@
     )[]
     {
         ("Orders", "CashierOrder", "Index", "Sales", false),
-        ("Collect payment", "Payment", "Index", "Sales", false),
         ("Payment history", "Payment", "History", "Sales", false),
         ("Refunds", "Refund", "Index", "Sales", false),
         ("Menu items", "Menu", "Index", "Menu & tables", false),
@@ -76,13 +78,13 @@
         ("Tables & QR", "CafeTable", "Index", "Menu & tables", false),
         ("Categories", "MenuCategory", "Index", "Menu & tables", true),
         ("Stock overview", "Inventory", "Index", "Inventory", false),
-        ("Stock movements", "Inventory", "History", "Inventory", false),
-        ("Expiry dates", "Inventory", "Expiry", "Inventory", false),
-        ("Ingredients", "RawItem", "Index", "Inventory", true),
-        ("Ingredient types", "RawItemType", "Index", "Inventory", true),
+        
+        
+        ("Ingredients", "RawItem", "Index", "Inventory", false),
+        
         ("Unit conversion", "UnitConversion", "Index", "Inventory", false),
         ("Production", "Production", "Index", "Inventory", true),
-        ("Production recipes", "ProductionRecipe", "Index", "Inventory", true),
+        
         ("Receive delivery", "SupplierDelivery", "Create", "Purchases", false),
         ("Delivery history", "SupplierDelivery", "Index", "Purchases", false),
         ("Suppliers", "Supplier", "Index", "Purchases", true),
@@ -172,15 +174,17 @@
                      aria-label="Staff navigation">
                     <a class="staff-nav-link @(currentController == dashboardController && currentAction == "Index" ? "active" : "")"
                        asp-controller="@dashboardController" asp-action="Index"><i class="yc-symbol fa-solid fa-table-columns" aria-hidden="true"></i>Dashboard</a>
-                    @foreach (var group in navigation.Where(x => !x.AdminOnly || isAdmin).GroupBy(x => x.Group))
+                    @foreach (var group in navigation.Where(x => (isAdmin || (!x.AdminOnly && Grants.Allows(x.Controller,x.Action))) && (x.Controller != "CostCheck" || YncConfig["ShowCostCheck"] == "true")).GroupBy(x => x.Group))
                     {
-                        bool expanded = group.Any(x => x.Controller == currentController && (currentController != "Admin" || currentAction != "Index"))
+                        bool expanded = (group.Key=="Inventory" && (currentController=="RawItemType" || currentController=="ProductionRecipe")) || group.Any(x => x.Controller == currentController && (currentController != "Admin" || currentAction != "Index"))
                             || (group.Key == "Menu & tables" && (currentController == "MenuOptions" || currentController == "Recipe"));
                         <details class="yc-group" open="@expanded">
                             <summary><i class="yc-symbol @menuIcons[group.Key]" aria-hidden="true"></i>@group.Key</summary>
                             @foreach (var item in group)
                             {
                                 bool active = currentController == item.Controller && currentAction == item.Action;
+                                if (item.Group == "Inventory")
+                                    active = item.Controller == currentController || (item.Controller=="RawItem" && currentController=="RawItemType") || (item.Controller=="Production" && currentController=="ProductionRecipe");
                                 <a asp-area="" asp-controller="@item.Controller" asp-action="@item.Action"
                                    class="staff-nav-link @(active ? "active" : "")" aria-current="@(active ? "page" : null)"><i class="yc-symbol @menuIcons[item.Title]" aria-hidden="true"></i>@item.Title</a>
                             }
@@ -227,6 +231,22 @@
 
                 <!-- PAGE CONTENT -->
                 <main role="main" class="staff-content">
+                    @if (currentController is "Inventory" or "RawItem" or "RawItemType" or "Production" or "ProductionRecipe")
+                    {
+                        var tabs = currentController switch {
+                            "Inventory" => new[] { ("Inventory","Index","Stock levels"), ("Inventory","History","Movements"), ("Inventory","Expiry","Expiry dates"), ("Inventory","Fefo","Use first") },
+                            "Production" or "ProductionRecipe" => new[] { ("Production","Index","Batches"), ("ProductionRecipe","Index","Recipes") },
+                            _ => new[] { ("RawItem","Index","Ingredients"), ("RawItemType","Index","Categories") }
+                        };
+                        <nav class="d-flex gap-2 flex-wrap pt-3 px-3" aria-label="Inventory tasks">
+                        @foreach (var (ctrl,act,label) in tabs)
+                        {
+                            if (!isAdmin && !Grants.Allows(ctrl,act)) { continue; }
+                            var selected = ctrl==currentController && act==currentAction;
+                            <a class="btn btn-sm rounded-pill @(selected ? "btn-dark" : "btn-outline-secondary")" asp-controller="@ctrl" asp-action="@act" aria-current="@(selected ? "page" : null)">@label</a>
+                        }
+                        </nav>
+                    }
                     @RenderBody()
                 </main>
 
@@ -306,6 +326,7 @@
     <!-- JAVASCRIPT -->
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    @if (isStaff) { <script defer src="~/js/admin-lists.js" asp-append-version="true"></script> }
     <script src="~/js/site.js" asp-append-version="true"></script>
     <script src="~/js/coffee-layout.js" asp-append-version="true"></script>
 

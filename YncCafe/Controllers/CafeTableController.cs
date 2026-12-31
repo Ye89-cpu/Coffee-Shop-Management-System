@@ -34,6 +34,7 @@ namespace CoffeeShopTestDb.Controllers
         // =====================================
 
         [HttpGet]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
         public async Task<IActionResult> Index()
         {
             var tables = await _context.CafeTables
@@ -227,25 +228,82 @@ namespace CoffeeShopTestDb.Controllers
                 return BadRequest();
             }
 
-            var table = await _context.CafeTables
-                .FirstOrDefaultAsync(t =>
-                    t.CafeTableId == id);
+            // A stale Enable request must never reactivate a revoked token.
+            var changed = await _context.CafeTables
+                .Where(t => t.CafeTableId == id && !t.Qrtoken.StartsWith(DeletedPrefix))
+                .ExecuteUpdateAsync(set => set.SetProperty(t => t.IsActive, isActive.Value));
 
-            if (table == null)
-                return NotFound();
+            if (changed == 0) return ChangedTable();
 
-            table.IsActive = isActive.Value;
-
-            await _context.SaveChangesAsync();
-
-            TempData["SuccessMessage"] =
-                table.IsActive
+            TempData["SuccessMessage"] = isActive.Value
                 ? "Table enabled successfully."
                 : "Table disabled successfully.";
-
             return RedirectToAction(nameof(Index));
         }
 
+        // QRToken is required and unique. Normal tokens contain only hex digits.
+        private const string DeletedPrefix = "revoked-";
+
+        private IActionResult ChangedTable()
+        {
+            TempData["QrWarning"] = "This table or QR has changed. Check the current table before trying again.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        [HttpGet]
+        [Authorize(Roles = "Admin")]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public async Task<IActionResult> ConfirmDeleteQr(int id)
+        {
+            var table = await _context.CafeTables.AsNoTracking()
+                .FirstOrDefaultAsync(t => t.CafeTableId == id);
+            if (table == null) return NotFound();
+            if (table.Qrtoken.StartsWith(DeletedPrefix, StringComparison.OrdinalIgnoreCase))
+                return ChangedTable();
+            return View(table);
+        }
+
+        [HttpPost]
+        [Authorize(Roles = "Admin")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeleteQr(int id, string expectedToken, string tableNumber)
+        {
+            if (!ModelState.IsValid || string.IsNullOrWhiteSpace(expectedToken) ||
+                string.IsNullOrWhiteSpace(tableNumber)) return BadRequest();
+
+            var marker = DeletedPrefix + _qrService.GenerateToken();
+            var changed = await _context.CafeTables
+                .Where(t => t.CafeTableId == id && t.TableNumber == tableNumber &&
+                    t.Qrtoken == expectedToken && !t.Qrtoken.StartsWith(DeletedPrefix))
+                .ExecuteUpdateAsync(set => set
+                    .SetProperty(t => t.IsActive, false)
+                    .SetProperty(t => t.Qrtoken, marker));
+
+            if (changed == 0) return ChangedTable();
+            TempData["SuccessMessage"] = $"QR deleted for table {tableNumber}. The old code is no longer valid.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        [HttpPost]
+        [Authorize(Roles = "Admin")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> GenerateNewQr(int id, string expectedToken)
+        {
+            if (!ModelState.IsValid || string.IsNullOrWhiteSpace(expectedToken))
+                return BadRequest();
+
+            var fresh = _qrService.GenerateToken();
+            var changed = await _context.CafeTables
+                .Where(t => t.CafeTableId == id && !t.IsActive &&
+                    t.Qrtoken == expectedToken && t.Qrtoken.StartsWith(DeletedPrefix))
+                .ExecuteUpdateAsync(set => set
+                    .SetProperty(t => t.Qrtoken, fresh)
+                    .SetProperty(t => t.IsActive, true));
+
+            if (changed == 0) return ChangedTable();
+            TempData["SuccessMessage"] = "New QR generated and table enabled. Replace the old printed code.";
+            return RedirectToAction(nameof(Index));
+        }
 
         // =====================================
         // 7. GENERATE QR CODE IMAGE
@@ -261,7 +319,7 @@ namespace CoffeeShopTestDb.Controllers
                 .AsNoTracking()
                 .FirstOrDefaultAsync(t =>
                     t.CafeTableId == id &&
-                    t.IsActive);
+                    t.IsActive && !t.Qrtoken.StartsWith(DeletedPrefix));
 
             if (table == null)
             {
@@ -295,7 +353,7 @@ namespace CoffeeShopTestDb.Controllers
                 .AsNoTracking()
                 .FirstOrDefaultAsync(t =>
                     t.CafeTableId == id &&
-                    t.IsActive);
+                    t.IsActive && !t.Qrtoken.StartsWith(DeletedPrefix));
 
             if (table == null)
             {

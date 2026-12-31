@@ -13,6 +13,7 @@ body{font:13px Arial,sans-serif;background:#eee;margin:0;padding:20px;color:#111
 <div class="row"><span>Payment</span><strong>#@Model.PaymentId</strong></div>
 <div class="row"><span>Order</span><strong>#@Model.Payment.OrderId</strong></div>
 <div class="row"><span>Original payment</span><span>@Model.Payment.Amount.ToString("N2") MMK</span></div>
+<div class="row"><span>Refund type</span><strong>@(Model.RefundScope == "FullOrder" ? "Full order" : Model.RefundScope == "MenuItem" ? $"Menu item · Order line #{Model.OrderItemId}" : "Legacy refund")</strong></div>
 <div class="row"><span>Refund amount</span><strong>@Model.Amount.ToString("N2") MMK</strong></div>
 <div class="row"><span>Method</span><span>@Model.Payment.Method</span></div>
 @if (Model.Payment.Method == "MobileBanking") { <p>Provider: @Model.Payment.BankingProvider<br/>Outgoing ref: @Model.PayoutReference</p> }

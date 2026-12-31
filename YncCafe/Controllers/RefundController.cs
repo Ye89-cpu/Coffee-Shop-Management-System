@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using CoffeeShopTestDb.Data;
+using CoffeeShopTestDb.Services;
 using CoffeeShopTestDb.Data.Business;
 using CoffeeShopTestDb.Services.Business;
 using CoffeeShopTestDb.ViewModels.Business;
@@ -16,20 +17,45 @@ public class RefundController(CoffeeShopBusinessDbContext db, CoffeeShopDbContex
     RefundService service, ILogger<RefundController> logger) : Controller
 {
     [HttpGet]
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(DateTime? from, DateTime? to,
+        int pageNumber = 1, string? filter = null, int? number = null)
     {
-        var payments = await db.Payments.AsNoTracking().Include(p => p.Order).ThenInclude(o => o.CafeTable)
-            .Include(p => p.Refunds)
-            .Where(p => p.Status == "Paid" || p.Status == "PartiallyRefunded" || p.Status == "Refunded")
-            .OrderByDescending(p => p.Refunds.Any(r => r.Status == "Pending"))
-            .ThenByDescending(p => p.PaymentId).Take(200).ToListAsync();
-        return View(payments);
+        if (!ModelState.IsValid || !PaymentList.Valid(from,to,User.IsInRole("Admin") && filter=="Completed" ? null : filter,number))
+            return BadRequest("Check the date range, record number and filter.");
+        if (User.IsInRole("Admin"))
+        {
+            var people = await accounts.Users.AsNoTracking().Where(u=>u.Role.RoleName=="Cashier")
+                .ToDictionaryAsync(u=>u.UserId,u=>u.FullName);
+            var ids = people.Keys.ToArray();
+            var requests = db.Refunds.AsNoTracking().Where(r => r.RequestedByUserId.HasValue &&
+                ids.Contains(r.RequestedByUserId.Value));
+            if (from.HasValue) requests=requests.Where(r=>r.RequestedAt>=from.Value.Date);
+            if (to.HasValue) requests=requests.Where(r=>r.RequestedAt<to.Value.Date.AddDays(1));
+            if (number.HasValue) requests=requests.Where(r=>r.PaymentId==number || r.Payment.OrderId==number);
+            requests = filter switch {
+                "Claimed" => requests.Where(r=>r.Status=="Approved" && r.PayoutStartedByUserId!=null),
+                "Approved" => requests.Where(r=>r.Status=="Approved" && r.PayoutStartedByUserId==null),
+                "Pending" or "Rejected" or "Completed" => requests.Where(r=>r.Status==filter),
+                null => requests,
+                _ => requests.Where(r=>r.Payment.Status==filter)
+            };
+            var count = await requests.CountAsync();
+            int pages=Math.Max(1,(count+9)/10);
+            int current=Math.Clamp(pageNumber,1,pages);
+            var rows=await requests.Include(r=>r.Payment).OrderByDescending(r=>r.Status=="Pending")
+                .ThenByDescending(r=>r.RequestedAt).ThenByDescending(r=>r.RefundId)
+                .Skip((current-1)*10).Take(10).ToListAsync();
+            return View("Queue", new RefundQueue(rows,people,from,to,filter,number,current,pages,count));
+        }
+        return View(await PaymentList.LoadAsync(db,from,to,pageNumber,filter,number,true));
     }
 
     [HttpGet]
     public async Task<IActionResult> Details(int id)
     {
         var p = await db.Payments.AsNoTracking().Include(x => x.Order).ThenInclude(x => x.CafeTable)
+            .Include(x => x.Order).ThenInclude(x => x.OrderItems).ThenInclude(i => i.Menu)
+            .AsSplitQuery()
             .SingleOrDefaultAsync(x => x.PaymentId == id);
         if (p == null) return NotFound();
         var refunds = await db.Refunds.AsNoTracking().Where(r => r.PaymentId == id).OrderByDescending(r => r.RefundId).ToListAsync();
@@ -66,25 +92,28 @@ public class RefundController(CoffeeShopBusinessDbContext db, CoffeeShopDbContex
         return RedirectToAction(nameof(Details), new { id = paymentId });
     }
 
-    [HttpPost, ValidateAntiForgeryToken]
-    public Task<IActionResult> RequestRefund(int paymentId, decimal amount, string? reason, Guid requestId) =>
-        ExecuteAsync(paymentId, false, id => service.RequestAsync(paymentId, amount, reason, requestId, id), "Refund request saved.");
+    [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = "Cashier")]
+    public Task<IActionResult> RequestRefund(int paymentId, string? scope, int? orderItemId,
+        string? reason, Guid requestId) =>
+        ExecuteAsync(paymentId, false,
+            id => service.RequestAsync(paymentId, scope, orderItemId, reason, requestId, id),
+            "Refund request submitted to Admin for approval.");
 
     [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = "Admin")]
-    public Task<IActionResult> Review(int paymentId, int refundId, bool approve, string? note) =>
-        ExecuteAsync(paymentId, true, id => service.ReviewAsync(refundId, approve, note, id), "Review saved.");
+    public Task<IActionResult> Review(int paymentId, int refundId, [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] bool approve, string? note) =>
+        ExecuteAsync(paymentId, true, id => service.ReviewAsync(paymentId, refundId, approve, note, id), "Review saved.");
 
     [HttpPost, ValidateAntiForgeryToken]
     public Task<IActionResult> Claim(int paymentId, int refundId) =>
-        ExecuteAsync(paymentId, false, id => service.ClaimAsync(refundId, id), "Payout assigned. Check whether money was already returned before proceeding.");
+        ExecuteAsync(paymentId, false, id => service.ClaimAsync(paymentId, refundId, id), "Payout assigned. Check whether money was already returned before proceeding.");
 
     [HttpPost, ValidateAntiForgeryToken]
     public Task<IActionResult> Complete(int paymentId, int refundId, string? reference, bool verified) =>
-        ExecuteAsync(paymentId, false, id => service.CompleteAsync(refundId, reference, verified, id), "Refund completed. Do not return money again.");
+        ExecuteAsync(paymentId, false, id => service.CompleteAsync(paymentId, refundId, reference, verified, id), "Refund completed. Do not return money again.");
 
     [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = "Admin")]
     public Task<IActionResult> Restock(int paymentId, int refundId, int sourceId, decimal quantity, bool verified, string? note) =>
-        ExecuteAsync(paymentId, true, id => service.RestockAsync(refundId, sourceId, quantity, verified, note, id), "Verified stock return saved.");
+        ExecuteAsync(paymentId, true, id => service.RestockAsync(paymentId, refundId, sourceId, quantity, verified, note, id), "Verified stock return saved.");
 
     [HttpGet]
     public async Task<IActionResult> Receipt(int id)
@@ -97,3 +126,7 @@ public class RefundController(CoffeeShopBusinessDbContext db, CoffeeShopDbContex
         return View(r);
     }
 }
+
+public sealed record RefundQueue(List<CoffeeShopTestDb.Models.Business.Refund> Rows,
+    Dictionary<int,string> People, DateTime? From, DateTime? To, string? Filter, int? Number,
+    int Current, int Pages, int Count);

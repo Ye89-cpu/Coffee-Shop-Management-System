@@ -19,8 +19,22 @@ public sealed record InventoryReport(string Name, string Unit, decimal Physical,
     public bool Low => Active && Available <= Reorder;
 }
 public sealed record ExpiryReport(string Item, string? Batch, string Unit, decimal Remaining, DateOnly Expiry, int Days);
+public sealed record MenuProfit(int Id,string Name,long Units,decimal Sales,decimal? Refunds,decimal? Cost)
+{
+    public decimal? Net => Sales - Refunds;
+    public decimal? Profit => Net - Cost;
+    public decimal? Rate => Net > 0m ? Profit / Net : null;
+}
+public sealed record CollectionRow(int PaymentId,int OrderId,DateTime PaidAt,string Method,string? Provider,
+    decimal Amount,decimal Refunds,decimal? Cost)
+{
+    public decimal? Profit => Amount - Refunds - Cost;
+}
 public sealed class ReportsViewModel
 {
+    public List<MenuProfit> Profits { get; init; } = new();
+    public List<CollectionRow> Collections { get; init; } = new();
+    public List<RefundReport> AllRefunds { get; init; } = new();
     public DateTime From { get; init; }
     public DateTime To { get; init; }
     public List<DailyReport> Days { get; init; } = new();

@@ -1,4 +1,4 @@
-﻿namespace CoffeeShopTestDb.ViewModels.Customer
+namespace CoffeeShopTestDb.ViewModels.Customer
 {
     public class CustomerAccountViewModel
     {

@@ -1,16 +1,21 @@
 @model CoffeeShopTestDb.ViewModels.Business.InventoryHistoryViewModel
 
 @{
-    ViewData["Title"] = "Inventory Transaction History";
+    string Movement(string code) => code switch {
+        "StockReceived"=>"Delivery received", "ProductionIn"=>"Products made", "ProductionOut"=>"Ingredients used in production",
+        "OrderConsumption"=>"Used for orders", "ManualAdjustment"=>"Manual correction", "CustomerReturn"=>"Customer return",
+        "RefundRestock"=>"Returned to stock after refund", _ => code
+    };
+    ViewData["Title"] = "Stock movements";
 }
 
 <div class="container-fluid py-4">
 
     <div class="mb-4">
-        <h2>Inventory Transaction History</h2>
+        <h2>Stock movements</h2>
 
         <p class="text-muted">
-            Monitor all inventory movements.
+            A plus sign means stock came in. A minus sign means stock went out. Before and After show the balance.
         </p>
     </div>
 
@@ -23,6 +28,7 @@
             <form asp-action="History"
                   method="get"
                   class="row g-2">
+
 
                 <div class="col-md-5">
 
@@ -44,7 +50,7 @@
                         @foreach (var type in Model.TransactionTypes)
                         {
                             <option value="@type">
-                                @type
+                                @Movement(type)
                             </option>
                         }
 
@@ -66,6 +72,14 @@
 
                 </div>
 
+                <div class="col-12 d-flex flex-wrap gap-2 align-items-end">
+                <label>From<input type="date" name="fromDate" value="@ViewData["StartDay"]" class="form-control"/></label>
+                <label>Through<input type="date" name="toDate" value="@ViewData["EndDay"]" class="form-control"/></label>
+                <button name="period" value="today" class="btn btn-outline-dark">Today</button>
+                <button name="period" value="yesterday" class="btn btn-outline-dark">Yesterday</button>
+                <button name="period" value="week" class="btn btn-outline-dark">Last 7 days</button>
+                <button name="period" value="month" class="btn btn-outline-dark">This month</button>
+                </div>
             </form>
 
         </div>
@@ -146,7 +160,7 @@
                                     }
                                 </td>
 
-                                <td>@item.TransactionType</td>
+                                <td>@Movement(item.TransactionType)</td>
 
                                 <td class="@changeClass fw-bold">
 
@@ -156,13 +170,11 @@
                                 </td>
 
                                 <td>
-                                    @item.TotalQuantityBefore
-                                    .ToString("0.###")
+                                    @item.TotalQuantityBefore.ToString("0.###")
                                 </td>
 
                                 <td>
-                                    @item.TotalQuantityAfter
-                                    .ToString("0.###")
+                                    @item.TotalQuantityAfter.ToString("0.###")
                                 </td>
 
                                 <td>@item.RawItem.BaseUnit</td>
@@ -192,10 +204,15 @@
 
             </div>
 
-            <small class="text-muted">
-                Showing @Model.Transactions.Count records.
-                Maximum 200 latest matching transactions.
-            </small>
+            @{
+                var (current, pages, count) = ((int,int,int))ViewData["PageInfo"]!;
+                string? ListPage(int n) => Url.Action("History",new { pageNumber=n, search=ViewData["Term"], fromDate=ViewData["StartDay"], toDate=ViewData["EndDay"], deliveryId=ViewData["DeliveryId"], type=ViewData["Kind"] });
+            }
+            <nav class="d-flex align-items-center gap-2 flex-wrap">
+                <span class="me-auto">@count results · Page @current of @pages</span>
+                @if (current>1) { <a class="btn btn-outline-dark" href="@ListPage(current-1)">Previous</a> }
+                @if (current<pages) { <a class="btn btn-dark" href="@ListPage(current+1)">Next</a> }
+            </nav>
 
         </div>
 

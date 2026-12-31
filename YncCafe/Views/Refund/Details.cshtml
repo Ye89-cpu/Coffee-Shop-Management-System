@@ -1,3 +1,5 @@
+@using CoffeeShopTestDb.Services
+@inject CounterAccess Grants
 @model CoffeeShopTestDb.ViewModels.Business.RefundPageViewModel
 @using System.Security.Claims
 @using System.Globalization
@@ -5,6 +7,8 @@
     ViewData["Title"] = "Refund Details";
     var p = Model.Payment;
     bool admin = User.IsInRole("Admin");
+    bool cashier = User.IsInRole("Cashier");
+    bool windowOpen = RefundWindow.Open(p, DateTime.Now);
     int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out int staffId);
 }
 <div class="container py-4">
@@ -16,7 +20,7 @@
         <div class="col-md-3"><div class="card p-3"><small>Original payment</small><h4>@p.Amount.ToString("N2")</h4></div></div>
         <div class="col-md-3"><div class="card p-3"><small>Completed refunds</small><h4>@Model.Completed.ToString("N2")</h4></div></div>
         <div class="col-md-3"><div class="card p-3"><small>Pending / Approved</small><h4>@Model.Held.ToString("N2")</h4></div></div>
-        <div class="col-md-3"><div class="card p-3"><small>Available to refund</small><h4>@Model.Available.ToString("N2") MMK</h4></div></div>
+        <div class="col-md-3"><div class="card p-3"><small>Unallocated balance</small><h4>@Model.Available.ToString("N2") MMK</h4></div></div>
     </div>
     @if (admin)
     {
@@ -42,20 +46,67 @@
             </div>
         </div>
     }
-    @if (Model.Available > 0 && p.Order.Status == "Completed" && (p.Status == "Paid" || p.Status == "PartiallyRefunded") && (p.Method == "Cash" || p.Method == "MobileBanking"))
+    <div class="alert alert-light border">
+        <strong>Request → Independent admin review → Claim payout → Return money once → Record completion</strong>
+        <p class="mb-0">Pending and approved amounts reserve the refund limit. Only completed payouts reduce net paid. Rejection releases the reserved amount.</p>
+        @if (admin) { <small>Cashiers submit refund requests. Admins only review and approve or reject them.</small> }
+        @if (cashier) { <small>Request a full order or one menu line within @RefundWindow.Minutes minutes of payment, before midnight on the order date.</small> }
+    </div>
+    @if (p.Amount < Model.Completed + Model.Held || (p.Status=="Paid" && Model.Completed!=0) ||
+        (p.Status=="PartiallyRefunded" && (Model.Completed<=0 || Model.Completed>=p.Amount)) ||
+        (p.Status=="Refunded" && Model.Completed!=p.Amount))
+    {
+        <p class="alert alert-danger">Payment and refund records disagree. Stop and reconcile before any payout.</p>
+    }
+    else if (cashier && Grants.Has(CounterAccess.Request) && !windowOpen)
+    {
+        <div class="alert alert-warning">
+            New request window closed. Paid at @(p.PaidAt?.ToString("dd MMM HH:mm:ss") ?? "unknown"). Existing requests can still be reviewed.
+        </div>
+    }
+    else if (cashier && Grants.Has(CounterAccess.Request) && !Model.Refunds.Any(r => r.Status is "Pending" or "Approved" or "Completed") && Model.Available > 0 && p.Order.Status == "Completed" && (p.Status == "Paid" || p.Status == "PartiallyRefunded") && (p.Method == "Cash" || p.Method == "MobileBanking"))
     {
         <div class="card p-3 mb-4">
             <h4>New Refund Request</h4>
-            <form asp-action="RequestRefund" method="post">
+            <p class="alert alert-warning">Submit before @(RefundWindow.Deadline(p)?.ToString("dd MMM HH:mm:ss")) · Server time</p>
+            <p class="text-muted">Choose a full-order refund or refund one complete menu-item line. The amount is calculated from the original payment/order and cannot be edited.</p>
+            <form asp-action="RequestRefund" method="post" id="refundRequestForm">
                 <input type="hidden" name="paymentId" value="@p.PaymentId" />
                 <input type="hidden" name="requestId" value="@Model.RequestId" />
-                <label for="amount" class="form-label">Refund amount (MMK) — enter full remaining amount or a partial amount</label>
-                <input id="amount" name="amount" type="number" min="0.01" max="@Model.Available.ToString(CultureInfo.InvariantCulture)" step="0.01" class="form-control mb-2" required />
-                <label for="reason" class="form-label">Reason</label>
-                <textarea id="reason" name="reason" maxlength="500" class="form-control mb-2" required></textarea>
-                <button class="btn btn-primary" type="submit">Submit for Admin Approval</button>
+
+                <label for="refundScope" class="form-label">Refund type</label>
+                <select id="refundScope" name="scope" class="form-select mb-3" required>
+                    <option value="FullOrder" data-amount="@p.Amount.ToString(CultureInfo.InvariantCulture)">Refund the entire order — @p.Amount.ToString("N2") MMK</option>
+                    <option value="MenuItem">Refund one menu item</option>
+                </select>
+
+                <div id="refundItemWrap" class="mb-3" hidden>
+                    <label for="refundOrderItemId" class="form-label">Select menu item</label>
+                    <select id="refundOrderItemId" name="orderItemId" class="form-select">
+                        @foreach (var item in p.Order.OrderItems)
+                        {
+                            var lineAmount = item.Subtotal ?? (item.Quantity * item.UnitPrice);
+                            <option value="@item.OrderItemId" data-amount="@lineAmount.ToString(CultureInfo.InvariantCulture)">
+                                @item.Menu.Name × @item.Quantity — @lineAmount.ToString("N2") MMK
+                            </option>
+                        }
+                    </select>
+                </div>
+
+                <div class="alert alert-secondary">
+                    Refund amount: <strong id="refundAmountPreview">@p.Amount.ToString("N2") MMK</strong>
+                    <div class="small">This amount is calculated automatically. Cashier cannot enter or change the refund amount.</div>
+                </div>
+
+                <label for="reason" class="form-label">Reason for refund</label>
+                <textarea id="reason" name="reason" maxlength="500" class="form-control mb-3" required></textarea>
+                <button class="btn btn-primary" type="submit">Submit Refund Request to Admin</button>
             </form>
         </div>
+    }
+    else if (admin)
+    {
+        <div class="alert alert-info">Admin review only: refund requests must be submitted by an authorized cashier.</div>
     }
     <h4>Refund History & Approval</h4>
     @if (!Model.Refunds.Any()) { <p class="text-muted">No refunds yet.</p> }
@@ -63,6 +114,11 @@
     {
         <div class="card shadow-sm p-3 mb-3">
             <div class="d-flex justify-content-between"><strong>Refund #@r.RefundId · @r.Amount.ToString("N2") MMK</strong><span class="badge bg-secondary">@r.Status</span></div>
+            <p class="mb-1 small text-muted">
+                @(r.RefundScope == "FullOrder" ? "Full order refund" :
+                  r.RefundScope == "MenuItem" ? $"Menu item refund · Order item #{r.OrderItemId}" :
+                  "Legacy refund record")
+            </p>
             <p class="my-2">@r.Reason</p>
             <small>Requested: @r.RequestedAt · User #@(r.RequestedByUserId?.ToString() ?? "Legacy")</small>
             @if (r.ReviewedByUserId.HasValue) { <small>Reviewed by #@r.ReviewedByUserId · @r.ReviewedAt · @r.ReviewNote</small> }
@@ -71,9 +127,28 @@
                 <form asp-action="Review" method="post" class="mt-3">
                     <input type="hidden" name="paymentId" value="@p.PaymentId" /><input type="hidden" name="refundId" value="@r.RefundId" />
                     <label class="form-label">Review note (required if rejecting)</label><textarea name="note" maxlength="500" class="form-control mb-2"></textarea>
-                    <button type="submit" name="approve" value="true" class="btn btn-success">Approve</button>
+                    @if (r.RefundScope != "Legacy" && RefundWindow.Open(p, r.RequestedAt))
+                    {
+                        <button type="submit" name="approve" value="true" class="btn btn-success">Approve</button>
+                    }
+                    else
+                    {
+                        <p class="text-danger">Legacy or outside the allowed request window. Reconcile before continuing; do not approve this request.</p>
+                    }
                     <button type="submit" name="approve" value="false" class="btn btn-outline-danger">Reject</button>
                 </form>
+            }
+            else if (r.Status == "Pending" && r.RequestedByUserId == staffId)
+            {
+                <p>Waiting for a different administrator to review this request.</p>
+            }
+            else if (r.Status == "Approved" && (r.RefundScope == "Legacy" || !RefundWindow.Open(p, r.RequestedAt)))
+            {
+                <p class="alert alert-warning mt-2">Historic or out-of-window approval: reconcile manually. Do not return money using this record.</p>
+            }
+            else if (r.Status == "Approved" && !Grants.Has(CounterAccess.Payout))
+            {
+                <p>Approved. Only the assigned payout staff member may return money. Do not pay again.</p>
             }
             else if (r.Status == "Approved" && !r.PayoutStartedByUserId.HasValue)
             {
@@ -99,7 +174,7 @@
                 <div><a asp-action="Receipt" asp-route-id="@r.RefundId" class="btn btn-outline-dark">Refund Receipt</a></div>
                 @if (admin)
                 {
-                    var eligible = Model.Consumption.Where(x => x.RawItem.IsActive && !x.RawItem.IsFinishedProduct && !x.FinishedProductBatchId.HasValue && x.UnitCost.HasValue && (x.RawItem.Name == "Coffee Beans" || x.RawItem.Name == "Sugar") && x.SupplierDeliveryItemId.HasValue &&
+                    var eligible = Model.Consumption.Where(x => (r.RefundScope == "FullOrder" || (r.RefundScope == "MenuItem" && r.OrderItemId == x.OrderItemId)) && x.RawItem.IsActive && !x.RawItem.IsFinishedProduct && !x.FinishedProductBatchId.HasValue && x.UnitCost.HasValue && (x.RawItem.Name == "Coffee Beans" || x.RawItem.Name == "Sugar") && x.SupplierDeliveryItemId.HasValue &&
                         !Model.Returns.Any(t => t.RefundId == r.RefundId && t.SourceConsumptionId == x.InventoryTransactionId) &&
                         Model.Returns.Where(t => t.OrderItemId == x.OrderItemId && t.RawItemId == x.RawItemId &&
                             t.SupplierDeliveryItemId == x.SupplierDeliveryItemId).Sum(t => t.QuantityChange) < -x.QuantityChange).ToList();
@@ -126,8 +201,42 @@
             }
         </div>
     }
+    @if (Grants.Has(CounterAccess.History))
+    {
+        <a asp-controller="Payment" asp-action="History" asp-route-number="@p.PaymentId" class="btn btn-outline-secondary mb-3">Payment history</a>
+    }
     <h4>Refund Stock Return History</h4>
     @if (!Model.Returns.Any()) { <p class="text-muted">No stock returned. Financial refunds do not automatically restore ingredients.</p> }
     @foreach (var x in Model.Returns) { <p>Refund #@x.RefundId · @x.RawItem.Name · +@x.QuantityChange @x.RawItem.BaseUnit · Source #@x.SourceConsumptionId · @x.CreatedAt</p> }
     <a asp-action="Index" class="btn btn-secondary">Back to Refunds</a>
 </div>
+
+@section Scripts {
+<script>
+(() => {
+    const scope = document.getElementById("refundScope");
+    const itemWrap = document.getElementById("refundItemWrap");
+    const itemSelect = document.getElementById("refundOrderItemId");
+    const preview = document.getElementById("refundAmountPreview");
+    if (!scope || !itemWrap || !itemSelect || !preview) return;
+
+    const money = value => new Intl.NumberFormat("en-US", {
+        minimumFractionDigits: 2, maximumFractionDigits: 2
+    }).format(Number(value || 0)) + " MMK";
+
+    function updateRefundPreview() {
+        const fullOrder = scope.value === "FullOrder";
+        itemWrap.hidden = fullOrder;
+        itemSelect.disabled = fullOrder;
+        const selected = fullOrder
+            ? scope.selectedOptions[0]
+            : itemSelect.selectedOptions[0];
+        preview.textContent = money(selected?.dataset.amount);
+    }
+
+    scope.addEventListener("change", updateRefundPreview);
+    itemSelect.addEventListener("change", updateRefundPreview);
+    updateRefundPreview();
+})();
+</script>
+}

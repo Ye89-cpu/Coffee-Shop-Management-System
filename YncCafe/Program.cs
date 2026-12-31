@@ -69,6 +69,63 @@ builder.Services.AddAuthentication(
     options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
     options.ExpireTimeSpan = TimeSpan.FromHours(8);
     options.SlidingExpiration = true;
+
+    options.Cookie.SameSite = SameSiteMode.Lax;
+    options.Events.OnValidatePrincipal = async context =>
+    {
+        var principal = context.Principal;
+        var role = principal?.FindFirstValue(ClaimTypes.Role);
+        var db = context.HttpContext.RequestServices.GetRequiredService<CoffeeShopDbContext>();
+        bool valid = int.TryParse(principal?.FindFirstValue(ClaimTypes.NameIdentifier), out int id)
+            && (role == "Admin" || role == "Cashier")
+            && await db.Users.AsNoTracking().AnyAsync(u => u.UserId == id && u.IsActive &&
+                u.Role.IsActive && u.Role.RoleName == role, context.HttpContext.RequestAborted);
+        if (!valid)
+        {
+            context.RejectPrincipal();
+            await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        }
+    };
+
+    // AJAX/fetch requests receive status codes + JSON, not an HTML redirect.
+    // This avoids JSON parsing errors when a session expires or permission is denied.
+    options.Events.OnRedirectToLogin = context =>
+    {
+        if (string.Equals(
+            context.Request.Headers["X-Requested-With"].ToString(),
+            "XMLHttpRequest",
+            StringComparison.OrdinalIgnoreCase))
+        {
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            return context.Response.WriteAsJsonAsync(new
+            {
+                success = false,
+                message = "Your session has expired. Please log in again."
+            });
+        }
+
+        context.Response.Redirect(context.RedirectUri);
+        return Task.CompletedTask;
+    };
+
+    options.Events.OnRedirectToAccessDenied = context =>
+    {
+        if (string.Equals(
+            context.Request.Headers["X-Requested-With"].ToString(),
+            "XMLHttpRequest",
+            StringComparison.OrdinalIgnoreCase))
+        {
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return context.Response.WriteAsJsonAsync(new
+            {
+                success = false,
+                message = "You do not have permission to perform this action."
+            });
+        }
+
+        context.Response.Redirect(context.RedirectUri);
+        return Task.CompletedTask;
+    };
 });
 
 // =====================================
@@ -145,7 +202,8 @@ builder.Services.AddAuthorization();
 // 5. MVC SERVICES
 // =====================================
 
-builder.Services.AddControllersWithViews();
+builder.Services.AddScoped<CounterAccess>();
+builder.Services.AddControllersWithViews(options => options.Filters.AddService<CounterAccess>());
 builder.Services.AddScoped<SupplierDeliveryService>();
 builder.Services.AddScoped<FefoStockService>();
 builder.Services.AddScoped<PriceChangeService>();

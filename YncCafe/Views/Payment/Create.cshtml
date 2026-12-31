@@ -1,4 +1,4 @@
-﻿@model CoffeeShopTestDb.ViewModels.Business.PaymentFormViewModel
+@model CoffeeShopTestDb.ViewModels.Business.PaymentFormViewModel
 
 @using System.Globalization
 
@@ -211,7 +211,7 @@
 
                     </button>
 
-                    <a asp-action="Index"
+                    <a asp-controller="CashierOrder" asp-action="Index" asp-route-status="Confirmed"
                        class="btn btn-secondary">
 
                         Cancel

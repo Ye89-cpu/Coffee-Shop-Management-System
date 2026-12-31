@@ -1,0 +1,19 @@
+﻿@model CoffeeShopTestDb.Models.Business.CafeTable
+@{
+    ViewData["Title"] = "Delete table QR";
+}
+<div class="container py-5">
+    <div class="card shadow-sm mx-auto p-4" style="max-width:34rem">
+        <h1 class="h4 mb-3">Delete the QR for table @Model.TableNumber?</h1>
+        <p>Printed copies and saved links will stop working. Customers with an open cart will need a new QR to order.</p>
+        <p>The table will become inactive. Existing orders and payment history will stay on file.</p>
+        <p class="text-muted">To pause ordering and keep this QR, cancel and use Disable instead.</p>
+        <form asp-controller="CafeTable" asp-action="DeleteQr" asp-route-id="@Model.CafeTableId"
+              method="post" class="d-flex flex-wrap gap-2">
+            <input type="hidden" name="expectedToken" value="@Model.Qrtoken" />
+            <input type="hidden" name="tableNumber" value="@Model.TableNumber" />
+            <a asp-controller="CafeTable" asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+            <button type="submit" class="btn btn-danger">Delete QR</button>
+        </form>
+    </div>
+</div>

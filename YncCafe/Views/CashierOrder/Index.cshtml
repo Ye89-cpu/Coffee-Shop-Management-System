@@ -1,3 +1,5 @@
+@using CoffeeShopTestDb.Services
+@inject CounterAccess Grants
 @model IEnumerable<CoffeeShopTestDb.Models.Business.Order>
 
 @{
@@ -280,31 +282,34 @@
 
                             </div>
 
-                            <a asp-controller="Payment"
-                               asp-action="Create"
-                               asp-route-id="@order.OrderId"
-                               class="btn btn-primary">
-
-                                Collect Payment
-
-                            </a>
+                            @if (User.IsInRole("Admin") || (Grants.Has(CounterAccess.Orders) && Grants.Has(CounterAccess.Collect)))
+                            {
+                                <a asp-controller="Payment" asp-action="Create" asp-route-id="@order.OrderId" class="btn btn-success">Collect payment</a>
+                            }
+                            else
+                            {
+                                <div class="small text-muted mt-2">An authorized cashier or administrator must collect payment.</div>
+                            }
                         }
                         else if (order.Status == "Completed")
                         {
                             <div class="alert alert-success">
 
-                                Order completed. Payment collected.
+                                @(order.TotalAmount == 0 ? "Order completed without payment." : "Order completed. Payment collected.")
 
                             </div>
 
+                            if (Grants.Has(CounterAccess.History) && order.TotalAmount > 0)
+                            {
                             <a asp-controller="Payment"
-                               asp-action="Create"
-                               asp-route-id="@order.OrderId"
+                               asp-action="History"
+                               asp-route-number="@order.OrderId"
                                class="btn btn-outline-dark">
 
-                                View Payment Receipt
+                                View payment history
 
                             </a>
+                            }
                         }
 
                         else

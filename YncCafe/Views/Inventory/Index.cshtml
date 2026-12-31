@@ -1,7 +1,9 @@
+@using CoffeeShopTestDb.Services
+@inject CounterAccess Grants
 @model CoffeeShopTestDb.ViewModels.Business.InventoryDashboardViewModel
 
 @{
-    ViewData["Title"] = "Inventory Dashboard";
+    ViewData["Title"] = "Stock levels";
 
     bool isAdmin = User.IsInRole("Admin");
 
@@ -37,25 +39,15 @@
     }
 
     var inventoryItems = filteredItems.ToList();
-    var names = inventoryItems.Select(x => x.Name).ToHashSet();
-    var visibleBatches = Model.Batches.Where(b => names.Contains(b.RawItemName)).ToList();
-
-    var rawMaterialCount =
-        Model.Items.Count(x =>
-            !x.IsFinishedProduct && x.IsActive);
-
-    var finishedProductCount =
-        Model.Items.Count(x =>
-            x.IsFinishedProduct && x.IsActive);
 }
-
 <div class="container-fluid py-4">
 
     <div class="mb-4">
-        <h2>Inventory Dashboard</h2>
+        <h2>Stock levels</h2>
         <p class="text-muted">
-            Monitor raw materials, stock levels and expiry dates.
-        </p>
+            Available stock excludes expired and reserved quantities. Open an item’s breakdown to check its stock sources.</p>
+        @if (isAdmin || Grants.Allows("SupplierDelivery","Create")) { <a class="btn btn-sm btn-success" asp-controller="SupplierDelivery" asp-action="Create">Receive stock</a> }
+
     </div>
 
     <!-- SUMMARY CARDS -->
@@ -139,66 +131,6 @@
             Please investigate before using these items.
         </div>
     }
-    <!-- Inventory Type Summary -->
-
-    <div class="row g-3 mb-4">
-
-        <div class="col-md-6">
-
-            <div class="card shadow-sm h-100">
-
-                <div class="card-body">
-
-                    <small class="text-muted">
-                        Active Raw Materials
-                    </small>
-
-                    <h3 class="text-primary mt-2">
-                        @rawMaterialCount
-                    </h3>
-
-                    <a asp-action="Index"
-                       asp-route-itemType="RawMaterial"
-                       class="btn btn-sm btn-outline-primary">
-
-                        View Raw Materials
-
-                    </a>
-
-                </div>
-            </div>
-
-        </div>
-
-        <div class="col-md-6">
-
-            <div class="card shadow-sm h-100">
-
-                <div class="card-body">
-
-                    <small class="text-muted">
-                        Active Finished Products
-                    </small>
-
-                    <h3 class="text-success mt-2">
-                        @finishedProductCount
-                    </h3>
-
-                    <a asp-action="Index"
-                       asp-route-itemType="FinishedProduct"
-                       class="btn btn-sm btn-outline-success">
-
-                        View Finished Products
-
-                    </a>
-
-                </div>
-            </div>
-
-        </div>
-
-    </div>
-
     <!-- Search and Filter -->
 
     <div class="card shadow-sm mb-4">
@@ -276,7 +208,7 @@
 
             <small class="text-muted d-block mt-3">
 
-                Showing @inventoryItems.Count of @Model.Items.Count items
+                Use the status buttons below to narrow the results.
 
             </small>
 
@@ -298,23 +230,12 @@
 
             <div class="table-responsive">
 
-                <table class="table table-hover align-middle">
+                <table data-admin-list="" class="table table-hover align-middle">
 
                     <thead class="table-light">
 
                         <tr>
-                            <th>Item Name</th>
-                            <th>Item Type</th>
-                            <th>Category</th>
-                            <th>Unit</th>
-                            <th>Supplier</th>
-                            <th>Production</th>
-                            <th>Physical</th>
-                            <th>Expired</th>
-                            <th>Reserved</th>
-                            <th>Available</th>
-                            <th>Reorder Level</th>
-                            <th>Status</th>
+                            <th>Item</th><th>Available</th><th>Reorder at</th><th>Status</th><th>Stock breakdown</th>
                         </tr>
 
                     </thead>
@@ -337,105 +258,23 @@
                                 _ => "bg-secondary"
                             };
 
-                            <tr>
-
-                                <td>
-
-                                    <strong>
-                                        @item.Name
-                                    </strong>
-
-                                </td>
-
-                                <td>
-
-                                    @if (item.IsFinishedProduct)
-                                    {
-                                        <span class="badge bg-success">
-
-                                            Finished Product
-
-                                        </span>
-                                    }
-                                    else
-                                    {
-                                        <span class="badge bg-primary">
-
-                                            Raw Material
-
-                                        </span>
-                                    }
-
-                                </td>
-
-                                <td>
-                                    @item.Category
-                                </td>
-
-                                <td>
-                                    @item.BaseUnit
-                                </td>
-
-                                <td class="text-primary fw-semibold">
-
-                                    @item.SupplierStock.ToString("0.###")
-
-                                </td>
-
-                                <td class="text-success fw-semibold">
-
-                                    @item.ProductionStock.ToString("0.###")
-
-                                </td>
-
-                                <td class="fw-bold">
-
-                                    @item.PhysicalStock.ToString("0.###")
-
-                                </td>
-
-                                <td class="text-danger">
-
-                                    @item.ExpiredStock.ToString("0.###")
-
-                                </td>
-
-                                <td class="text-warning">
-
-                                    @item.ReservedStock.ToString("0.###")
-
-                                </td>
-
-                                <td class="fw-bold text-success">
-
-                                    @item.AvailableStock.ToString("0.###")
-
-                                </td>
-
-                                <td>
-
-                                    @item.ReorderLevel.ToString("0.###")
-
-                                </td>
-
-                                <td>
-
-                                    <span class="badge @badgeClass">
-
-                                        @item.StockStatus
-
-                                    </span>
-
-                                </td>
-
+                            <tr data-tag="@item.StockStatus">
+                                <td><b>@item.Name</b><small class="d-block text-muted">@item.Category · @(item.IsFinishedProduct ? "Finished product" : "Raw material")</small></td>
+                                <td><b>@item.AvailableStock.ToString("0.###") @item.BaseUnit</b></td>
+                                <td>@item.ReorderLevel.ToString("0.###") @item.BaseUnit</td>
+                                <td><span class="badge @badgeClass">@item.StockStatus</span></td>
+                                <td><details><summary>On hand · @item.PhysicalStock.ToString("0.###") @item.BaseUnit</summary>
+                                Supplier @item.SupplierStock.ToString("0.###") · Production @item.ProductionStock.ToString("0.###")<br />
+                                Expired @item.ExpiredStock.ToString("0.###") · Reserved @item.ReservedStock.ToString("0.###")</details></td>
                             </tr>
+
                         }
 
                         @if (!inventoryItems.Any())
                         {
                             <tr>
 
-                                <td colspan="12"
+                                <td colspan="5"
                                     class="text-center text-muted py-5">
 
                                     No matching inventory items found.
@@ -451,218 +290,6 @@
 
             </div>
         </div>
-    </div>
-
-    <!-- BATCH EXPIRY MONITORING -->
-
-    <div class="card shadow-sm mb-4">
-
-        <div class="card-header">
-            <h5 class="mb-0">Batch Expiry Monitoring</h5>
-        </div>
-
-        <div class="card-body">
-
-            <div class="table-responsive">
-
-                <table class="table table-bordered align-middle">
-
-                    <thead class="table-light">
-
-                        <tr>
-                            <th>Item Name</th>
-                            <th>Stock Source</th>
-                            <th>Batch Number</th>
-                            <th>Received / Produced</th>
-                            <th>Remaining</th>
-                            <th>Expiry Date</th>
-                            <th>Days Remaining</th>
-                            <th>Status</th>
-                        </tr>
-
-                    </thead>
-
-                    <tbody>
-
-                        @foreach (var batch in visibleBatches)
-                        {
-                            string expiryClass =
-                                batch.ExpiryStatus switch
-                                {
-                                    "Expired" => "bg-danger",
-
-                                    "Expires Today" => "bg-danger",
-
-                                    "Expiring Soon" =>
-                                        "bg-warning text-dark",
-
-                                    "Valid" => "bg-success",
-
-                                    _ => "bg-secondary"
-                                };
-
-                            <tr>
-
-
-                                <td>
-                                    <strong>@batch.RawItemName</strong>
-                                </td>
-
-                                <td>
-
-                                    @if (batch.FinishedProductBatchId.HasValue)
-                                    {
-                                        <span class="badge bg-success">
-                                            Production
-                                        </span>
-                                    }
-                                    else
-                                    {
-                                        <span class="badge bg-primary">
-                                            Supplier
-                                        </span>
-                                    }
-
-                                </td>
-
-                                <td>
-                                    <small class="text-break">
-                                        @batch.BatchNumber
-                                    </small>
-                                </td>
-                                <td>
-                                    @batch.QuantityReceived.ToString("0.###")
-                                    @batch.BaseUnit
-                                </td>
-
-                                <td>
-                                    @batch.QuantityRemaining.ToString("0.###")
-                                    @batch.BaseUnit
-                                </td>
-
-                                <td>
-                                    @(batch.ExpiryDate?
-                                        .ToString("dd MMM yyyy") ?? "-")
-                                </td>
-
-                                <td>
-
-                                    @if (!batch.DaysRemaining.HasValue)
-                                    {
-                                        <span>-</span>
-                                    }
-                                    else if (batch.DaysRemaining.Value < 0)
-                                    {
-                                        <span class="text-danger">
-                                            @Math.Abs(batch.DaysRemaining.Value)
-                                            days overdue
-                                        </span>
-                                    }
-                                    else if (batch.DaysRemaining.Value == 0)
-                                    {
-                                        <span class="text-danger">
-                                            Today
-                                        </span>
-                                    }
-                                    else
-                                    {
-                                        <span>
-                                            @batch.DaysRemaining.Value
-                                            days
-                                        </span>
-                                    }
-
-                                </td>
-
-                                <td>
-                                    <span class="badge @expiryClass">
-                                        @batch.ExpiryStatus
-                                    </span>
-                                </td>
-
-                            </tr>
-                        }
-
-                        @if (!visibleBatches.Any())
-                        {
-                            <tr>
-                                <td colspan="8"
-                                    class="text-center text-muted">
-                                    No remaining stock batches.
-                                </td>
-                            </tr>
-                        }
-
-                    </tbody>
-
-                </table>
-
-            </div>
-
-        </div>
-
-    </div>
-
-    <!-- NAVIGATION -->
-
-    <div class="d-flex flex-wrap gap-2">
-
-        <a asp-action="Index"
-           class="btn btn-primary">
-            Refresh Inventory
-        </a>
-
-        @if (User.IsInRole("Admin") || User.IsInRole("Cashier"))
-        {
-            <a asp-controller="SupplierDelivery"
-               asp-action="Create"
-               class="btn btn-success">
-                Receive Stock
-            </a>
-        }
-
-        <a asp-controller="RawItem"
-           asp-action="Index"
-           class="btn btn-outline-dark">
-            Raw Items
-        </a>
-
-        <a asp-controller="@(isAdmin ? "Admin" : "Cashier")"
-           asp-action="Index"
-           class="btn btn-secondary">
-            Back to Dashboard
-        </a>
-        
-        <a asp-controller="Inventory"
-           asp-action="History"
-           class="btn btn-outline-primary">
-
-            Transaction History
-
-        </a>
-
-        <a asp-controller="Inventory"
-           asp-action="Expiry"
-           class="btn btn-outline-warning">
-
-            Expiry Management
-
-        </a>
-        <a asp-controller="SupplierDelivery"
-           asp-action="Index"
-           class="btn btn-outline-dark">
-
-            Supplier Delivery History
-
-        </a>
-        <a asp-controller="Inventory"
-           asp-action="Fefo"
-           class="btn btn-outline-primary">
-
-            FEFO Stock Allocation
-
-        </a>
-
     </div>
 
 </div>

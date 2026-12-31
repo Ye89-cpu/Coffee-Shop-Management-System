@@ -1,4 +1,4 @@
-﻿using CoffeeShopTestDb.Data.Business;
+using CoffeeShopTestDb.Data.Business;
 using CoffeeShopTestDb.Models.Customer;
 
 using Microsoft.EntityFrameworkCore;
@@ -180,6 +180,34 @@ namespace CoffeeShopTestDb.Services.Business
                     CreatedAt = DateTime.Now
                 });
 
+            await db.SaveChangesAsync();
+        }
+
+        // Reverse stamps for a paid drink line refunded on its own. One active refund per payment.
+        public static async Task ReverseItemRefundAsync(CoffeeShopBusinessDbContext db,
+            int paymentId, int refundId, int orderItemId)
+        {
+            if (await db.CustomerLoyaltyTransactions.AnyAsync(t =>
+                t.PaymentId == paymentId && t.TransactionType == "Refund")) return;
+
+            var earned = await db.CustomerLoyaltyTransactions.AsNoTracking()
+                .FirstOrDefaultAsync(t => t.PaymentId == paymentId && t.TransactionType == "Earn");
+            if (earned == null || earned.CupChange <= 0) return;
+
+            var cups = await (from item in db.OrderItems
+                join menu in db.Menus on item.MenuId equals menu.MenuId
+                join category in db.MenuCategories on menu.MenuCategoryId equals (int?)category.MenuCategoryId
+                where item.OrderItemId == orderItemId && item.OrderId == earned.OrderId
+                    && item.UnitPrice > 0 && DrinkCategories.Contains(category.Name)
+                select item.Quantity).SingleOrDefaultAsync();
+            cups = Math.Min(cups, earned.CupChange);
+            if (cups <= 0) return;
+            db.CustomerLoyaltyTransactions.Add(new CustomerLoyaltyTransaction
+            {
+                UserId = earned.UserId, OrderId = earned.OrderId, PaymentId = paymentId,
+                RefundId = refundId, TransactionType = "Refund", CupChange = -cups,
+                Notes = $"Menu item refund for Order #{earned.OrderId}", CreatedAt = DateTime.Now
+            });
             await db.SaveChangesAsync();
         }
 
